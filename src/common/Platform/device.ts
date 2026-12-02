@@ -33,11 +33,22 @@ const os = bowser.getOSName().toLowerCase();
 const name = isVisionOS ? 'visionos' : isIOS ? 'ios' : os || 'unknown';
 const isMobile = ['ios', 'android'].includes(name);
 
+// Smart TVs (Tizen, webOS) or forced with localStorage 'ui.tv' = '1' for testing.
+const forcedTV = (() => {
+    try {
+        return globalThis.localStorage?.getItem('ui.tv') === '1';
+    } catch {
+        return false;
+    }
+})();
+const isTV = forcedTV || ['tizen', 'webos'].includes(name) || /Tizen|Web0S|webOS|SMART-TV/i.test(userAgent);
+
 // WebKitGTK crashes or stops responding when a view transition starts on navigation.
 const supportsViewTransitions = !(os === 'linux' && bowser.getEngineName() === 'WebKit');
 
 export {
     name,
     isMobile,
+    isTV,
     supportsViewTransitions,
 };

@@ -18,6 +18,7 @@ const { default: GamepadModal } = require('./GamepadModal');
 const { default: ProfileSessionGate } = require('./ProfileSessionGate');
 const { default: useInterfaceScale } = require('./useInterfaceScale');
 const { TIZEN_REMOTE_KEYS, isRemoteBack } = require('stremio/common/Shortcuts/keyboard');
+const { isTV } = require('stremio/common/Platform/device');
 
 // Tizen only delivers media, color and number keys to apps that register them.
 const registerTizenRemoteKeys = () => {
@@ -99,6 +100,8 @@ const App = () => {
 
     React.useEffect(() => {
         registerTizenRemoteKeys();
+        // 10-foot UI: styles read this class to grow text and focus rings.
+        document.documentElement.classList.toggle('tv', isTV);
     }, []);
 
     // Remote Back outside the player goes back (the player handles it as Escape).

@@ -132,6 +132,17 @@ html:not(.active-slider-within) {
     }
 }
 
+// 10-foot UI: player menus and the control bar are read from across the room.
+:global(html.tv) .player-container {
+    .layer.menu-layer {
+        zoom: 1.35;
+    }
+
+    .layer.control-bar-layer {
+        zoom: 1.2;
+    }
+}
+
 @media screen and (max-width: @xsmall) {
     .player-container {
         .layer {

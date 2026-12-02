@@ -113,6 +113,11 @@
     }
 }
 
+:global(html.tv) {
+    // 10-foot UI: focus has to be visible from the couch.
+    --focus-outline-size: 4px;
+}
+
 :global(html[data-color-scheme="light"]) {
     --outer-glow: 0px 0px 15px var(--drop-shadow-color);
 }

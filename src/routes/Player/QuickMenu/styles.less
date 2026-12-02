@@ -1,7 +1,7 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 .quick-menu {
-    width: 32rem;
+    width: 36rem;
     max-width: 100%;
     display: flex;
     flex-direction: column;
@@ -12,6 +12,7 @@
         font-weight: 700;
         color: var(--primary-foreground-color);
         padding: 1rem;
+        font-size: 1.25rem;
         text-align: center;
 
         .close {
@@ -26,15 +27,21 @@
         display: flex;
         align-items: center;
         gap: 1rem;
-        margin: 0 0.75rem;
-        padding: 0.75rem 1rem;
+        margin: 0.15rem 0.75rem;
+        padding: 0.9rem 1.25rem;
+        font-size: 1.15rem;
         border-radius: var(--border-radius);
         color: var(--primary-foreground-color);
         cursor: pointer;
 
         &.focused {
             background-color: var(--overlay-color, rgba(255, 255, 255, 0.12));
-            box-shadow: 0 0 0 0.15rem var(--primary-accent-color, #7b5bf5) inset;
+            box-shadow: 0 0 0 0.2rem var(--primary-accent-color, #7b5bf5) inset;
+            transform: scale(1.02);
+        }
+
+        .label, .value {
+            font-size: 1.15rem;
         }
 
         .label {
@@ -68,7 +75,7 @@
 
     .hint {
         margin-top: 0.5rem;
-        font-size: 0.8rem;
+        font-size: 0.95rem;
         text-align: center;
         color: var(--primary-foreground-color);
         opacity: 0.5;
