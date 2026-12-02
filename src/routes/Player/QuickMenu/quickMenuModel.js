@@ -78,6 +78,14 @@ const buildRows = (state) => {
     if (state.nextSourceAvailable) {
         rows.push({ id: 'nextSource', label: 'QUICK_MENU_NEXT_SOURCE', value: '' });
     }
+    if (state.watchPartyAvailable) {
+        rows.push({
+            id: 'watchParty',
+            label: 'QUICK_MENU_WATCH_PARTY',
+            value: state.watchPartyError ? 'WATCH_PARTY_UNAVAILABLE' : state.watchPartyLabel ?? 'QUICK_MENU_WATCH_PARTY_START',
+            translateValue: state.watchPartyError || !state.watchPartyLabel,
+        });
+    }
     if (state.statisticsAvailable) {
         rows.push({ id: 'statistics', label: 'QUICK_MENU_STATISTICS', value: '' });
     }
@@ -113,6 +121,8 @@ const changeRow = (row, direction, state, fast = false) => {
             return { type: 'abRepeat', payload: null };
         case 'markIntro':
             return { type: 'markIntro', payload: null };
+        case 'watchParty':
+            return { type: 'watchParty', payload: null };
         default:
             return null;
     }
@@ -138,6 +148,8 @@ const activateRow = (row) => {
             return { type: 'abRepeat', payload: null };
         case 'markIntro':
             return { type: 'markIntro', payload: null };
+        case 'watchParty':
+            return { type: 'watchParty', payload: null };
         default:
             return null;
     }

@@ -157,6 +157,11 @@ const en = {
     HDR_MODE_TONEMAP: 'Convert to SDR (tone mapping)',
     HDR_MODE_DESC_DESKTOP: 'Native keeps the HDR signal for an HDR display. Convert to SDR for screens without HDR: the player maps the colours instead of showing them washed out.',
     HDR_MODE_DESC_NATIVE_ONLY: 'This device always passes HDR to the screen; conversion to SDR is only available in the desktop app.',
+    QUICK_MENU_WATCH_PARTY: 'Watch party',
+    QUICK_MENU_WATCH_PARTY_START: 'Start',
+    WATCH_PARTY_GUEST: 'Guest',
+    WATCH_PARTY_UNAVAILABLE: 'Companion service offline',
+    WATCH_PARTY_STARTED: 'Watch party {{room}}: link copied. Whoever opens it plays in sync.',
 };
 
 const pt = {
@@ -314,6 +319,11 @@ const pt = {
     HDR_MODE_TONEMAP: 'Converter para SDR (tone mapping)',
     HDR_MODE_DESC_DESKTOP: 'Nativo mantém o sinal HDR para uma tela HDR. Converter para SDR serve para telas sem HDR: o player ajusta as cores em vez de mostrá-las lavadas.',
     HDR_MODE_DESC_NATIVE_ONLY: 'Este aparelho sempre envia o HDR para a tela; a conversão para SDR só existe no app de computador.',
+    QUICK_MENU_WATCH_PARTY: 'Assistir juntos',
+    QUICK_MENU_WATCH_PARTY_START: 'Iniciar',
+    WATCH_PARTY_GUEST: 'Convidado',
+    WATCH_PARTY_UNAVAILABLE: 'Serviço local desligado',
+    WATCH_PARTY_STARTED: 'Sala {{room}}: link copiado. Quem abrir assiste sincronizado.',
 };
 
 module.exports = {

@@ -45,6 +45,8 @@ const { default: useStatistics } = require('./useStatistics');
 const useMediaInfo = require('./mediaInfo/useMediaInfo');
 const { buildSections } = require('./mediaInfo/sections');
 const useSkipSegments = require('./skipSegments/useSkipSegments');
+const useWatchParty = require('./useWatchParty');
+const { roomCode, partyFromHash, hashWithParty } = require('./watchParty');
 const { languageFromFilename } = require('./subtitleLanguage');
 const { loadSourceQueue, takeNextSource } = require('stremio/common/sourceIntelligence/sourceQueue');
 const { introOutroFromSegments } = require('./skipSegments/skipSegments');
@@ -146,6 +148,28 @@ const Player = () => {
         stream: player.selected !== null ? player.selected.stream : null,
         streamingServerUrl: streamingServer.baseUrl ? streamingServer.selected?.transportUrl ?? null : null,
     });
+    // Watch party: `?party=CODE` in the player link joins a room.
+    const [partyRoom, setPartyRoom] = React.useState(() => partyFromHash(window.location.hash));
+    const watchParty = useWatchParty({
+        room: partyRoom,
+        name: profile.auth?.user?.fullname || t('WATCH_PARTY_GUEST'),
+        media: window.location.hash.split('?')[0],
+        streamingServerUrl: streamingServer.baseUrl ? streamingServer.selected?.transportUrl ?? null : null,
+        paused: video.state.paused,
+        time: video.state.time,
+        setPaused: video.setPaused,
+        setTime: video.setTime,
+    });
+    const onWatchPartyToggle = React.useCallback(() => {
+        const room = partyRoom === null ? roomCode() : null;
+        setPartyRoom(room);
+        window.history.replaceState(window.history.state, '', hashWithParty(window.location.hash, room));
+        if (room !== null) {
+            const link = window.location.href;
+            navigator.clipboard?.writeText(link).catch(() => null);
+            toast.show({ type: 'info', title: t('WATCH_PARTY_STARTED', { room }), timeout: 6000 });
+        }
+    }, [partyRoom, t, toast]);
     const coreHasIntroOutro = player.introOutro !== null && player.introOutro !== undefined &&
         ((player.introOutro.intro && Number.isFinite(player.introOutro.intro.from)) || Number.isFinite(player.introOutro.outro));
     const introOutro = React.useMemo(() => (
@@ -1120,7 +1144,10 @@ const Player = () => {
         introMarkAvailable: skipSegments.available && canSeek,
         nextSourceAvailable: loadSourceQueue(sourceQueueId).length > 0,
         introMarkLabel,
-    }), [sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat]);
+        watchPartyAvailable: video.state.stream !== null && canSeek,
+        watchPartyLabel: partyRoom === null ? null : `${partyRoom} · ${watchParty.status === 'on' ? watchParty.members.length : '…'}`,
+        watchPartyError: watchParty.status === 'error',
+    }), [partyRoom, watchParty.status, watchParty.members, sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat]);
 
     const onQuickMenuAction = React.useCallback(({ type, payload }) => {
         switch (type) {
@@ -1158,6 +1185,9 @@ const Player = () => {
             case 'nextSource':
                 switchToNextSource('manual');
                 break;
+            case 'watchParty':
+                onWatchPartyToggle();
+                break;
             case 'openMenu':
                 closeMenus();
                 if (payload === 'subtitles') toggleSubtitlesMenu();
@@ -1166,7 +1196,7 @@ const Player = () => {
                 if (payload === 'statistics') openStatisticsMenu();
                 break;
         }
-    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onMarkIntroRequested, switchToNextSource, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
+    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onMarkIntroRequested, switchToNextSource, onWatchPartyToggle, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
 
     useShortcut('quickMenu', React.useCallback(() => {
         const wasOpen = quickMenuOpen;
