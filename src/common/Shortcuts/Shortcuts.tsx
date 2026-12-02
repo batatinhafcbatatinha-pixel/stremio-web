@@ -1,14 +1,19 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { PRIMARY_MODIFIER, getKeyboardShortcutKey, getKeyboardShortcutKeys } from './keyboard';
 import shortcuts from './shortcuts.json';
+import { applyCustomShortcuts, loadCustomShortcuts, saveCustomShortcuts, setCustomCombo } from './customShortcuts';
 
-const SHORTCUTS = shortcuts.map(({ shortcuts }) => shortcuts).flat();
+type CustomShortcuts = Record<string, Record<number, string[]>>;
 
 export type ShortcutName = string;
 export type ShortcutListener = (combo: number, key: string, repeat: boolean) => void;
 
 interface ShortcutsContext {
     grouped: ShortcutGroup[],
+    defaults: ShortcutGroup[],
+    custom: CustomShortcuts,
+    setCombo: (name: ShortcutName, index: number, keys: string[] | null) => void,
+    resetCombos: () => void,
     on: (name: ShortcutName, listener: ShortcutListener) => void,
     off: (name: ShortcutName, listener: ShortcutListener) => void,
 }
@@ -38,6 +43,22 @@ const isInputFocused = () => {
 const ShortcutsProvider = ({ children, onShortcut }: Props) => {
     const listeners = useRef<Map<ShortcutName, Set<ShortcutListener>>>(new Map());
     const lastRepeatTime = useRef<Map<string, number>>(new Map());
+    const [custom, setCustom] = useState<CustomShortcuts>(loadCustomShortcuts);
+    const grouped = useMemo(() => applyCustomShortcuts(shortcuts, custom), [custom]);
+    const flat = useMemo(() => grouped.map(({ shortcuts }) => shortcuts).flat(), [grouped]);
+
+    const setCombo = useCallback((name: ShortcutName, index: number, keys: string[] | null) => {
+        setCustom((current) => {
+            const next = setCustomCombo(current, shortcuts, name, index, keys);
+            saveCustomShortcuts(next);
+            return next;
+        });
+    }, []);
+
+    const resetCombos = useCallback(() => {
+        saveCustomShortcuts({});
+        setCustom({});
+    }, []);
 
     const onKeyDown = useCallback((event: KeyboardEvent) => {
         const { ctrlKey, shiftKey, altKey, metaKey, key, repeat } = event;
@@ -50,7 +71,7 @@ const ShortcutsProvider = ({ children, onShortcut }: Props) => {
         const throttled = repeat && now - (lastRepeatTime.current.get(repeatKey) ?? 0) < REPEAT_THROTTLE_MS;
         if (repeat && !throttled) lastRepeatTime.current.set(repeatKey, now);
 
-        SHORTCUTS.forEach(({ name, combos }) => combos.forEach((keys) => {
+        flat.forEach(({ name, combos }) => combos.forEach((keys) => {
             const interfaceScale = name === 'interfaceScale';
             if (inputFocused && !interfaceScale) return;
 
@@ -77,7 +98,7 @@ const ShortcutsProvider = ({ children, onShortcut }: Props) => {
                 onShortcut(name as ShortcutName, combo, key);
             }
         }));
-    }, [onShortcut]);
+    }, [onShortcut, flat]);
 
     const on = useCallback((name: ShortcutName, listener: ShortcutListener) => {
         !listeners.current.has(name) && listeners.current.set(name, new Set());
@@ -88,7 +109,7 @@ const ShortcutsProvider = ({ children, onShortcut }: Props) => {
         listeners.current.get(name)?.delete(listener);
     }, []);
 
-    const value = useMemo(() => ({ grouped: shortcuts, on, off }), [on, off]);
+    const value = useMemo(() => ({ grouped, defaults: shortcuts, custom, setCombo, resetCombos, on, off }), [grouped, custom, setCombo, resetCombos, on, off]);
 
     useEffect(() => {
         document.addEventListener('keydown', onKeyDown);

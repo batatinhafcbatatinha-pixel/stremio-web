@@ -63,6 +63,13 @@ const en = {
     QUICK_MENU_AB_CLEARED: 'A-B repeat off',
     SETTINGS_SHORTCUT_FRAME_STEP: 'Previous / next frame',
     SETTINGS_SHORTCUT_AB_REPEAT: 'A-B repeat',
+    SETTINGS_SHORTCUT_CUSTOMIZE: 'Customize',
+    SETTINGS_SHORTCUT_CUSTOMIZE_HINT: 'Click a key combination and press the new keys (Esc cancels)',
+    SETTINGS_SHORTCUT_RESET_ALL: 'Restore all defaults',
+    SETTINGS_SHORTCUT_CHANGE: 'Change',
+    SETTINGS_SHORTCUT_PRESS_KEYS: 'Press keys…',
+    SETTINGS_SHORTCUT_DEFAULT: 'Default',
+    SETTINGS_SHORTCUT_CONFLICT: 'Already used by "{{name}}"',
 };
 
 const pt = {
@@ -126,6 +133,13 @@ const pt = {
     QUICK_MENU_AB_CLEARED: 'Repetição A-B desligada',
     SETTINGS_SHORTCUT_FRAME_STEP: 'Quadro anterior / seguinte',
     SETTINGS_SHORTCUT_AB_REPEAT: 'Repetição A-B',
+    SETTINGS_SHORTCUT_CUSTOMIZE: 'Personalizar',
+    SETTINGS_SHORTCUT_CUSTOMIZE_HINT: 'Clique numa combinação e aperte as novas teclas (Esc cancela)',
+    SETTINGS_SHORTCUT_RESET_ALL: 'Restaurar todos',
+    SETTINGS_SHORTCUT_CHANGE: 'Alterar',
+    SETTINGS_SHORTCUT_PRESS_KEYS: 'Aperte as teclas…',
+    SETTINGS_SHORTCUT_DEFAULT: 'Padrão',
+    SETTINGS_SHORTCUT_CONFLICT: 'Já usado por "{{name}}"',
 };
 
 module.exports = {
