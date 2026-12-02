@@ -28,6 +28,9 @@ type Props = {
     enabled: boolean,
     // Keyboard / remote seeking moves in one direction: fetch the next frames ahead of time.
     prefetch?: boolean,
+    // Keyboard / remote: also load the scenes one step before and after
+    // (milliseconds), shown beside the current one.
+    stripStep?: number | null,
 };
 
 type Preview = {
@@ -91,7 +94,7 @@ const fetchThumbnail = async (url: string, signal: AbortSignal | undefined): Pro
     return URL.createObjectURL(await downscale(blob));
 };
 
-const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, enabled, prefetch = false }: Props) => {
+const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, enabled, prefetch = false, stripStep = null }: Props) => {
     const buildUrl = useMemo(() => buildThumbnailUrlFactory(stream, streamingServerUrl), [stream, streamingServerUrl]);
     const [failed, setFailed] = useState(false);
     const [version, setVersion] = useState(0);
@@ -102,6 +105,8 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     const deltaRef = useRef(0);
     const prefetchRef = useRef(prefetch);
     prefetchRef.current = prefetch;
+    const stripStepRef = useRef(stripStep);
+    stripStepRef.current = stripStep;
     const durationRef = useRef(duration);
     durationRef.current = duration;
     const failuresRef = useRef(0);
@@ -139,6 +144,18 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         const time = timeRef.current;
         const delta = deltaRef.current;
         const duration = durationRef.current;
+        const step = stripStepRef.current;
+        if (time !== null && step !== null && step > 0) {
+            for (const target of [time - step, time + step]) {
+                if (target < 0 || duration !== null && Number.isFinite(duration) && target >= duration) {
+                    continue;
+                }
+                const bucket = toBucket(target);
+                if (!cache.has(bucket)) {
+                    return { bucket, prefetch: true };
+                }
+            }
+        }
         if (!prefetchRef.current || time === null || delta === 0) {
             return null;
         }
@@ -283,9 +300,24 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         return { src: nearest, time, exact: false };
     }, [bucket, time, version]);
 
+    // Scenes before and after the current one (exact frames only).
+    const strip = useMemo<(Preview | null)[] | null>(() => {
+        if (bucket === null || time === null || stripStep === null || !(stripStep > 0)) {
+            return null;
+        }
+        return [time - stripStep, time + stripStep].map((target) => {
+            if (target < 0 || duration !== null && Number.isFinite(duration) && target >= (duration as number)) {
+                return null;
+            }
+            const src = cacheRef.current.get(toBucket(target));
+            return { src: typeof src === 'string' ? src : null, time: target, exact: typeof src === 'string' };
+        });
+    }, [bucket, time, stripStep, duration, version]);
+
     return {
         available: buildUrl !== null && !failed,
         preview,
+        strip,
     };
 };
 

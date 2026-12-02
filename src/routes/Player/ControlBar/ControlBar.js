@@ -57,6 +57,7 @@ const ControlBar = React.forwardRef(({
     buffering,
     streamingServerUrl,
     keyboardSeekTime,
+    keyboardSeekStep,
     overlayHidden,
     onVideoScaleChanged,
     onToggleStatisticsMenu,
@@ -160,6 +161,7 @@ const ControlBar = React.forwardRef(({
                 stream={stream}
                 streamingServerUrl={streamingServerUrl}
                 keyboardSeekTime={keyboardSeekTime}
+                keyboardSeekStep={keyboardSeekStep}
                 overlayHidden={overlayHidden}
             />
             <div className={styles['control-bar-buttons-container']}>
@@ -264,6 +266,7 @@ ControlBar.propTypes = {
     stream: PropTypes.object,
     streamingServerUrl: PropTypes.string,
     keyboardSeekTime: PropTypes.number,
+    keyboardSeekStep: PropTypes.number,
     overlayHidden: PropTypes.bool,
     introOutro: PropTypes.shape({
         intro: PropTypes.shape({

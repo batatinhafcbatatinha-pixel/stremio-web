@@ -12,12 +12,15 @@ const { getInterfaceScale, getInterfaceRect } = require('stremio/common/interfac
 const { Button, Slider } = require('stremio/components');
 const formatTime = require('./formatTime');
 const { default: useSeekPreview } = require('./useSeekPreview');
+
+// Scenes beside the current one are at least this far apart (thumbnails are 5 s buckets).
+const MIN_STRIP_STEP = 10000;
 const { default: SeekPreview } = require('./SeekPreview');
 const styles = require('./styles');
 
 const formatLiveDelay = (delay) => `−${formatTime(Math.max(0, delay)).replace(/^00:/, '').replace(/^0(?=\d:)/, '')}`;
 
-const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering, stream, streamingServerUrl, keyboardSeekTime, overlayHidden }) => {
+const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering, stream, streamingServerUrl, keyboardSeekTime, keyboardSeekStep, overlayHidden }) => {
     const { t } = useTranslation();
     const minimum = live && seekable ? liveTiming.start : 0;
     const maximum = live ? seekable ? liveTiming.end : 100 : duration;
@@ -89,14 +92,17 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
                     null
         :
         null;
-    const { available: seekPreviewAvailable, preview } = useSeekPreview({
+    const { available: seekPreviewAvailable, preview, strip } = useSeekPreview({
         stream,
         streamingServerUrl,
         time: previewSource !== null ? previewSource.time : null,
         duration: maximum,
         enabled: previewSource !== null,
         prefetch: previewSource !== null && previewSource.large,
+        // Arrows / remote: previous and next scene beside the current one (Netflix style).
+        stripStep: previewSource !== null && previewSource.large ? Math.max(Number.isFinite(keyboardSeekStep) ? keyboardSeekStep : 0, MIN_STRIP_STEP) : null,
     });
+    const stripSide = (item) => item === null ? null : { src: item.src, label: formatTime(item.time), loading: !item.exact };
     const previewPosition = React.useMemo(() => {
         if (previewSource === null) {
             return null;
@@ -163,6 +169,8 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
                             src={preview.src}
                             loading={!preview.exact}
                             large={previewSource.large}
+                            before={strip !== null ? stripSide(strip[0]) : undefined}
+                            after={strip !== null ? stripSide(strip[1]) : undefined}
                         />
                         :
                         null
@@ -217,6 +225,7 @@ SeekBar.propTypes = {
     stream: PropTypes.object,
     streamingServerUrl: PropTypes.string,
     keyboardSeekTime: PropTypes.number,
+    keyboardSeekStep: PropTypes.number,
     overlayHidden: PropTypes.bool
 };
 

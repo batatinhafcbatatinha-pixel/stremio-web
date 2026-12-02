@@ -13,11 +13,20 @@ type Props = {
     src: string | null,
     loading: boolean,
     large?: boolean,
+    // Scenes one step before and after (keyboard / remote seeking).
+    before?: Side | null,
+    after?: Side | null,
+};
+
+type Side = {
+    src: string | null,
+    label: string,
+    loading: boolean,
 };
 
 const VIEWPORT_MARGIN = 8;
 
-const SeekPreview = ({ x, y, label, src, loading, large }: Props) => {
+const SeekPreview = ({ x, y, label, src, loading, large, before, after }: Props) => {
     const ref = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(0);
 
@@ -25,7 +34,25 @@ const SeekPreview = ({ x, y, label, src, loading, large }: Props) => {
         if (ref.current !== null) {
             setWidth(ref.current.offsetWidth);
         }
-    }, [large]);
+    }, [large, before === undefined, after === undefined]);
+
+    const side = (item: Side | null | undefined, key: string) => (
+        item === undefined ? null :
+            <div key={key} className={classnames(styles['seek-preview-side'], { [styles['empty']]: item === null })}>
+                {
+                    item !== null ?
+                        <React.Fragment>
+                            <div className={classnames(styles['seek-preview-frame'], { [styles['loading']]: item.loading })}>
+                                {item.src !== null ? <img className={styles['seek-preview-image']} src={item.src} alt={''} /> : null}
+                            </div>
+                            <div className={styles['seek-preview-label']}>{item.label}</div>
+                        </React.Fragment>
+                        :
+                        null
+                }
+            </div>
+    );
+    const strip = before !== undefined || after !== undefined;
 
     const viewportWidth = window.innerWidth / getInterfaceScale();
     const half = width / 2;
@@ -37,18 +64,22 @@ const SeekPreview = ({ x, y, label, src, loading, large }: Props) => {
     return createPortal(
         <div
             ref={ref}
-            className={classnames(styles['seek-preview'], { [styles['large']]: large })}
+            className={classnames(styles['seek-preview'], { [styles['large']]: large, [styles['strip']]: strip })}
             style={{ left: `${left}px`, top: `${y}px` }}
         >
-            <div className={classnames(styles['seek-preview-frame'], { [styles['loading']]: loading })}>
-                {
-                    src !== null ?
-                        <img className={styles['seek-preview-image']} src={src} alt={''} />
-                        :
-                        null
-                }
+            {side(before, 'before')}
+            <div className={styles['seek-preview-current']}>
+                <div className={classnames(styles['seek-preview-frame'], { [styles['loading']]: loading })}>
+                    {
+                        src !== null ?
+                            <img className={styles['seek-preview-image']} src={src} alt={''} />
+                            :
+                            null
+                    }
+                </div>
+                <div className={styles['seek-preview-label']}>{label}</div>
             </div>
-            <div className={styles['seek-preview-label']}>{label}</div>
+            {side(after, 'after')}
         </div>,
         document.body
     );
