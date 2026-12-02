@@ -90,7 +90,9 @@ const REMOTE_ACTION_KEYS: Record<string, string> = {
     MediaPause: 'pause',
     MediaStop: 'stop',
     MediaTrackNext: 'next',
+    MediaTrackPrevious: 'previous',
     ChannelUp: 'next',
+    ChannelDown: 'previous',
 };
 
 const REMOTE_ACTION_KEY_CODES: Record<number, string> = {
@@ -98,6 +100,7 @@ const REMOTE_ACTION_KEY_CODES: Record<number, string> = {
     19: 'pause',
     413: 'stop',
     427: 'next', // channel up
+    428: 'previous', // channel down
 };
 
 const getRemoteAction = ({ key, keyCode, which }: KeyboardEvent): string | null => {
@@ -111,7 +114,7 @@ const isRemoteBack = ({ key, keyCode, which }: KeyboardEvent): boolean => {
 // Keys an app on Tizen must register to receive (the rest go to the TV).
 const TIZEN_REMOTE_KEYS = [
     'MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind',
-    'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue', 'Info', 'ChannelUp',
+    'ColorF0Red', 'ColorF1Green', 'ColorF2Yellow', 'ColorF3Blue', 'Info', 'ChannelUp', 'ChannelDown',
     '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
 ];
 

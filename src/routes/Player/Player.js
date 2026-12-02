@@ -30,6 +30,7 @@ const { default: AudioMenu } = require('./AudioMenu');
 const SpeedMenu = require('./SpeedMenu');
 const QuickMenu = require('./QuickMenu');
 const { getRemoteAction } = require('stremio/common/Shortcuts/keyboard');
+const { channelHref } = require('./channelSwitch');
 const { default: SideDrawerButton } = require('./SideDrawerButton');
 const { default: SideDrawer } = require('./SideDrawer');
 const usePlayer = require('./usePlayer');
@@ -1174,7 +1175,15 @@ const Player = () => {
                 if (action === 'play') onPlayRequested();
                 if (action === 'pause') onPauseRequested();
                 if (action === 'stop') goBack();
-                if (action === 'next') onNextVideoRequested();
+                if (action === 'next' || action === 'previous') {
+                    // Live TV: channel up/down when the addon lists neighbours.
+                    const href = channelHref(metaItemContent?.links, action);
+                    if (href !== null) {
+                        window.location.replace(href);
+                    } else if (action === 'next') {
+                        onNextVideoRequested();
+                    }
+                }
                 return;
             }
             if (menusOpen) return;
@@ -1200,7 +1209,7 @@ const Player = () => {
         };
         document.addEventListener('keydown', onKeyDown);
         return () => document.removeEventListener('keydown', onKeyDown);
-    }, [routeFocused, menusOpen, canSeek, video.state.duration, onPlayRequested, onPauseRequested, onNextVideoRequested, onSeekRequested, openQuickMenu, goBack, introOutroPopupOpen, onIntroOutroButtonClicked]);
+    }, [routeFocused, menusOpen, canSeek, video.state.duration, onPlayRequested, onPauseRequested, onNextVideoRequested, onSeekRequested, openQuickMenu, goBack, introOutroPopupOpen, onIntroOutroButtonClicked, metaItemContent]);
 
     React.useLayoutEffect(() => {
         if (!routeFocused) {

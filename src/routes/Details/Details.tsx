@@ -1,6 +1,6 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useGoBack, useNavigateWithOrigin } from 'stremio-router';
@@ -16,6 +16,8 @@ import useSeason from './useSeason';
 import useEpisodeNavigation from './useEpisodeNavigation';
 import useDirectEpisode from './useDirectEpisode';
 import useLiveChannel from './useLiveChannel';
+
+const { firstPlayable } = require('stremio/routes/Player/channelSwitch');
 import useExternalPlayerCallback from './useExternalPlayerCallback';
 import useDetailsActions from './useDetailsActions';
 import usePrimaryAction from './usePrimaryAction';
@@ -170,6 +172,15 @@ const Details = () => {
             null;
     }, [metaItem, streamPath]);
     const live = useLiveChannel(type, details, metaItem, profile.addons);
+    // ?autoplay=1 (channel up/down in the player): open the first playable stream.
+    const autoplay = useMemo(() => new URLSearchParams(location.search).get('autoplay') === '1', [location.search]);
+    useEffect(() => {
+        if (!autoplay) return;
+        const stream = firstPlayable(details.streams);
+        if (stream !== null && stream.deepLinks) {
+            navigate(stream.deepLinks.player.replace(/^#/, ''), { replace: true });
+        }
+    }, [autoplay, details.streams]);
     const canMarkWatched = video !== null && details.libraryItem?.state.video_id === video.id && details.libraryItem.state.duration > 0;
     const [season, setSeason] = useSeason();
     const actions = useDetailsActions(metaItem, details.libraryItem);
