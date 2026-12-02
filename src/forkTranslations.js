@@ -14,6 +14,15 @@ const en = {
     SUBTITLES_SYNC_ERROR_AUDIO: 'Could not read the audio',
     SUBTITLES_SYNC_ERROR_UNSURE: 'No reliable match found',
     SUBTITLES_SYNC_ERROR_GENERIC: 'Sync failed',
+    SUBTITLES_AI_BUTTON: 'Generate subtitles with AI',
+    SUBTITLES_AI_HINT: 'Transcribed from the audio of this file and translated on your PC',
+    SUBTITLES_AI_QUEUED: 'Waiting in line…',
+    SUBTITLES_AI_STAGE_audio: 'Reading audio… {{progress}}%',
+    SUBTITLES_AI_STAGE_transcribe: 'Transcribing… {{progress}}%',
+    SUBTITLES_AI_STAGE_translate: 'Translating… {{progress}}%',
+    SUBTITLES_AI_DONE: 'AI subtitles added to the list',
+    SUBTITLES_AI_ERROR_SERVICE: 'Subtitle service not reachable',
+    SUBTITLES_AI_ERROR_FAILED: 'Generation failed: {{error}}',
 };
 
 const pt = {
@@ -28,6 +37,15 @@ const pt = {
     SUBTITLES_SYNC_ERROR_AUDIO: 'Não foi possível ler o áudio',
     SUBTITLES_SYNC_ERROR_UNSURE: 'Nenhuma correspondência confiável',
     SUBTITLES_SYNC_ERROR_GENERIC: 'Falha ao sincronizar',
+    SUBTITLES_AI_BUTTON: 'Gerar legenda com IA',
+    SUBTITLES_AI_HINT: 'Transcrita do áudio deste arquivo e traduzida no seu PC',
+    SUBTITLES_AI_QUEUED: 'Na fila…',
+    SUBTITLES_AI_STAGE_audio: 'Lendo o áudio… {{progress}}%',
+    SUBTITLES_AI_STAGE_transcribe: 'Transcrevendo… {{progress}}%',
+    SUBTITLES_AI_STAGE_translate: 'Traduzindo… {{progress}}%',
+    SUBTITLES_AI_DONE: 'Legendas de IA adicionadas à lista',
+    SUBTITLES_AI_ERROR_SERVICE: 'Serviço de legendas inacessível',
+    SUBTITLES_AI_ERROR_FAILED: 'Falha ao gerar: {{error}}',
 };
 
 module.exports = {

@@ -28,6 +28,7 @@ const ControlBar = React.forwardRef(({
     muted,
     playbackSpeed,
     subtitlesTracks,
+    subtitlesMenuAvailable,
     audioTracks,
     metaItem,
     nextVideo,
@@ -213,7 +214,7 @@ const ControlBar = React.forwardRef(({
                     <Button className={classnames(styles['control-bar-button'], { 'disabled': castButtonDisabled })} tabIndex={-1} onMouseDown={onCastDevicesButtonMouseDown} onClick={onChromecastButtonClick}>
                         <Icon className={styles['icon']} name={'cast'} />
                     </Button>
-                    <Button className={classnames(styles['control-bar-button'], { 'disabled': !Array.isArray(subtitlesTracks) || subtitlesTracks.length === 0 })} tabIndex={-1} onMouseDown={onSubtitlesButtonMouseDown} onClick={onToggleSubtitlesMenu}>
+                    <Button className={classnames(styles['control-bar-button'], { 'disabled': !subtitlesMenuAvailable && (!Array.isArray(subtitlesTracks) || subtitlesTracks.length === 0) })} tabIndex={-1} onMouseDown={onSubtitlesButtonMouseDown} onClick={onToggleSubtitlesMenu}>
                         <Icon className={styles['icon']} name={'subtitles'} />
                     </Button>
                     <Button className={classnames(styles['control-bar-button'], { 'disabled': !Array.isArray(audioTracks) || audioTracks.length === 0 })} tabIndex={-1} onMouseDown={onAudioButtonMouseDown} onClick={onToggleAudioMenu}>
@@ -256,6 +257,7 @@ ControlBar.propTypes = {
     buffering: PropTypes.bool,
     onVideoScaleChanged: PropTypes.func,
     subtitlesTracks: PropTypes.array,
+    subtitlesMenuAvailable: PropTypes.bool,
     audioTracks: PropTypes.array,
     metaItem: PropTypes.object,
     nextVideo: PropTypes.object,

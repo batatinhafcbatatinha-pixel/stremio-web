@@ -180,6 +180,7 @@ const useSubtitles = ({
     toggleSubtitlesMenu,
     closeButtonsMenu,
     openLiveSyncMenu,
+    menuAvailable = false,
 }: UseSubtitlesArgs): UseSubtitlesResult => {
     const { t } = useTranslation();
     const { setSubtitlesTrack, setExtraSubtitlesTrack, setSubtitlesDelay, setSubtitlesSize, setSubtitlesOffset } = video;
@@ -484,10 +485,10 @@ const useSubtitles = ({
     }, [player.streamState, video.state.stream, setSubtitlesDelay, setSubtitlesSize, setSubtitlesOffset]);
 
     useEffect(() => {
-        if (!hasTracks) {
+        if (!hasTracks && !menuAvailable) {
             closeSubtitlesMenu();
         }
-    }, [closeSubtitlesMenu, hasTracks]);
+    }, [closeSubtitlesMenu, hasTracks, menuAvailable]);
 
     useEffect(() => {
         const onSubtitlesTrackLoaded = () => {
@@ -582,10 +583,10 @@ const useSubtitles = ({
 
     useShortcut('subtitlesMenu', useCallback(() => {
         closeMenus();
-        if (hasTracks) {
+        if (hasTracks || menuAvailable) {
             toggleSubtitlesMenu();
         }
-    }, [closeMenus, hasTracks, toggleSubtitlesMenu]));
+    }, [closeMenus, hasTracks, menuAvailable, toggleSubtitlesMenu]));
 
     const menuProps = useMemo(() => ({
         subtitlesLanguage: settings.subtitlesLanguage,

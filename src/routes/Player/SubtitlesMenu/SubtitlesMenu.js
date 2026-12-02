@@ -274,6 +274,47 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                             :
                             null
                     }
+                    {
+                        props.aiSubtitles && props.aiSubtitles.available ?
+                            <div className={styles['auto-sync-container']}>
+                                {
+                                    props.aiSubtitles.status === 'queued' || props.aiSubtitles.status === 'running' ?
+                                        <div className={styles['auto-sync-result']}>
+                                            {
+                                                props.aiSubtitles.status === 'queued' || props.aiSubtitles.stage === 'queued' ?
+                                                    t('SUBTITLES_AI_QUEUED')
+                                                    :
+                                                    t(`SUBTITLES_AI_STAGE_${props.aiSubtitles.stage}`, { progress: props.aiSubtitles.progress })
+                                            }
+                                        </div>
+                                        :
+                                        props.aiSubtitles.canGenerate ?
+                                            <Button className={styles['button-container']} title={t('SUBTITLES_AI_HINT')} onClick={props.aiSubtitles.generate}>
+                                                {t('SUBTITLES_AI_BUTTON')}
+                                            </Button>
+                                            :
+                                            props.aiSubtitles.status === 'done' ?
+                                                <div className={styles['auto-sync-result']}>{t('SUBTITLES_AI_DONE')}</div>
+                                                :
+                                                null
+                                }
+                                {
+                                    props.aiSubtitles.error ?
+                                        <div className={classnames(styles['auto-sync-result'], styles['error'])}>
+                                            {
+                                                props.aiSubtitles.error.startsWith('SUBTITLES_') ?
+                                                    t(props.aiSubtitles.error)
+                                                    :
+                                                    t('SUBTITLES_AI_ERROR_FAILED', { error: props.aiSubtitles.error })
+                                            }
+                                        </div>
+                                        :
+                                        null
+                                }
+                            </div>
+                            :
+                            null
+                    }
                     <Stepper
                         className={styles['stepper']}
                         label={'SIZE'}
@@ -353,6 +394,15 @@ SubtitlesMenu.propTypes = {
         cycleReference: PropTypes.func,
         run: PropTypes.func,
         cancel: PropTypes.func,
+    }),
+    aiSubtitles: PropTypes.shape({
+        available: PropTypes.bool,
+        status: PropTypes.string,
+        stage: PropTypes.string,
+        progress: PropTypes.number,
+        error: PropTypes.string,
+        canGenerate: PropTypes.bool,
+        generate: PropTypes.func,
     }),
 };
 

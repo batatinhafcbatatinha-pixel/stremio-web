@@ -71,6 +71,8 @@ type UseSubtitlesArgs = {
     toggleSubtitlesMenu: () => void,
     closeButtonsMenu: () => void,
     openLiveSyncMenu: () => void,
+    // The menu has content even without tracks (e.g. AI subtitle generation).
+    menuAvailable?: boolean,
 };
 
 type SubtitlesMenuProps = {

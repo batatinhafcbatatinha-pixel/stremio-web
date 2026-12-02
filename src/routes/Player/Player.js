@@ -35,6 +35,7 @@ const { default: usePlayOnDevice } = require('./usePlayOnDevice');
 const { default: useCastDevice } = require('./useCastDevice');
 const { default: useKeyboardSeek } = require('./useKeyboardSeek');
 const { default: useSubtitleSync } = require('./useSubtitleSync');
+const { default: useSubtitleGeneration } = require('./useSubtitleGeneration');
 const { default: usePlaybackSpeedHold } = require('./usePlaybackSpeedHold');
 const { default: useStatistics } = require('./useStatistics');
 const useVideo = require('./useVideo');
@@ -203,6 +204,8 @@ const Player = () => {
         streamStateChanged,
     });
 
+    // Set from useSubtitleGeneration below: its menu entry needs no tracks.
+    const [aiSubtitlesAvailable, setAiSubtitlesAvailable] = React.useState(false);
     const {
         streamSubtitles,
         allSubtitleTracks,
@@ -221,6 +224,7 @@ const Player = () => {
         toggleSubtitlesMenu,
         closeButtonsMenu,
         openLiveSyncMenu,
+        menuAvailable: aiSubtitlesAvailable,
     });
 
     const subtitleSync = useSubtitleSync({
@@ -233,6 +237,19 @@ const Player = () => {
         onTrackSelected: subtitlesMenuProps.onExtraSubtitlesTrackSelected,
         onDelayChanged: subtitlesMenuProps.onExtraSubtitlesDelayChanged,
     });
+
+    const aiSubtitles = useSubtitleGeneration({
+        stream: player.selected !== null ? player.selected.stream : null,
+        streamingServerUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
+        stremioId: player.selected?.streamRequest?.path?.id ?? null,
+        subtitlesLanguage: settings.subtitlesLanguage ?? null,
+        interfaceLanguage: settings.interfaceLanguage ?? null,
+        addExtraSubtitlesTracks: video.addExtraSubtitlesTracks,
+        onTrackSelected: subtitlesMenuProps.onExtraSubtitlesTrackSelected,
+    });
+    React.useEffect(() => {
+        setAiSubtitlesAvailable(aiSubtitles.available);
+    }, [aiSubtitles.available]);
 
     const playingOnExternalDevice = React.useRef(false);
     const skipIntroPopupDismissed = React.useRef(false);
@@ -1164,6 +1181,7 @@ const Player = () => {
                 muted={video.state.muted}
                 playbackSpeed={video.state.playbackSpeed}
                 subtitlesTracks={allSubtitleTracks}
+                subtitlesMenuAvailable={aiSubtitlesAvailable}
                 audioTracks={video.state.audioTracks}
                 metaItem={player.metaItem}
                 nextVideo={isEpg ? null : player.nextVideo}
@@ -1258,6 +1276,7 @@ const Player = () => {
                     className={classnames(styles['layer'], styles['menu-layer'])}
                     {...subtitlesMenuProps}
                     autoSync={subtitleSync}
+                    aiSubtitles={aiSubtitles}
                 />
             </Transition>
             <Transition when={audioMenuOpen} name={'fade'}>
