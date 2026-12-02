@@ -17,10 +17,28 @@
 }
 
 .board-container {
+    position: relative;
     width: 100%;
     height: calc(100% - var(--safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
+
+    // Backdrop of the focused title.
+    .board-backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background-size: cover;
+        background-position: center top;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.4s ease-out, background-image 0.4s ease-out;
+        mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.25) 60%, transparent 100%);
+
+        &.visible {
+            opacity: 0.35;
+        }
+    }
 
     .board-content-container {
         flex: 1;

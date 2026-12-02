@@ -151,6 +151,7 @@ const toItem = (meta) => ({
     type: meta.type,
     name: meta.name,
     poster: meta.poster ?? null,
+    background: meta.background ?? null,
     posterShape: 'poster',
     deepLinks: {
         metaDetailsVideos: `#/detail/${meta.type}/${encodeURIComponent(meta.id)}`,

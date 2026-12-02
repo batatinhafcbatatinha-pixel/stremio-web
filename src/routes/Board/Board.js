@@ -61,8 +61,31 @@ const Board = () => {
     });
     const spotlightSentinelRef = React.useRef(null);
     const scrolledPastSpotlight = useScrolledPast(spotlightSentinelRef, scrollContainerRef, spotlightItems.length > 0);
+    // Backdrop of the focused title (remote / keyboard navigation).
+    const backgroundByHref = React.useMemo(() => {
+        const map = new Map();
+        const add = (item) => {
+            const background = item && typeof item.background === 'string' ? item.background : null;
+            if (background === null || !item.deepLinks) return;
+            [item.deepLinks.metaDetailsVideos, item.deepLinks.metaDetailsStreams].forEach((href) => {
+                if (typeof href === 'string') map.set(href, background);
+            });
+        };
+        board.catalogs.forEach((catalog) => {
+            if (catalog.content?.type === 'Ready') catalog.content.content.forEach(add);
+        });
+        recommendations.items.forEach(add);
+        return map;
+    }, [board.catalogs, recommendations.items]);
+    const [backdrop, setBackdrop] = React.useState(null);
+    const onFocusCapture = React.useCallback((event) => {
+        const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+        const background = link !== null ? backgroundByHref.get(link.getAttribute('href')) : undefined;
+        if (background !== undefined) setBackdrop(background);
+    }, [backgroundByHref]);
     return (
-        <div className={styles['board-container']}>
+        <div className={styles['board-container']} onFocusCapture={onFocusCapture}>
+            <div className={classnames(styles['board-backdrop'], { [styles['visible']]: backdrop !== null })} style={backdrop !== null ? { backgroundImage: `url("${backdrop.replace(/"/g, '%22')}")` } : undefined} />
             <EventModal />
             <RemoteNotification catalogs={board.catalogs} watching={continueWatchingPreview.items} />
             <MainNavBars className={classnames(styles['board-content-container'], { [styles['with-spotlight']]: spotlightVisible, [styles['scrolled']]: scrolledPastSpotlight })} route={'board'}>
