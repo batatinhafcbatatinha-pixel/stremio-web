@@ -6,7 +6,8 @@ Repositórios (forks em `batatinhafcbatatinha-pixel`):
 - `stremio-web/` — UI (React) usada no app web, no app Tizen e no app de Windows.
 - `stremio-video/` — camada de player; `src/TizenVideo/TizenVideo.js` usa `webapis.avplay` (AVPlay). Correções entram no web pelo patch do pnpm.
 - `stremio-shell-ng/` — app de Windows em Rust (WebView2 + mpv) com a interface do fork.
-- `stremio-subgen/` e `stremio-livetv/` — serviço local e addon de TV ao vivo (só no PC principal, `A:/projetos/stremio`, sem remoto no GitHub).
+- [`stremio-subgen`](https://github.com/batatinhafcbatatinha-pixel/stremio-subgen) — serviço local (legendas por IA, pular abertura, `/probe`, assistir juntos, `/thumb`).
+- [`stremio-livetv`](https://github.com/batatinhafcbatatinha-pixel/stremio-livetv) — addon de TV ao vivo com fontes oficiais.
 
 Regras: nunca abrir PR no upstream (`upstream` está com push desativado; `gh` aponta para o fork).
 
