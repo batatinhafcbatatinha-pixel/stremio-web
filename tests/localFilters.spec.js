@@ -1,4 +1,4 @@
-const { parseYear, parseRuntime, applyFilters, isActive, DEFAULTS } = require('../src/routes/Discover/localFilters');
+const { parseYear, parseRuntime, parseRating, applyFilters, isActive, DEFAULTS } = require('../src/routes/Discover/localFilters');
 
 describe('discover local filters', () => {
     it('parses year and runtime', () => {
@@ -25,5 +25,12 @@ describe('discover local filters', () => {
         expect(applyFilters(items, { ...DEFAULTS, state: 'inLibrary' }).map(({ index }) => index)).toEqual([0, 2]);
         expect(isActive(DEFAULTS)).toBe(false);
         expect(isActive({ ...DEFAULTS, state: 'unwatched' })).toBe(true);
+    });
+
+    it('filters by IMDb rating from the imdb link', () => {
+        expect(parseRating([{ name: '8.8', category: 'imdb', url: 'x' }])).toBe(8.8);
+        expect(parseRating([{ name: 'Drama', category: 'Genres' }])).toBe(null);
+        const items = [{ links: [{ name: '8.1', category: 'imdb' }] }, { links: [{ name: '6.4', category: 'imdb' }] }, { links: [] }];
+        expect(applyFilters(items, { ...DEFAULTS, rating: '7' }).map(({ index }) => index)).toEqual([0]);
     });
 });

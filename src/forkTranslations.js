@@ -142,6 +142,11 @@ const en = {
     STATS_TASTE_DESC: 'From the genres, directors and cast of what you watched (Cinemeta).',
     STATS_GENRES: 'Favourite genres',
     STATS_PEOPLE: 'Directors and cast',
+    DISCOVER_FILTER_RATING: 'IMDb rating',
+    DISCOVER_FILTER_RATING_ANY: 'Any rating',
+    DISCOVER_FILTER_RATING_6: 'IMDb 6+',
+    DISCOVER_FILTER_RATING_7: 'IMDb 7+',
+    DISCOVER_FILTER_RATING_8: 'IMDb 8+',
 };
 
 const pt = {
@@ -284,6 +289,11 @@ const pt = {
     STATS_TASTE_DESC: 'Pelos gêneros, diretores e elenco do que você assistiu (Cinemeta).',
     STATS_GENRES: 'Gêneros favoritos',
     STATS_PEOPLE: 'Diretores e elenco',
+    DISCOVER_FILTER_RATING: 'Nota IMDb',
+    DISCOVER_FILTER_RATING_ANY: 'Qualquer nota',
+    DISCOVER_FILTER_RATING_6: 'IMDb 6+',
+    DISCOVER_FILTER_RATING_7: 'IMDb 7+',
+    DISCOVER_FILTER_RATING_8: 'IMDb 8+',
 };
 
 module.exports = {

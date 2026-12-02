@@ -8,10 +8,18 @@ const STORAGE_KEY = 'discover.filters';
 const FILTERS = {
     year: ['any', '2020', '2010', '2000', 'older'],
     runtime: ['any', '30', '60', '120'],
+    rating: ['any', '6', '7', '8'],
     state: ['any', 'unwatched', 'inLibrary', 'notInLibrary'],
 };
 
-const DEFAULTS = { year: 'any', runtime: 'any', state: 'any' };
+const DEFAULTS = { year: 'any', runtime: 'any', rating: 'any', state: 'any' };
+
+// Addons put the IMDb rating in a link of the "imdb" category (Cinemeta does).
+const parseRating = (links) => {
+    const link = (Array.isArray(links) ? links : []).find((item) => item && typeof item.category === 'string' && item.category.toLowerCase() === 'imdb');
+    const value = link ? parseFloat(link.name) : NaN;
+    return Number.isFinite(value) && value > 0 && value <= 10 ? value : null;
+};
 
 const parseYear = (releaseInfo) => {
     const match = /\b(18|19|20)\d{2}\b/.exec(typeof releaseInfo === 'string' ? releaseInfo : '');
@@ -36,6 +44,10 @@ const matches = (item, filters) => {
     if (filters.runtime !== 'any') {
         const minutes = parseRuntime(item.runtime);
         if (minutes === null || minutes > parseInt(filters.runtime, 10)) return false;
+    }
+    if (filters.rating !== 'any') {
+        const rating = parseRating(item.links);
+        if (rating === null || rating < parseFloat(filters.rating)) return false;
     }
     if (filters.state === 'unwatched' && item.watched) return false;
     if (filters.state === 'inLibrary' && !item.inLibrary) return false;
@@ -67,4 +79,4 @@ const saveFilters = (filters) => {
     }
 };
 
-module.exports = { FILTERS, DEFAULTS, parseYear, parseRuntime, applyFilters, isActive, loadFilters, saveFilters };
+module.exports = { FILTERS, DEFAULTS, parseYear, parseRuntime, parseRating, applyFilters, isActive, loadFilters, saveFilters };
