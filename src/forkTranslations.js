@@ -137,6 +137,11 @@ const en = {
     DISCOVER_FILTER_STATE_UNWATCHED: 'Not watched',
     DISCOVER_FILTER_STATE_INLIBRARY: 'In my library',
     DISCOVER_FILTER_STATE_NOTINLIBRARY: 'Not in my library',
+    BOARD_RECOMMENDED: 'Recommended for you',
+    STATS_TASTE: 'Your taste',
+    STATS_TASTE_DESC: 'From the genres, directors and cast of what you watched (Cinemeta).',
+    STATS_GENRES: 'Favourite genres',
+    STATS_PEOPLE: 'Directors and cast',
 };
 
 const pt = {
@@ -274,6 +279,11 @@ const pt = {
     DISCOVER_FILTER_STATE_UNWATCHED: 'Não assistidos',
     DISCOVER_FILTER_STATE_INLIBRARY: 'Na minha biblioteca',
     DISCOVER_FILTER_STATE_NOTINLIBRARY: 'Fora da biblioteca',
+    BOARD_RECOMMENDED: 'Recomendado para você',
+    STATS_TASTE: 'Seu gosto',
+    STATS_TASTE_DESC: 'Pelos gêneros, diretores e elenco do que você assistiu (Cinemeta).',
+    STATS_GENRES: 'Gêneros favoritos',
+    STATS_PEOPLE: 'Diretores e elenco',
 };
 
 module.exports = {

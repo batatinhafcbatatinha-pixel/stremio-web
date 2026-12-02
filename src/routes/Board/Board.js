@@ -9,6 +9,7 @@ const { ContinueWatchingItem, EventModal, LiveTvContinueWatchingItem, MainNavBar
 const useBoard = require('./useBoard');
 const useContinueWatchingPreview = require('./useContinueWatchingPreview');
 const { default: useLiveTvContinueWatching } = require('./useLiveTvContinueWatching');
+const useRecommendations = require('./useRecommendations');
 const { default: Spotlight, Placeholder: SpotlightPlaceholder } = require('./Spotlight');
 const { default: useScrolledPast } = require('./Spotlight/useScrolledPast');
 const styles = require('./styles');
@@ -23,6 +24,7 @@ const Board = () => {
     const streamingServer = useStreamingServer();
     const continueWatchingPreview = useContinueWatchingPreview();
     const liveTvContinueWatching = useLiveTvContinueWatching();
+    const recommendations = useRecommendations();
     const [board, loadBoardRows] = useBoard();
     const notifications = useNotifications();
     const profile = useProfile();
@@ -89,6 +91,17 @@ const Board = () => {
                                 catalog={liveTvCatalog}
                                 itemComponent={LiveTvContinueWatchingItem}
                                 notifications={notifications}
+                            />
+                            :
+                            null
+                    }
+                    {
+                        recommendations.items.length > 0 ?
+                            <MetaRow
+                                className={classnames(styles['board-row'], styles['board-row-poster'], 'animation-fade-in')}
+                                title={t.string('BOARD_RECOMMENDED')}
+                                catalog={recommendations}
+                                itemComponent={MetaItem}
                             />
                             :
                             null
