@@ -3,7 +3,8 @@
 // Rows of the TV quick menu: pure data, so the remote logic is testable.
 // Each row: { id, label, value, values?, index?, step?, action? }
 
-const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const { PLAYBACK_SPEEDS: SPEEDS } = require('../playbackControls');
+const { SEEK_TIME_DURATIONS } = require('../../../common/CONSTANTS');
 const DELAY_STEP_MS = 250;
 
 const trackLabel = (track) => {
@@ -55,6 +56,12 @@ const buildRows = (state) => {
     if (typeof state.playbackSpeed === 'number') {
         rows.push({ id: 'speed', label: 'PLAYBACK_SPEED', value: `${state.playbackSpeed}x` });
     }
+    if (typeof state.seekTimeDuration === 'number') {
+        rows.push({ id: 'seekStep', label: 'QUICK_MENU_SEEK_STEP', value: `${state.seekTimeDuration / 1000} s` });
+    }
+    if (state.abRepeatAvailable) {
+        rows.push({ id: 'abRepeat', label: 'QUICK_MENU_AB_REPEAT', value: state.abRepeatLabel ?? 'QUICK_MENU_AB_OFF', translateValue: !state.abRepeatLabel });
+    }
     if (state.videoScale !== null && state.videoScale !== undefined) {
         rows.push({ id: 'scale', label: 'QUICK_MENU_VIDEO_SCALE', value: state.videoScaleLabel ?? state.videoScale });
     }
@@ -84,6 +91,13 @@ const changeRow = (row, direction, state) => {
         }
         case 'scale':
             return { type: 'scale', payload: null };
+        case 'seekStep': {
+            const index = SEEK_TIME_DURATIONS.indexOf(state.seekTimeDuration);
+            const next = Math.min(SEEK_TIME_DURATIONS.length - 1, Math.max(0, (index === -1 ? SEEK_TIME_DURATIONS.indexOf(10000) : index) + direction));
+            return SEEK_TIME_DURATIONS[next] === state.seekTimeDuration ? null : { type: 'seekStep', payload: SEEK_TIME_DURATIONS[next] };
+        }
+        case 'abRepeat':
+            return { type: 'abRepeat', payload: null };
         default:
             return null;
     }
@@ -103,6 +117,8 @@ const activateRow = (row) => {
             return { type: 'openMenu', payload: 'statistics' };
         case 'scale':
             return { type: 'scale', payload: null };
+        case 'abRepeat':
+            return { type: 'abRepeat', payload: null };
         default:
             return null;
     }

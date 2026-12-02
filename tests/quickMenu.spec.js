@@ -38,7 +38,7 @@ describe('quick menu', () => {
         const rows = buildRows(base);
         expect(changeRow(rows[1], -1, base)).toEqual({ type: 'subtitlesDelay', payload: 250 });
         expect(changeRow(rows[3], 1, base)).toEqual({ type: 'speed', payload: 1.25 });
-        expect(changeRow(rows[3], -1, { ...base, playbackSpeed: 0.5 })).toBe(null);
+        expect(changeRow(rows[3], -1, { ...base, playbackSpeed: 0.25 })).toBe(null);
         expect(changeRow(rows[3], 1, { ...base, playbackSpeed: 1.1 })).toEqual({ type: 'speed', payload: 1.25 });
     });
 

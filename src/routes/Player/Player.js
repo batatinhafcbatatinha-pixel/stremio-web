@@ -42,6 +42,7 @@ const { default: usePlaybackSpeedHold } = require('./usePlaybackSpeedHold');
 const { default: useStatistics } = require('./useStatistics');
 const useMediaInfo = require('./mediaInfo/useMediaInfo');
 const { buildSections } = require('./mediaInfo/sections');
+const { AB_OFF, markAB, abLoopTarget, abLabel, frameStepTarget, nextSpeed, MIN_SPEED, MAX_SPEED } = require('./playbackControls');
 const useVideo = require('./useVideo');
 const { default: useAudio } = require('./useAudio');
 const { default: useSubtitles } = require('./useSubtitles');
@@ -905,7 +906,7 @@ const Player = () => {
 
     useShortcut('speed', React.useCallback((combo) => {
         if (video.state.playbackSpeed !== null) {
-            const speed = combo === 0 ? Math.max(video.state.playbackSpeed - 0.25, 0.25) : Math.min(video.state.playbackSpeed + 0.25, 2);
+            const speed = Math.min(MAX_SPEED, Math.max(MIN_SPEED, nextSpeed(video.state.playbackSpeed, combo === 0 ? -1 : 1)));
             onPlaybackSpeedChanged(speed);
         }
     }, [video.state.playbackSpeed, onPlaybackSpeedChanged]), !menusOpen);
@@ -980,6 +981,47 @@ const Player = () => {
 
     // ---- TV remote: quick menu, media keys, number keys -------------------
 
+    // A-B repeat: B marks A, then B, then clears; playback loops between them.
+    const [abRepeat, setAbRepeat] = React.useState(AB_OFF);
+    const abRepeatAvailable = canSeek && !livePlayback;
+    React.useEffect(() => {
+        setAbRepeat(AB_OFF);
+    }, [player.selected]);
+    React.useEffect(() => {
+        const target = abLoopTarget(abRepeat, video.state.time);
+        if (target !== null) {
+            commitSeek(target);
+        }
+    }, [abRepeat, video.state.time, commitSeek]);
+    const onAbRepeatRequested = React.useCallback(() => {
+        if (!abRepeatAvailable) return;
+        const next = markAB(abRepeat, video.state.time);
+        setAbRepeat(next);
+        toast.show({
+            type: 'info',
+            title: next.a === null ? t('QUICK_MENU_AB_CLEARED') : next.b === null ? t('QUICK_MENU_AB_SET_A') : t('QUICK_MENU_AB_SET_B', { range: abLabel(next) }),
+            timeout: 2000,
+        });
+    }, [abRepeatAvailable, abRepeat, video.state.time, t, toast]);
+    useShortcut('abRepeat', onAbRepeatRequested, !menusOpen);
+
+    // Frame by frame (pauses first). AVPlay seeks to key frames, so it is web/desktop only.
+    const frameStepAvailable = canSeek && !livePlayback && !globalThis.webapis?.avplay;
+    useShortcut('frameStep', React.useCallback((combo) => {
+        if (!frameStepAvailable) return;
+        if (!video.state.paused) {
+            onPauseRequested();
+        }
+        commitSeek(frameStepTarget(video.state.time, combo === 0 ? -1 : 1, mediaInfo.info?.video?.fps));
+    }, [frameStepAvailable, video.state.paused, video.state.time, mediaInfo.info, onPauseRequested, commitSeek]), !menusOpen);
+
+    const onSeekStepChanged = React.useCallback((seekTimeDuration) => {
+        core.transport.dispatch({
+            action: 'Ctx',
+            args: { action: 'UpdateSettings', args: { ...profile.settings, seekTimeDuration } },
+        });
+    }, [profile.settings]);
+
     const quickMenuState = React.useMemo(() => ({
         ...subtitlesMenuProps,
         subtitlesMenuAvailable: aiSubtitlesAvailable,
@@ -989,7 +1031,10 @@ const Player = () => {
         videoScale: video.state.videoScale,
         videoScaleLabel: VIDEO_SCALE_LABELS[video.state.videoScale || 'contain'],
         statisticsAvailable: statisticsMenuAvailable,
-    }), [subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable]);
+        seekTimeDuration: canSeek ? settings.seekTimeDuration : null,
+        abRepeatAvailable,
+        abRepeatLabel: abLabel(abRepeat),
+    }), [subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat]);
 
     const onQuickMenuAction = React.useCallback(({ type, payload }) => {
         switch (type) {
@@ -1015,6 +1060,12 @@ const Player = () => {
             case 'scale':
                 onVideoScaleChanged();
                 break;
+            case 'seekStep':
+                onSeekStepChanged(payload);
+                break;
+            case 'abRepeat':
+                onAbRepeatRequested();
+                break;
             case 'openMenu':
                 closeMenus();
                 if (payload === 'subtitles') toggleSubtitlesMenu();
@@ -1023,7 +1074,7 @@ const Player = () => {
                 if (payload === 'statistics') openStatisticsMenu();
                 break;
         }
-    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
+    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
 
     useShortcut('quickMenu', React.useCallback(() => {
         const wasOpen = quickMenuOpen;

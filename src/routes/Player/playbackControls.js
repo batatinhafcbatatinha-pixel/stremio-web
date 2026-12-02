@@ -1,0 +1,76 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+// Advanced playback controls: speeds, jump steps, A-B repeat, frame stepping.
+// Times are in milliseconds, like the video state.
+
+const PLAYBACK_SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+const MIN_SPEED = PLAYBACK_SPEEDS[0];
+const MAX_SPEED = PLAYBACK_SPEEDS[PLAYBACK_SPEEDS.length - 1];
+const MIN_AB_LENGTH = 500;
+const DEFAULT_FPS = 24;
+
+const AB_OFF = Object.freeze({ a: null, b: null });
+
+// B (or OK on the quick menu row): set A, then B, then clear.
+const markAB = (state, time) => {
+    if (typeof time !== 'number' || !isFinite(time)) {
+        return state;
+    }
+    if (state.a === null) {
+        return { a: time, b: null };
+    }
+    if (state.b === null) {
+        return time - state.a >= MIN_AB_LENGTH ? { a: state.a, b: time } : AB_OFF;
+    }
+    return AB_OFF;
+};
+
+// Where to jump back to, or null to keep playing.
+const abLoopTarget = (state, time) => {
+    if (state.a === null || state.b === null || typeof time !== 'number') {
+        return null;
+    }
+    return time >= state.b || time < state.a - 2000 ? state.a : null;
+};
+
+const formatClock = (time) => {
+    const total = Math.max(0, Math.floor(time / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor(total / 60) % 60;
+    const seconds = String(total % 60).padStart(2, '0');
+    return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
+};
+
+const abLabel = (state) => {
+    if (state.a === null) return null;
+    return state.b === null ? `A ${formatClock(state.a)} → …` : `${formatClock(state.a)} → ${formatClock(state.b)}`;
+};
+
+// Next/previous frame: the step is one frame at the source frame rate.
+const frameStepTarget = (time, direction, fps) => {
+    const rate = typeof fps === 'number' && fps > 0 ? fps : DEFAULT_FPS;
+    return Math.max(0, time + direction * 1000 / rate);
+};
+
+const nextSpeed = (speed, direction) => {
+    const index = PLAYBACK_SPEEDS.findIndex((value) => value >= speed - 1e-6);
+    if (direction > 0) {
+        const next = PLAYBACK_SPEEDS.find((value) => value > speed + 1e-6);
+        return next ?? MAX_SPEED;
+    }
+    const previous = PLAYBACK_SPEEDS.slice(0, index === -1 ? PLAYBACK_SPEEDS.length : index).pop();
+    return previous ?? MIN_SPEED;
+};
+
+module.exports = {
+    PLAYBACK_SPEEDS,
+    MIN_SPEED,
+    MAX_SPEED,
+    AB_OFF,
+    markAB,
+    abLoopTarget,
+    abLabel,
+    formatClock,
+    frameStepTarget,
+    nextSpeed,
+};

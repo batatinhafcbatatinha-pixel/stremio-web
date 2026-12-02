@@ -8,7 +8,7 @@ const Button = require('stremio/components/Button').default;
 const Slider = require('stremio/components/Slider');
 
 const styles = require('./styles');
-const RATES = [0.5, 1, 1.25, 1.5, 1.75, 2, 4];
+const { PLAYBACK_SPEEDS: RATES } = require('../playbackControls');
 
 const SpeedMenu = React.memo(React.forwardRef(({ className, playbackSpeed, onPlaybackSpeedChanged }, ref) => {
     const { t } = useTranslation();

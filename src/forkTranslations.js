@@ -55,6 +55,14 @@ const en = {
     TECH_BUFFER: 'Buffer ahead',
     TECH_CONTAINER: 'Container',
     TECH_SUBTITLES_EMBEDDED: 'Embedded subtitles',
+    QUICK_MENU_SEEK_STEP: 'Jump step',
+    QUICK_MENU_AB_REPEAT: 'A-B repeat',
+    QUICK_MENU_AB_OFF: 'Off (OK marks A)',
+    QUICK_MENU_AB_SET_A: 'A marked: press again to mark B',
+    QUICK_MENU_AB_SET_B: 'Repeating {{range}}',
+    QUICK_MENU_AB_CLEARED: 'A-B repeat off',
+    SETTINGS_SHORTCUT_FRAME_STEP: 'Previous / next frame',
+    SETTINGS_SHORTCUT_AB_REPEAT: 'A-B repeat',
 };
 
 const pt = {
@@ -110,6 +118,14 @@ const pt = {
     TECH_BUFFER: 'Buffer à frente',
     TECH_CONTAINER: 'Contêiner',
     TECH_SUBTITLES_EMBEDDED: 'Legendas embutidas',
+    QUICK_MENU_SEEK_STEP: 'Salto',
+    QUICK_MENU_AB_REPEAT: 'Repetição A-B',
+    QUICK_MENU_AB_OFF: 'Desligada (OK marca A)',
+    QUICK_MENU_AB_SET_A: 'A marcado: aperte de novo para marcar B',
+    QUICK_MENU_AB_SET_B: 'Repetindo {{range}}',
+    QUICK_MENU_AB_CLEARED: 'Repetição A-B desligada',
+    SETTINGS_SHORTCUT_FRAME_STEP: 'Quadro anterior / seguinte',
+    SETTINGS_SHORTCUT_AB_REPEAT: 'Repetição A-B',
 };
 
 module.exports = {

@@ -85,6 +85,16 @@
                 "combos": [["["], ["]"]]
             },
             {
+                "name": "frameStep",
+                "label": "SETTINGS_SHORTCUT_FRAME_STEP",
+                "combos": [[","], ["."]]
+            },
+            {
+                "name": "abRepeat",
+                "label": "SETTINGS_SHORTCUT_AB_REPEAT",
+                "combos": [["B"]]
+            },
+            {
                 "name": "videoScale",
                 "label": "SETTINGS_SHORTCUT_VIDEO_SCALE",
                 "combos": [["V"]]
