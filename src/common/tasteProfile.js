@@ -185,9 +185,30 @@ const similarTo = async ({ id, type }, limit = 12) => {
     return scored.slice(0, limit).map(({ meta }) => toItem(meta));
 };
 
+// Collection of the title's (first) director: Cinemeta search by name,
+// kept only where the director really is credited, oldest first.
+const moreFromDirector = async ({ id, type }, limit = 20) => {
+    if (!isImdb(id) || type !== 'movie') return { director: null, items: [] };
+    const metas = await fetchSeedMetas([{ id, type }]);
+    const director = metas[id]?.director?.[0] ?? null;
+    if (director === null) return { director: null, items: [] };
+    const results = await fetchJson(`${CINEMETA}/catalog/movie/top/search=${encodeURIComponent(director)}.json`)
+        .then(({ metas }) => (Array.isArray(metas) ? metas : []))
+        .catch(() => []);
+    const candidates = results.filter((meta) => isImdb(meta.id) && meta.id !== id);
+    const details = await fetchSeedMetas(candidates.map((meta) => ({ id: meta.id, type: 'movie' })));
+    const year = (meta) => parseInt(meta.releaseInfo, 10) || 9999;
+    const items = candidates
+        .filter((meta) => (details[meta.id]?.director ?? []).includes(director))
+        .sort((a, b) => year(a) - year(b))
+        .slice(0, limit)
+        .map(toItem);
+    return { director, items };
+};
+
 const tasteFromCache = (items = readItems()) => {
     const seeds = seedsFrom(items);
     return seeds.length > 0 ? buildProfile(seeds, loadMetaCache()) : null;
 };
 
-module.exports = { seedWeight, seedsFrom, buildProfile, scoreCandidates, toItem, recommend, similarTo, tasteFromCache, fetchSeedMetas };
+module.exports = { seedWeight, seedsFrom, buildProfile, scoreCandidates, toItem, recommend, similarTo, moreFromDirector, tasteFromCache, fetchSeedMetas };

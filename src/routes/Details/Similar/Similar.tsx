@@ -6,53 +6,65 @@ import Button from 'stremio/components/Button';
 import Image from 'stremio/components/Image';
 import styles from './Similar.less';
 
-const { similarTo } = require('stremio/common/tasteProfile');
+const { similarTo, moreFromDirector } = require('stremio/common/tasteProfile');
 
 type Item = { id: string, type: string, name: string, poster: string | null, deepLinks: { metaDetailsVideos: string, metaDetailsStreams: string | null } };
+type Rows = { similar: Item[], director: string | null, byDirector: Item[] };
 
-const cache = new Map<string, Item[]>();
+const EMPTY: Rows = { similar: [], director: null, byDirector: [] };
+const cache = new Map<string, Rows>();
 
 type Props = {
     id: string,
     type: string,
 };
 
-// "More like this": same type, sharing genres, directors and cast (Cinemeta).
+const Row = ({ title, items }: { title: string, items: Item[] }) => (
+    <div className={styles['similar']}>
+        <div className={styles['title']}>{title}</div>
+        <div className={styles['items']}>
+            {
+                items.map((item) => (
+                    <Button key={item.id} className={styles['item']} href={item.deepLinks.metaDetailsStreams ?? item.deepLinks.metaDetailsVideos} title={item.name}>
+                        <Image className={styles['poster']} src={item.poster ?? ''} alt={' '} />
+                    </Button>
+                ))
+            }
+        </div>
+    </div>
+);
+
+// "More like this" (same type, shared genres, directors and cast) and the
+// director's other films, from Cinemeta.
 const Similar = ({ id, type }: Props) => {
     const { t } = useTranslation();
-    const [items, setItems] = useState<Item[]>(() => cache.get(id) ?? []);
+    const [rows, setRows] = useState<Rows>(() => cache.get(id) ?? EMPTY);
 
     useEffect(() => {
         if (cache.has(id)) {
-            setItems(cache.get(id) ?? []);
+            setRows(cache.get(id) ?? EMPTY);
             return undefined;
         }
         let cancelled = false;
-        setItems([]);
-        similarTo({ id, type }, 12).then((result: Item[]) => {
+        setRows(EMPTY);
+        Promise.all([
+            similarTo({ id, type }, 12).catch(() => []),
+            moreFromDirector({ id, type }).catch(() => ({ director: null, items: [] })),
+        ]).then(([similar, { director, items }]: [Item[], { director: string | null, items: Item[] }]) => {
+            const result = { similar, director, byDirector: items };
             cache.set(id, result);
-            if (!cancelled) setItems(result);
-        }).catch(() => null);
+            if (!cancelled) setRows(result);
+        });
         return () => {
             cancelled = true;
         };
     }, [id, type]);
 
-    if (items.length === 0) return null;
-
     return (
-        <div className={styles['similar']}>
-            <div className={styles['title']}>{t('DETAILS_SIMILAR')}</div>
-            <div className={styles['items']}>
-                {
-                    items.map((item) => (
-                        <Button key={item.id} className={styles['item']} href={item.deepLinks.metaDetailsStreams ?? item.deepLinks.metaDetailsVideos} title={item.name}>
-                            <Image className={styles['poster']} src={item.poster ?? ''} alt={' '} />
-                        </Button>
-                    ))
-                }
-            </div>
-        </div>
+        <React.Fragment>
+            {rows.similar.length > 0 ? <Row title={t('DETAILS_SIMILAR')} items={rows.similar} /> : null}
+            {rows.director !== null && rows.byDirector.length > 0 ? <Row title={t('DETAILS_MORE_FROM', { name: rows.director })} items={rows.byDirector} /> : null}
+        </React.Fragment>
     );
 };
 

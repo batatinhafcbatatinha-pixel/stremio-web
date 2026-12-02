@@ -162,6 +162,7 @@ const en = {
     WATCH_PARTY_GUEST: 'Guest',
     WATCH_PARTY_UNAVAILABLE: 'Companion service offline',
     WATCH_PARTY_STARTED: 'Watch party {{room}}: link copied. Whoever opens it plays in sync.',
+    DETAILS_MORE_FROM: 'More from {{name}}',
 };
 
 const pt = {
@@ -324,6 +325,7 @@ const pt = {
     WATCH_PARTY_GUEST: 'Convidado',
     WATCH_PARTY_UNAVAILABLE: 'Serviço local desligado',
     WATCH_PARTY_STARTED: 'Sala {{room}}: link copiado. Quem abrir assiste sincronizado.',
+    DETAILS_MORE_FROM: 'Mais de {{name}}',
 };
 
 module.exports = {
