@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+const { companionServiceUrl } = require('../../companionService') as { companionServiceUrl: (streamingServerUrl: string | null) => string | null };
 const { buildThumbnailUrlFactory, toBucket, BUCKET_MS } = require('./seekPreviewUrl') as {
     buildThumbnailUrlFactory: (stream: object | null, streamingServerUrl: string | null) => ((seconds: number) => string) | null,
     toBucket: (time: number) => number,
@@ -80,7 +81,33 @@ const downscale = async (blob: Blob): Promise<Blob> => {
     }
 };
 
-const fetchThumbnail = async (url: string, signal: AbortSignal | undefined): Promise<string> => {
+// The companion service on the server's PC can return the frame already
+// small (a few dozen KB instead of up to 2 MB): far less for a TV to download
+// and decode. Used when it answers; otherwise the frame comes straight from
+// the streaming server, as before.
+let companionThumbs: 'unknown' | 'on' | 'off' = 'unknown';
+
+const smallThumbnailUrl = (url: string, companion: string | null) => companion !== null && companionThumbs !== 'off' ?
+    `${companion}/thumb?w=${THUMBNAIL_WIDTH}&src=${encodeURIComponent(url)}`
+    :
+    null;
+
+const fetchThumbnail = async (url: string, signal: AbortSignal | undefined, companion: string | null = null): Promise<string> => {
+    const small = smallThumbnailUrl(url, companion);
+    if (small !== null) {
+        try {
+            const response = await fetch(small, { signal });
+            if (response.ok) {
+                companionThumbs = 'on';
+                return URL.createObjectURL(await response.blob());
+            }
+            // The service is there but could not read this frame: the
+            // streaming server's answer below says why.
+        } catch (error) {
+            if (signal?.aborted) throw error;
+            if (companionThumbs === 'unknown') companionThumbs = 'off';
+        }
+    }
     const response = await fetch(url, { signal });
     if (!response.ok) {
         throw new Error(`Thumbnail request failed: ${response.status}`);
@@ -113,6 +140,8 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const buildUrlRef = useRef(buildUrl);
     buildUrlRef.current = buildUrl;
+    const companionRef = useRef<string | null>(null);
+    companionRef.current = useMemo(() => companionServiceUrl(streamingServerUrl), [streamingServerUrl]);
 
     const clearCache = useCallback(() => {
         cacheRef.current.forEach((src) => URL.revokeObjectURL(src));
@@ -188,7 +217,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         const request = { bucket, prefetch: target.prefetch, abort: () => controller?.abort() };
         inFlightRef.current = request;
         const atSeconds = Math.round((bucket + BUCKET_MS / 2) / 1000);
-        fetchThumbnail(build(atSeconds), controller?.signal)
+        fetchThumbnail(build(atSeconds), controller?.signal, companionRef.current)
             .then((src) => {
                 if (inFlightRef.current !== request) {
                     URL.revokeObjectURL(src);
