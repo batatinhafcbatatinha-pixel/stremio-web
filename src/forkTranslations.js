@@ -70,6 +70,17 @@ const en = {
     SETTINGS_SHORTCUT_PRESS_KEYS: 'Press keys…',
     SETTINGS_SHORTCUT_DEFAULT: 'Default',
     SETTINGS_SHORTCUT_CONFLICT: 'Already used by "{{name}}"',
+    PLAYER_SKIP_RECAP: 'Skip recap',
+    QUICK_MENU_MARK_INTRO: 'Intro',
+    QUICK_MENU_MARK_INTRO_START: 'OK marks where it starts',
+    QUICK_MENU_MARK_INTRO_END: 'From {{start}}: OK marks the end',
+    QUICK_MENU_MARK_INTRO_SAVED: 'Intro saved: {{range}}',
+    QUICK_MENU_MARK_INTRO_CLEARED: 'Intro mark removed',
+    SKIP_SOURCE_manual: 'yours',
+    SKIP_SOURCE_fingerprint: 'detected',
+    SKIP_SOURCE_introdb: 'IntroDB',
+    SKIP_SOURCE_theintrodb: 'TheIntroDB',
+    PLAYER_SKIP_OK_HINT: 'OK',
 };
 
 const pt = {
@@ -140,6 +151,17 @@ const pt = {
     SETTINGS_SHORTCUT_PRESS_KEYS: 'Aperte as teclas…',
     SETTINGS_SHORTCUT_DEFAULT: 'Padrão',
     SETTINGS_SHORTCUT_CONFLICT: 'Já usado por "{{name}}"',
+    PLAYER_SKIP_RECAP: 'Pular recapitulação',
+    QUICK_MENU_MARK_INTRO: 'Abertura',
+    QUICK_MENU_MARK_INTRO_START: 'OK marca onde começa',
+    QUICK_MENU_MARK_INTRO_END: 'Desde {{start}}: OK marca o fim',
+    QUICK_MENU_MARK_INTRO_SAVED: 'Abertura salva: {{range}}',
+    QUICK_MENU_MARK_INTRO_CLEARED: 'Marcação da abertura removida',
+    SKIP_SOURCE_manual: 'sua',
+    SKIP_SOURCE_fingerprint: 'detectada',
+    SKIP_SOURCE_introdb: 'IntroDB',
+    SKIP_SOURCE_theintrodb: 'TheIntroDB',
+    PLAYER_SKIP_OK_HINT: 'OK',
 };
 
 module.exports = {

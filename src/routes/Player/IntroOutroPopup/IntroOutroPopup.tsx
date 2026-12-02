@@ -7,7 +7,7 @@ import { Button } from 'stremio/components';
 import classNames from 'classnames';
 import styles from './IntroOutroPopup.less';
 
-type IntroOutro = 'intro' | 'outro';
+type IntroOutro = 'intro' | 'recap' | 'outro';
 
 type Props = {
     onClick: () => void,
@@ -20,7 +20,7 @@ const IntroOutroPopup = ({ className, onClick, onDismiss, type }: Props) => {
     const { t } = useTranslation();
 
     const buttonLabel = useMemo(() =>
-        type === 'intro' ? t('PLAYER_SKIP_INTRO') : t('PLAYER_SKIP_OUTRO'),
+        type === 'intro' ? t('PLAYER_SKIP_INTRO') : type === 'recap' ? t('PLAYER_SKIP_RECAP') : t('PLAYER_SKIP_OUTRO'),
     [type, t]);
 
     return (
@@ -33,6 +33,7 @@ const IntroOutroPopup = ({ className, onClick, onDismiss, type }: Props) => {
                 <div className={styles['label']}>
                     {buttonLabel}
                 </div>
+                <div className={styles['hint']}>{t('PLAYER_SKIP_OK_HINT')}</div>
             </Button>
         </div>
     );

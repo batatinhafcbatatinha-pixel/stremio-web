@@ -42,7 +42,9 @@ const { default: usePlaybackSpeedHold } = require('./usePlaybackSpeedHold');
 const { default: useStatistics } = require('./useStatistics');
 const useMediaInfo = require('./mediaInfo/useMediaInfo');
 const { buildSections } = require('./mediaInfo/sections');
-const { AB_OFF, markAB, abLoopTarget, abLabel, frameStepTarget, nextSpeed, MIN_SPEED, MAX_SPEED } = require('./playbackControls');
+const useSkipSegments = require('./skipSegments/useSkipSegments');
+const { introOutroFromSegments } = require('./skipSegments/skipSegments');
+const { AB_OFF, markAB, abLoopTarget, abLabel, formatClock, frameStepTarget, nextSpeed, MIN_SPEED, MAX_SPEED } = require('./playbackControls');
 const useVideo = require('./useVideo');
 const { default: useAudio } = require('./useAudio');
 const { default: useSubtitles } = require('./useSubtitles');
@@ -133,13 +135,25 @@ const Player = () => {
     const seekStart = livePlayback ? video.state.live?.start : 0;
     const seekEnd = livePlayback ? video.state.live?.end : video.state.duration;
     const canSeek = Number.isFinite(seekStart) && Number.isFinite(seekEnd) && seekEnd > seekStart && Number.isFinite(video.state.time);
+    // Skip segments: the core's data when it has any, else our own sources.
+    const skipSegments = useSkipSegments({
+        episodeId: player.selected?.streamRequest?.path?.id ?? null,
+        duration: video.state.duration,
+        stream: player.selected !== null ? player.selected.stream : null,
+        streamingServerUrl: streamingServer.baseUrl ? streamingServer.selected?.transportUrl ?? null : null,
+    });
+    const coreHasIntroOutro = player.introOutro !== null && player.introOutro !== undefined &&
+        ((player.introOutro.intro && Number.isFinite(player.introOutro.intro.from)) || Number.isFinite(player.introOutro.outro));
+    const introOutro = React.useMemo(() => (
+        coreHasIntroOutro ? player.introOutro : introOutroFromSegments(skipSegments.segments, video.state.time)
+    ), [coreHasIntroOutro, player.introOutro, skipSegments.segments, video.state.time]);
     const [introOutroPopupOpen, openIntroOutroPopup, closeIntroOutroPopup] = useBinaryState(false);
     const [nextVideoPopupDismissal, setNextVideoPopupDismissal] = React.useState(null);
     const nextVideoPopupDismissed = nextVideoPopupDismissal !== null && nextVideoPopupDismissal.stream === video.state.stream &&
         (!isEpg || nextVideoPopupDismissal.programId === currentEpgVideo?.id);
-    const outro = Number.isFinite(player.introOutro?.outro) && Number.isFinite(video.state.duration) &&
-        player.introOutro.outro > 0 && video.state.duration - player.introOutro.outro >= MINIMUM_OUTRO_DURATION ?
-        player.introOutro.outro : null;
+    const outro = Number.isFinite(introOutro?.outro) && Number.isFinite(video.state.duration) &&
+        introOutro.outro > 0 && video.state.duration - introOutro.outro >= MINIMUM_OUTRO_DURATION ?
+        introOutro.outro : null;
     const liveEpgRange = currentEpgVideo === null ? null : getEpgTimeRange(currentEpgVideo);
     const nextVideoRemainingTime = isEpg ?
         liveEpgRange === null ? null : liveEpgRange.endTime - epgNow
@@ -455,21 +469,22 @@ const Player = () => {
     }, [video.state.stream, currentEpgVideo?.id]);
 
     const onIntroOutroButtonClicked = React.useCallback(() => {
-        skipIntroOutroType === 'intro' ?
-            onSeekRequested(player.introOutro.intro.to)
+        skipIntroOutroType !== 'outro' ?
+            onSeekRequested(introOutro.intro.to)
             : onSeekRequested(video.state.duration);
         if (skipIntroOutroType === 'outro') onDismissNextVideoPopup();
         closeIntroOutroPopup();
-    }, [skipIntroOutroType, player.introOutro, video.state.duration, onSeekRequested, onDismissNextVideoPopup, closeIntroOutroPopup]);
+    }, [skipIntroOutroType, introOutro, video.state.duration, onSeekRequested, onDismissNextVideoPopup, closeIntroOutroPopup]);
 
     const onDismissIntroOutroPopup = React.useCallback(() => {
         closeIntroOutroPopup();
-        if (skipIntroOutroType === 'intro') {
-            skipIntroPopupDismissed.current = true;
+        if (skipIntroOutroType !== 'outro') {
+            // Dismisses this segment only (a recap and the intro are separate).
+            skipIntroPopupDismissed.current = introOutro?.intro?.from ?? true;
         } else {
             onDismissNextVideoPopup();
         }
-    }, [skipIntroOutroType, onDismissNextVideoPopup, closeIntroOutroPopup]);
+    }, [skipIntroOutroType, introOutro, onDismissNextVideoPopup, closeIntroOutroPopup]);
 
     const onNextVideoRequested = React.useCallback(() => {
         if (isEpg) {
@@ -700,15 +715,15 @@ const Player = () => {
     }, [video.state.videoParams]);
 
     React.useEffect(() => {
-        if (video.state.time !== null && video.state.duration !== null && player.introOutro !== null && player.seriesInfo !== null) {
-            const from = player.introOutro?.intro?.from;
-            const to = player.introOutro?.intro?.to;
+        if (video.state.time !== null && video.state.duration !== null && introOutro !== null && (player.seriesInfo !== null || !coreHasIntroOutro)) {
+            const from = introOutro?.intro?.from;
+            const to = introOutro?.intro?.to;
             const time = video.state.time;
 
-            if (!skipIntroPopupDismissed.current && from !== null && (time >= from && time < to && time < (from + DISMISS_INTRO_TIME))) {
-                setSkipIntroOutroType('intro');
+            if (skipIntroPopupDismissed.current !== from && Number.isFinite(from) && (time >= from && time < to && time < (from + DISMISS_INTRO_TIME))) {
+                setSkipIntroOutroType(introOutro.intro.type === 'recap' ? 'recap' : 'intro');
                 openIntroOutroPopup();
-            } else if (from !== null && (time > (from + DISMISS_INTRO_TIME) && time < outro)) {
+            } else if (Number.isFinite(from) && (time > (from + DISMISS_INTRO_TIME) && time < outro)) {
                 closeIntroOutroPopup();
             } else if (outro !== null && time >= outro) {
                 if (!settings.bingeWatching || player.nextVideo === null) {
@@ -723,7 +738,7 @@ const Player = () => {
         } else {
             closeIntroOutroPopup();
         }
-    }, [player.nextVideo, player.seriesInfo, video.state.time, video.state.duration, player.introOutro, outro, settings.bingeWatching, nextVideoPopupDismissed, openIntroOutroPopup, closeIntroOutroPopup]);
+    }, [player.nextVideo, player.seriesInfo, video.state.time, video.state.duration, introOutro, outro, settings.bingeWatching, nextVideoPopupDismissed, openIntroOutroPopup, closeIntroOutroPopup]);
 
     React.useEffect(() => {
         skipIntroPopupDismissed.current = false;
@@ -1015,6 +1030,39 @@ const Player = () => {
         commitSeek(frameStepTarget(video.state.time, combo === 0 ? -1 : 1, mediaInfo.info?.video?.fps));
     }, [frameStepAvailable, video.state.paused, video.state.time, mediaInfo.info, onPauseRequested, commitSeek]), !menusOpen);
 
+    // Manual intro marks (quick menu): OK marks the start, OK again the end; OK on a saved mark clears it.
+    const [introMarkStart, setIntroMarkStart] = React.useState(null);
+    React.useEffect(() => {
+        setIntroMarkStart(null);
+    }, [player.selected]);
+    const manualIntro = skipSegments.segments.find((segment) => segment.type === 'intro' && segment.source === 'manual') ?? null;
+    const currentIntro = skipSegments.segments.find((segment) => segment.type === 'intro') ?? null;
+    const introMarkLabel = introMarkStart !== null ?
+        t('QUICK_MENU_MARK_INTRO_END', { start: formatClock(introMarkStart) })
+        :
+        currentIntro !== null ?
+            `${formatClock(currentIntro.start)} → ${formatClock(currentIntro.end)} · ${t(`SKIP_SOURCE_${currentIntro.source}`, { defaultValue: currentIntro.source })}`
+            :
+            null;
+    const onMarkIntroRequested = React.useCallback(() => {
+        const time = video.state.time;
+        if (!Number.isFinite(time)) return;
+        if (introMarkStart === null) {
+            if (manualIntro !== null) {
+                skipSegments.mark('intro', null, null);
+                toast.show({ type: 'info', title: t('QUICK_MENU_MARK_INTRO_CLEARED'), timeout: 2000 });
+            } else {
+                setIntroMarkStart(time);
+            }
+            return;
+        }
+        if (time - introMarkStart >= 3000) {
+            skipSegments.mark('intro', introMarkStart, time);
+            toast.show({ type: 'success', title: t('QUICK_MENU_MARK_INTRO_SAVED', { range: `${formatClock(introMarkStart)} → ${formatClock(time)}` }), timeout: 2500 });
+        }
+        setIntroMarkStart(null);
+    }, [video.state.time, introMarkStart, manualIntro, skipSegments.mark, t, toast]);
+
     const onSeekStepChanged = React.useCallback((seekTimeDuration) => {
         core.transport.dispatch({
             action: 'Ctx',
@@ -1034,7 +1082,9 @@ const Player = () => {
         seekTimeDuration: canSeek ? settings.seekTimeDuration : null,
         abRepeatAvailable,
         abRepeatLabel: abLabel(abRepeat),
-    }), [subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat]);
+        introMarkAvailable: skipSegments.available && canSeek,
+        introMarkLabel,
+    }), [skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat]);
 
     const onQuickMenuAction = React.useCallback(({ type, payload }) => {
         switch (type) {
@@ -1066,6 +1116,9 @@ const Player = () => {
             case 'abRepeat':
                 onAbRepeatRequested();
                 break;
+            case 'markIntro':
+                onMarkIntroRequested();
+                break;
             case 'openMenu':
                 closeMenus();
                 if (payload === 'subtitles') toggleSubtitlesMenu();
@@ -1074,7 +1127,7 @@ const Player = () => {
                 if (payload === 'statistics') openStatisticsMenu();
                 break;
         }
-    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
+    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onMarkIntroRequested, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
 
     useShortcut('quickMenu', React.useCallback(() => {
         const wasOpen = quickMenuOpen;
@@ -1101,7 +1154,12 @@ const Player = () => {
             const onControl = target instanceof HTMLElement && target !== document.body && target.closest('button, a, input, [role="button"], [tabindex]:not([tabindex="-1"])');
             if ((event.key === 'Enter' || event.keyCode === 13) && !onControl && !event.repeat) {
                 event.preventDefault();
-                openQuickMenu();
+                // While the skip button is up, one OK skips (intro, recap or credits).
+                if (introOutroPopupOpen) {
+                    onIntroOutroButtonClicked();
+                } else {
+                    openQuickMenu();
+                }
                 return;
             }
             // Number keys: jump to 0%, 10% … 90% of the video.
@@ -1113,7 +1171,7 @@ const Player = () => {
         };
         document.addEventListener('keydown', onKeyDown);
         return () => document.removeEventListener('keydown', onKeyDown);
-    }, [routeFocused, menusOpen, canSeek, video.state.duration, onPlayRequested, onPauseRequested, onNextVideoRequested, onSeekRequested, openQuickMenu, goBack]);
+    }, [routeFocused, menusOpen, canSeek, video.state.duration, onPlayRequested, onPauseRequested, onNextVideoRequested, onSeekRequested, openQuickMenu, goBack, introOutroPopupOpen, onIntroOutroButtonClicked]);
 
     React.useLayoutEffect(() => {
         if (!routeFocused) {
@@ -1353,7 +1411,7 @@ const Player = () => {
                 streamingServerUrl={streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null}
                 keyboardSeekTime={keyboardSeekTime}
                 overlayHidden={overlayHidden}
-                introOutro={player?.introOutro}
+                introOutro={introOutro}
                 statisticsAvailable={statisticsMenuAvailable}
                 onPlayRequested={onPlayRequested}
                 onPauseRequested={onPauseRequested}
