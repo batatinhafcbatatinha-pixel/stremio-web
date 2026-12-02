@@ -34,6 +34,7 @@ const usePlayer = require('./usePlayer');
 const { default: usePlayOnDevice } = require('./usePlayOnDevice');
 const { default: useCastDevice } = require('./useCastDevice');
 const { default: useKeyboardSeek } = require('./useKeyboardSeek');
+const { default: useSubtitleSync } = require('./useSubtitleSync');
 const { default: usePlaybackSpeedHold } = require('./usePlaybackSpeedHold');
 const { default: useStatistics } = require('./useStatistics');
 const useVideo = require('./useVideo');
@@ -220,6 +221,17 @@ const Player = () => {
         toggleSubtitlesMenu,
         closeButtonsMenu,
         openLiveSyncMenu,
+    });
+
+    const subtitleSync = useSubtitleSync({
+        stream: player.selected !== null ? player.selected.stream : null,
+        streamingServerUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
+        durationMs: Number.isFinite(video.state.duration) ? video.state.duration : null,
+        tracks: video.state.extraSubtitlesTracks,
+        selectedTrackId: video.state.selectedExtraSubtitlesTrackId,
+        addExtraSubtitlesTracks: video.addExtraSubtitlesTracks,
+        onTrackSelected: subtitlesMenuProps.onExtraSubtitlesTrackSelected,
+        onDelayChanged: subtitlesMenuProps.onExtraSubtitlesDelayChanged,
     });
 
     const playingOnExternalDevice = React.useRef(false);
@@ -1245,6 +1257,7 @@ const Player = () => {
                 <SubtitlesMenu
                     className={classnames(styles['layer'], styles['menu-layer'])}
                     {...subtitlesMenuProps}
+                    autoSync={subtitleSync}
                 />
             </Transition>
             <Transition when={audioMenuOpen} name={'fade'}>

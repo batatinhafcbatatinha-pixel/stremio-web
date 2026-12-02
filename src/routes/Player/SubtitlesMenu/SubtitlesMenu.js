@@ -230,6 +230,50 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                                 onChange={onSubtitlesDelayChanged}
                             />
                     }
+                    {
+                        props.autoSync && props.autoSync.available ?
+                            <div className={styles['auto-sync-container']}>
+                                <Button
+                                    className={classnames(styles['button-container'], { [styles['running']]: props.autoSync.status === 'running' })}
+                                    onClick={props.autoSync.status === 'running' ? props.autoSync.cancel : props.autoSync.run}
+                                >
+                                    {
+                                        props.autoSync.status === 'running' ?
+                                            t('SUBTITLES_SYNC_RUNNING', { progress: props.autoSync.progress })
+                                            :
+                                            t('SUBTITLES_SYNC_BUTTON')
+                                    }
+                                </Button>
+                                <Button
+                                    className={styles['auto-sync-reference']}
+                                    disabled={props.autoSync.status === 'running' || props.autoSync.referenceCount < 2}
+                                    onClick={props.autoSync.cycleReference}
+                                >
+                                    {t('SUBTITLES_SYNC_REFERENCE', { reference: props.autoSync.referenceLabel ?? t('SUBTITLES_SYNC_REFERENCE_AUDIO') })}
+                                </Button>
+                                {
+                                    props.autoSync.status === 'done' && props.autoSync.outcome ?
+                                        <div className={styles['auto-sync-result']}>
+                                            {
+                                                props.autoSync.outcome.kind === 'delay' ?
+                                                    t('SUBTITLES_SYNC_DONE_DELAY', { delay: (props.autoSync.outcome.delay > 0 ? '+' : '') + (props.autoSync.outcome.delay / 1000).toFixed(1) })
+                                                    :
+                                                    props.autoSync.outcome.kind === 'unchanged' ?
+                                                        t('SUBTITLES_SYNC_DONE_UNCHANGED')
+                                                        :
+                                                        t('SUBTITLES_SYNC_DONE_REWRITTEN')
+                                            }
+                                        </div>
+                                        :
+                                        props.autoSync.status === 'failed' && props.autoSync.error ?
+                                            <div className={classnames(styles['auto-sync-result'], styles['error'])}>{t(props.autoSync.error)}</div>
+                                            :
+                                            null
+                                }
+                            </div>
+                            :
+                            null
+                    }
                     <Stepper
                         className={styles['stepper']}
                         label={'SIZE'}
@@ -298,6 +342,18 @@ SubtitlesMenu.propTypes = {
     onExtraSubtitlesDelayChanged: PropTypes.func,
     onExtraSubtitlesSizeChanged: PropTypes.func,
     onOpenLiveSync: PropTypes.func,
+    autoSync: PropTypes.shape({
+        available: PropTypes.bool,
+        status: PropTypes.string,
+        progress: PropTypes.number,
+        error: PropTypes.string,
+        outcome: PropTypes.object,
+        referenceLabel: PropTypes.string,
+        referenceCount: PropTypes.number,
+        cycleReference: PropTypes.func,
+        run: PropTypes.func,
+        cancel: PropTypes.func,
+    }),
 };
 
 module.exports = SubtitlesMenu;

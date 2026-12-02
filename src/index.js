@@ -24,8 +24,10 @@ const { FileDropProvider, PlatformProvider } = require('./common');
 const { WindowFocusedProvider } = require('./common/useRouteFocused');
 const { name: os } = require('./common/Platform/device');
 
+const forkTranslations = require('./forkTranslations');
+
 const translations = Object.fromEntries(Object.entries(stremioTranslations()).map(([key, value]) => [key, {
-    translation: value
+    translation: { ...forkTranslations['en-US'], ...value, ...forkTranslations[key] }
 }]));
 
 i18n

@@ -102,5 +102,49 @@
         .stepper {
             padding: 0 1.5rem 1rem;
         }
+
+        .auto-sync-container {
+            display: flex;
+            flex-direction: column;
+            padding-bottom: 1rem;
+
+            .button-container {
+                margin-bottom: 0.5rem;
+
+                &.running {
+                    background-color: transparent;
+                    color: var(--primary-foreground-color);
+                }
+            }
+
+            .auto-sync-reference {
+                margin: 0 1.5rem;
+                padding: 0.25rem 0.5rem;
+                border-radius: var(--border-radius);
+                font-size: 0.85rem;
+                text-align: center;
+                color: var(--primary-foreground-color);
+                opacity: 0.7;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+
+                &:hover, &:focus {
+                    opacity: 1;
+                    background-color: var(--overlay-color);
+                }
+            }
+
+            .auto-sync-result {
+                margin: 0.5rem 1.5rem 0;
+                font-size: 0.85rem;
+                text-align: center;
+                color: var(--primary-foreground-color);
+
+                &.error {
+                    color: var(--color-trakt, #f06060);
+                }
+            }
+        }
     }
 }
