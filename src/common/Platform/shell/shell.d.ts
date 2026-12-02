@@ -23,6 +23,7 @@ interface Shell {
 
 type ShellCapabilities = {
     gpuVideoProcessing: boolean;
+    anime4k: boolean;
     nativeAssSubtitles: boolean;
     cacheDirectoryPicker: boolean;
     nativeInterfaceScale: boolean;

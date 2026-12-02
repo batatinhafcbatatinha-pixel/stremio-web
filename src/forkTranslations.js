@@ -163,6 +163,15 @@ const en = {
     WATCH_PARTY_UNAVAILABLE: 'Companion service offline',
     WATCH_PARTY_STARTED: 'Watch party {{room}}: link copied. Whoever opens it plays in sync.',
     DETAILS_MORE_FROM: 'More from {{name}}',
+    ANIME4K_TITLE: 'Anime4K',
+    ANIME4K_DESC: 'Sharpens and upscales anime in real time on the GPU. A, B and C are for strong GPUs; the fast versions for integrated GPUs and laptops.',
+    ANIME4K_MODE_OFF: 'Off',
+    ANIME4K_MODE_A: 'A: restore and upscale (most 1080p anime)',
+    ANIME4K_MODE_B: 'B: soft restore (blurry or noisy sources)',
+    ANIME4K_MODE_C: 'C: denoise and upscale (near screen resolution)',
+    ANIME4K_MODE_A_FAST: 'A, fast',
+    ANIME4K_MODE_B_FAST: 'B, fast',
+    ANIME4K_MODE_C_FAST: 'C, fast',
 };
 
 const pt = {
@@ -326,6 +335,15 @@ const pt = {
     WATCH_PARTY_UNAVAILABLE: 'Serviço local desligado',
     WATCH_PARTY_STARTED: 'Sala {{room}}: link copiado. Quem abrir assiste sincronizado.',
     DETAILS_MORE_FROM: 'Mais de {{name}}',
+    ANIME4K_TITLE: 'Anime4K',
+    ANIME4K_DESC: 'Deixa animes mais nítidos e em resolução maior, em tempo real, na placa de vídeo. A, B e C são para placas fortes; as versões rápidas, para vídeo integrado e notebooks.',
+    ANIME4K_MODE_OFF: 'Desligado',
+    ANIME4K_MODE_A: 'A: restaurar e ampliar (a maioria dos animes em 1080p)',
+    ANIME4K_MODE_B: 'B: restauração suave (fontes borradas ou com ruído)',
+    ANIME4K_MODE_C: 'C: tirar ruído e ampliar (perto da resolução da tela)',
+    ANIME4K_MODE_A_FAST: 'A, rápido',
+    ANIME4K_MODE_B_FAST: 'B, rápido',
+    ANIME4K_MODE_C_FAST: 'C, rápido',
 };
 
 module.exports = {

@@ -9,6 +9,7 @@ import styles from './Device.less';
 
 const { detectCapabilities } = require('stremio/common/sourceIntelligence');
 const { MODES, loadHdrMode, saveHdrMode } = require('stremio/common/hdrMode');
+const { MODES: ANIME4K_MODES, loadAnime4kMode, saveAnime4kMode, anime4kModeLabel } = require('stremio/common/anime4k');
 
 type Status = 'direct' | 'converted' | 'tonemap' | 'unsupported';
 
@@ -50,8 +51,29 @@ const Compatibility = () => {
         },
     };
 
+    const [anime4kMode, setAnime4kMode] = useState<string>(loadAnime4kMode);
+    const anime4kSelect = {
+        options: ANIME4K_MODES.map((mode: string) => ({ value: mode, label: t(anime4kModeLabel(mode)) })),
+        value: anime4kMode,
+        title: () => t(anime4kModeLabel(anime4kMode)),
+        onSelect: (value: string) => {
+            saveAnime4kMode(value);
+            setAnime4kMode(value);
+        },
+    };
+
     return (
         <React.Fragment>
+            {
+                shell.active && shell.capabilities.anime4k ?
+                    <Group title={t('ANIME4K_TITLE')} description={t('ANIME4K_DESC')}>
+                        <Row rowId={'anime4k'} label={t('ANIME4K_TITLE')} control={'wide'}>
+                            <MultiselectMenu className={'multiselect'} portal={true} {...anime4kSelect} />
+                        </Row>
+                    </Group>
+                    :
+                    null
+            }
             <Group title={t('HDR_MODE_TITLE')} description={shell.active ? t('HDR_MODE_DESC_DESKTOP') : t('HDR_MODE_DESC_NATIVE_ONLY')}>
                 <Row rowId={'hdrMode'} label={t('HDR_MODE_TITLE')} control={'wide'}>
                     <MultiselectMenu className={'multiselect'} portal={true} {...hdrSelect} disabled={!shell.active} />

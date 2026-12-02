@@ -32,6 +32,7 @@ const QuickMenu = require('./QuickMenu');
 const { getRemoteAction } = require('stremio/common/Shortcuts/keyboard');
 const { channelHref } = require('./channelSwitch');
 const { loadHdrMode, mpvHdrProps } = require('stremio/common/hdrMode');
+const { CHANGED_EVENT: ANIME4K_CHANGED, loadAnime4kMode } = require('stremio/common/anime4k');
 const { default: SideDrawerButton } = require('./SideDrawerButton');
 const { default: SideDrawer } = require('./SideDrawer');
 const usePlayer = require('./usePlayer');
@@ -745,6 +746,15 @@ const Player = () => {
             platform.shell.send('mpv-set-prop', [name, value]);
         });
     }, [video.state.stream, platform.shell.active]);
+
+    // Anime4K shaders in mpv: on every stream, and live when the setting changes.
+    React.useEffect(() => {
+        if (!platform.shell.active || !platform.shell.capabilities.anime4k || video.state.stream === null) return;
+        const apply = () => platform.shell.send('mpv-set-anime4k', loadAnime4kMode());
+        apply();
+        window.addEventListener(ANIME4K_CHANGED, apply);
+        return () => window.removeEventListener(ANIME4K_CHANGED, apply);
+    }, [video.state.stream, platform.shell.active, platform.shell.capabilities.anime4k]);
 
     React.useEffect(() => {
         !seeking && timeChanged(video.state.time, video.state.duration, video.state.manifest?.name);
