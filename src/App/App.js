@@ -17,6 +17,26 @@ const { default: ShortcutsModal } = require('./ShortcutsModal');
 const { default: GamepadModal } = require('./GamepadModal');
 const { default: ProfileSessionGate } = require('./ProfileSessionGate');
 const { default: useInterfaceScale } = require('./useInterfaceScale');
+const { TIZEN_REMOTE_KEYS, isRemoteBack } = require('stremio/common/Shortcuts/keyboard');
+
+// Tizen only delivers media, color and number keys to apps that register them.
+const registerTizenRemoteKeys = () => {
+    const inputDevice = globalThis.tizen?.tvinputdevice;
+    if (!inputDevice) return;
+    const supported = new Set(inputDevice.getSupportedKeys().map(({ name }) => name));
+    const keys = TIZEN_REMOTE_KEYS.filter((name) => supported.has(name));
+    try {
+        inputDevice.registerKeyBatch(keys);
+    } catch (_error) {
+        keys.forEach((name) => {
+            try {
+                inputDevice.registerKey(name);
+            } catch (e) {
+                console.warn('Tizen key not registered', name, e);
+            }
+        });
+    }
+};
 const styles = require('./styles');
 
 const ProtectedRoutes = withCoreSuspender(Routes);
@@ -42,7 +62,12 @@ const App = () => {
     const [shortcutModalOpen,, closeShortcutsModal, toggleShortcutModal] = useBinaryState(false);
     const [gamepadModalOpen,, closeGamepadModal, toggleGamepadModal] = useBinaryState(false);
 
+    const inPlayer = locationPath.startsWith('/player');
     const onShortcut = React.useCallback((name, combo, key) => {
+        // In the player, number keys jump through the video (TV remotes).
+        if (inPlayer && (name === 'navigateTabs' || name === 'navigateSearch')) {
+            return;
+        }
         switch (name) {
             case 'interfaceScale':
                 changeInterfaceScale(['decrease', 'increase', 'reset'][combo]);
@@ -70,7 +95,24 @@ const App = () => {
                 }
                 break;
         }
-    }, [toggleShortcutModal, toggleGamepadModal, changeInterfaceScale, navigate, goBack]);
+    }, [toggleShortcutModal, toggleGamepadModal, changeInterfaceScale, navigate, goBack, inPlayer]);
+
+    React.useEffect(() => {
+        registerTizenRemoteKeys();
+    }, []);
+
+    // Remote Back outside the player goes back (the player handles it as Escape).
+    React.useEffect(() => {
+        if (inPlayer) return undefined;
+        const onKeyDown = (event) => {
+            if (isRemoteBack(event) && !event.defaultPrevented && !document.querySelector('[class*="modal"]')) {
+                event.preventDefault();
+                goBack();
+            }
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [inPlayer, goBack]);
 
     React.useEffect(() => {
         const prevPath = previousPathRef.current;

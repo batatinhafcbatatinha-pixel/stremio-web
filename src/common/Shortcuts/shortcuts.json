@@ -115,6 +115,11 @@
                 "combos": [["R"]]
             },
             {
+                "name": "quickMenu",
+                "label": "SETTINGS_SHORTCUT_MENU_QUICK",
+                "combos": [["Q"]]
+            },
+            {
                 "name": "statisticsMenu",
                 "label": "SETTINGS_SHORTCUT_MENU_STATISTICS",
                 "combos": [["D"]]

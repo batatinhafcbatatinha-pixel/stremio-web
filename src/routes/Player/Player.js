@@ -28,6 +28,8 @@ const SubtitlesMenu = require('./SubtitlesMenu');
 const { default: LiveSyncSubtitlesModal } = require('./SubtitlesMenu/LiveSync/LiveSync');
 const { default: AudioMenu } = require('./AudioMenu');
 const SpeedMenu = require('./SpeedMenu');
+const QuickMenu = require('./QuickMenu');
+const { getRemoteAction } = require('stremio/common/Shortcuts/keyboard');
 const { default: SideDrawerButton } = require('./SideDrawerButton');
 const { default: SideDrawer } = require('./SideDrawer');
 const usePlayer = require('./usePlayer');
@@ -147,10 +149,11 @@ const Player = () => {
                 nextVideoRemainingTime <= settings.nextVideoNotificationDuration));
     const [sideDrawerOpen, , closeSideDrawer, toggleSideDrawer] = useBinaryState(false);
     const [buttonsMenuOpen, , closeButtonsMenu, toggleButtonsMenu] = useBinaryState(false);
+    const [quickMenuOpen, openQuickMenu, closeQuickMenu] = useBinaryState(false);
 
     const menusOpen = React.useMemo(() => {
-        return optionsMenuOpen || subtitlesMenuOpen || liveSyncMenuOpen || audioMenuOpen || speedMenuOpen || statisticsMenuOpen || castDevicesMenuOpen || sideDrawerOpen || buttonsMenuOpen || nextVideoPopupOpen;
-    }, [optionsMenuOpen, subtitlesMenuOpen, liveSyncMenuOpen, audioMenuOpen, speedMenuOpen, statisticsMenuOpen, castDevicesMenuOpen, sideDrawerOpen, buttonsMenuOpen, nextVideoPopupOpen]);
+        return optionsMenuOpen || subtitlesMenuOpen || liveSyncMenuOpen || audioMenuOpen || speedMenuOpen || statisticsMenuOpen || castDevicesMenuOpen || sideDrawerOpen || buttonsMenuOpen || quickMenuOpen || nextVideoPopupOpen;
+    }, [optionsMenuOpen, subtitlesMenuOpen, liveSyncMenuOpen, audioMenuOpen, speedMenuOpen, statisticsMenuOpen, castDevicesMenuOpen, sideDrawerOpen, buttonsMenuOpen, quickMenuOpen, nextVideoPopupOpen]);
 
     const closeMenus = React.useCallback(() => {
         closeOptionsMenu();
@@ -162,6 +165,7 @@ const Player = () => {
         closeCastDevicesMenu();
         closeSideDrawer();
         closeButtonsMenu();
+        closeQuickMenu();
     }, []);
 
     const castDevices = React.useMemo(() => {
@@ -504,6 +508,10 @@ const Player = () => {
         }
         if (!event.nativeEvent.castDevicesMenuClosePrevented) {
             closeCastDevicesMenu();
+        }
+
+        if (!event.nativeEvent.quickMenuClosePrevented) {
+            closeQuickMenu();
         }
 
         closeSideDrawer();
@@ -941,6 +949,11 @@ const Player = () => {
     }, [isEpg, closeMenus, player.nextVideo, nextVideo, handleNextVideoNavigation]));
 
     useShortcut('exit', React.useCallback(() => {
+        // Escape / remote Back: an open menu closes first, the next press leaves.
+        if (menusOpen && !nextVideoPopupOpen) {
+            closeMenus();
+            return;
+        }
         closeMenus();
         // When escExitFullscreen is enabled, FullscreenProvider handles the first
         // Escape press by leaving fullscreen. Only skip navigating back in that case,
@@ -949,7 +962,93 @@ const Player = () => {
             return;
         }
         goBack();
-    }, [closeMenus, settings.escExitFullscreen, fullscreen, goBack]));
+    }, [menusOpen, nextVideoPopupOpen, closeMenus, settings.escExitFullscreen, fullscreen, goBack]));
+
+    // ---- TV remote: quick menu, media keys, number keys -------------------
+
+    const quickMenuState = React.useMemo(() => ({
+        ...subtitlesMenuProps,
+        subtitlesMenuAvailable: aiSubtitlesAvailable,
+        audioTracks: video.state.audioTracks,
+        selectedAudioTrackId: video.state.selectedAudioTrackId,
+        playbackSpeed: video.state.playbackSpeed,
+        videoScale: video.state.videoScale,
+        videoScaleLabel: VIDEO_SCALE_LABELS[video.state.videoScale || 'contain'],
+        statisticsAvailable: statisticsMenuAvailable,
+    }), [subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable]);
+
+    const onQuickMenuAction = React.useCallback(({ type, payload }) => {
+        switch (type) {
+            case 'subtitles':
+                if (payload.kind === 'embedded') {
+                    subtitlesMenuProps.onSubtitlesTrackSelected(payload.track);
+                } else if (payload.kind === 'extra') {
+                    subtitlesMenuProps.onExtraSubtitlesTrackSelected(payload.track);
+                } else {
+                    subtitlesMenuProps.onSubtitlesTrackSelected(null);
+                    subtitlesMenuProps.onExtraSubtitlesTrackSelected(null);
+                }
+                break;
+            case 'subtitlesDelay':
+                subtitlesMenuProps.onExtraSubtitlesDelayChanged(payload);
+                break;
+            case 'audio':
+                onAudioTrackSelected(payload);
+                break;
+            case 'speed':
+                onPlaybackSpeedChanged(payload);
+                break;
+            case 'scale':
+                onVideoScaleChanged();
+                break;
+            case 'openMenu':
+                closeMenus();
+                if (payload === 'subtitles') toggleSubtitlesMenu();
+                if (payload === 'audio') toggleAudioMenu();
+                if (payload === 'speed') toggleSpeedMenu();
+                if (payload === 'statistics') openStatisticsMenu();
+                break;
+        }
+    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
+
+    useShortcut('quickMenu', React.useCallback(() => {
+        const wasOpen = quickMenuOpen;
+        closeMenus();
+        if (!wasOpen) openQuickMenu();
+    }, [quickMenuOpen, closeMenus, openQuickMenu]), routeFocused);
+
+    React.useEffect(() => {
+        if (!routeFocused) return undefined;
+        const onKeyDown = (event) => {
+            if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+            const action = getRemoteAction(event);
+            if (action !== null) {
+                event.preventDefault();
+                if (action === 'play') onPlayRequested();
+                if (action === 'pause') onPauseRequested();
+                if (action === 'stop') goBack();
+                if (action === 'next') onNextVideoRequested();
+                return;
+            }
+            if (menusOpen) return;
+            // OK / Enter on the bare video opens the quick menu.
+            const target = document.activeElement;
+            const onControl = target instanceof HTMLElement && target !== document.body && target.closest('button, a, input, [role="button"], [tabindex]:not([tabindex="-1"])');
+            if ((event.key === 'Enter' || event.keyCode === 13) && !onControl && !event.repeat) {
+                event.preventDefault();
+                openQuickMenu();
+                return;
+            }
+            // Number keys: jump to 0%, 10% … 90% of the video.
+            const digit = /^Digit(\d)$|^Numpad(\d)$/.exec(event.code || '') ?? (/^\d$/.test(event.key) ? [null, event.key] : null);
+            if (digit !== null && canSeek && Number.isFinite(video.state.duration) && !event.shiftKey) {
+                event.preventDefault();
+                onSeekRequested(video.state.duration * Number(digit[1] ?? digit[2]) / 10);
+            }
+        };
+        document.addEventListener('keydown', onKeyDown);
+        return () => document.removeEventListener('keydown', onKeyDown);
+    }, [routeFocused, menusOpen, canSeek, video.state.duration, onPlayRequested, onPauseRequested, onNextVideoRequested, onSeekRequested, openQuickMenu, goBack]);
 
     React.useLayoutEffect(() => {
         if (!routeFocused) {
@@ -1285,6 +1384,14 @@ const Player = () => {
                     audioTracks={video.state.audioTracks}
                     selectedAudioTrackId={video.state.selectedAudioTrackId}
                     onAudioTrackSelected={onAudioTrackSelected}
+                />
+            </Transition>
+            <Transition when={quickMenuOpen} name={'fade'}>
+                <QuickMenu
+                    className={classnames(styles['layer'], styles['menu-layer'])}
+                    state={quickMenuState}
+                    onAction={onQuickMenuAction}
+                    onClose={closeQuickMenu}
                 />
             </Transition>
             <Transition when={speedMenuOpen} name={'fade'}>

@@ -23,6 +23,12 @@ const en = {
     SUBTITLES_AI_DONE: 'AI subtitles added to the list',
     SUBTITLES_AI_ERROR_SERVICE: 'Subtitle service not reachable',
     SUBTITLES_AI_ERROR_FAILED: 'Generation failed: {{error}}',
+    QUICK_MENU_TITLE: 'Quick menu',
+    QUICK_MENU_HINT: '↑↓ choose · ←→ change · OK open · Back close',
+    QUICK_MENU_SUBTITLES_DELAY: 'Subtitle delay',
+    QUICK_MENU_VIDEO_SCALE: 'Aspect',
+    QUICK_MENU_STATISTICS: 'Technical info',
+    SETTINGS_SHORTCUT_MENU_QUICK: 'Quick menu (remote: yellow / OK)',
 };
 
 const pt = {
@@ -46,6 +52,12 @@ const pt = {
     SUBTITLES_AI_DONE: 'Legendas de IA adicionadas à lista',
     SUBTITLES_AI_ERROR_SERVICE: 'Serviço de legendas inacessível',
     SUBTITLES_AI_ERROR_FAILED: 'Falha ao gerar: {{error}}',
+    QUICK_MENU_TITLE: 'Menu rápido',
+    QUICK_MENU_HINT: '↑↓ escolher · ←→ mudar · OK abrir · Voltar fechar',
+    QUICK_MENU_SUBTITLES_DELAY: 'Atraso da legenda',
+    QUICK_MENU_VIDEO_SCALE: 'Proporção',
+    QUICK_MENU_STATISTICS: 'Informações técnicas',
+    SETTINGS_SHORTCUT_MENU_QUICK: 'Menu rápido (controle: amarelo / OK)',
 };
 
 module.exports = {

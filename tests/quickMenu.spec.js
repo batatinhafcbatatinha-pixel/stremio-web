@@ -1,0 +1,53 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+const { buildRows, changeRow, activateRow } = require('../src/routes/Player/QuickMenu/quickMenuModel');
+
+const base = {
+    subtitlesTracks: [{ id: 'emb1', lang: 'eng', label: 'English', origin: 'EMBEDDED' }],
+    extraSubtitlesTracks: [{ id: 'ext1', lang: 'por', label: 'Português', origin: 'OpenSubtitles' }],
+    selectedSubtitlesTrackId: null,
+    selectedExtraSubtitlesTrackId: 'ext1',
+    extraSubtitlesDelay: 500,
+    audioTracks: [{ id: 'a1', lang: 'eng', label: 'English' }, { id: 'a2', lang: 'por', label: 'Português' }],
+    selectedAudioTrackId: 'a1',
+    playbackSpeed: 1,
+    videoScale: 'contain',
+    statisticsAvailable: true,
+};
+
+describe('quick menu', () => {
+    it('lists the rows that apply', () => {
+        expect(buildRows(base).map((row) => row.id)).toEqual(['subtitles', 'subtitlesDelay', 'audio', 'speed', 'scale', 'statistics']);
+        expect(buildRows({ ...base, audioTracks: [base.audioTracks[0]], selectedExtraSubtitlesTrackId: null, statisticsAvailable: false }).map((row) => row.id))
+            .toEqual(['subtitles', 'speed', 'scale']);
+    });
+
+    it('shows the selected subtitle and cycles through off / embedded / extra', () => {
+        const row = buildRows(base)[0];
+        expect(row.value).toBe('Português · OpenSubtitles');
+        expect(changeRow(row, 1, base).payload.kind).toBe('off');
+        expect(changeRow(row, -1, base).payload.track.id).toBe('emb1');
+    });
+
+    it('shows OFF without subtitles selected', () => {
+        const row = buildRows({ ...base, selectedExtraSubtitlesTrackId: null })[0];
+        expect(row).toMatchObject({ value: 'OFF', translateValue: true });
+    });
+
+    it('steps the subtitle delay and the speed', () => {
+        const rows = buildRows(base);
+        expect(changeRow(rows[1], -1, base)).toEqual({ type: 'subtitlesDelay', payload: 250 });
+        expect(changeRow(rows[3], 1, base)).toEqual({ type: 'speed', payload: 1.25 });
+        expect(changeRow(rows[3], -1, { ...base, playbackSpeed: 0.5 })).toBe(null);
+        expect(changeRow(rows[3], 1, { ...base, playbackSpeed: 1.1 })).toEqual({ type: 'speed', payload: 1.25 });
+    });
+
+    it('cycles audio tracks and opens the full menus on OK', () => {
+        const rows = buildRows(base);
+        expect(changeRow(rows[2], 1, base)).toEqual({ type: 'audio', payload: 'a2' });
+        const second = { ...base, selectedAudioTrackId: 'a2' };
+        expect(changeRow(buildRows(second)[2], 1, second)).toEqual({ type: 'audio', payload: 'a1' });
+        expect(activateRow(rows[0])).toEqual({ type: 'openMenu', payload: 'subtitles' });
+        expect(activateRow(rows[5])).toEqual({ type: 'openMenu', payload: 'statistics' });
+    });
+});
