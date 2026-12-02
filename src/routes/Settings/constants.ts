@@ -8,6 +8,7 @@ const PAGES = {
     PROFILES: 'manage-profiles',
     ACCOUNT: 'account',
     SHORTCUTS: 'shortcuts',
+    STATS: 'stats',
     HELP: 'help',
 };
 

@@ -49,6 +49,7 @@ const useSettingsPages = () => {
                     ...(profile.features.catalogWeights || profile.features.streamPresets ? [{ id: PAGES.CONTENT, icon: 'list', label: t('SETTINGS_CONTENT'), scope: syncedScope, scopeAvatar: multi }] : []),
                     { id: PAGES.PLAYER, icon: 'movies-outline', label: t('SETTINGS_NAV_PLAYER'), scope: savedScope(), scopeAvatar: multi },
                     { id: PAGES.INTEGRATIONS, icon: 'link', label: t('SETTINGS_NAV_INTEGRATIONS'), scope: syncedScope, scopeAvatar: multi },
+                    { id: PAGES.STATS, icon: 'calendar', label: t('STATS_TITLE'), scope: savedScope(), scopeAvatar: multi },
                 ],
             },
             {

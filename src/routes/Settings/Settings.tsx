@@ -27,6 +27,7 @@ import Streaming from './Streaming';
 import ManageProfiles from './ManageProfiles';
 import Account from './Account';
 import Shortcuts from './Shortcuts';
+import Stats from './Stats';
 import Help from './Help';
 import styles from './Settings.less';
 
@@ -214,6 +215,7 @@ const Settings = () => {
                 {page.id === PAGES.STREAMING && <Streaming profile={profile} streamingServer={streamingServer} />}
                 {page.id === PAGES.ACCOUNT && <Account profile={profile} dataExport={dataExport} />}
                 {page.id === PAGES.SHORTCUTS && <Shortcuts />}
+                {page.id === PAGES.STATS && <Stats />}
                 {page.id === PAGES.HELP && <Help streamingServer={streamingServer} />}
             </Page>
         );
