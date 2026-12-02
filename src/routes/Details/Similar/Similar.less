@@ -1,0 +1,38 @@
+.similar {
+    margin-top: 1.5rem;
+    min-width: 0;
+
+    .title {
+        margin-bottom: 0.6rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        letter-spacing: 0.05rem;
+        text-transform: uppercase;
+        color: var(--primary-foreground-color);
+        opacity: 0.6;
+    }
+
+    .items {
+        display: flex;
+        gap: 0.8rem;
+        overflow-x: auto;
+        padding: 0.3rem 0.2rem 0.6rem;
+        scrollbar-width: thin;
+
+        .item {
+            flex: none;
+            width: 6.5rem;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            outline-offset: 0.2rem;
+
+            .poster {
+                display: block;
+                width: 100%;
+                aspect-ratio: 2 / 3;
+                object-fit: cover;
+                background-color: rgba(255, 255, 255, 0.06);
+            }
+        }
+    }
+}

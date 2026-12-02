@@ -151,6 +151,7 @@ const en = {
     LISTS_FAVORITES: 'Favourites',
     LISTS_REWATCH: 'Watch again',
     LISTS_ABANDONED: 'Abandoned',
+    DETAILS_SIMILAR: 'More like this',
 };
 
 const pt = {
@@ -302,6 +303,7 @@ const pt = {
     LISTS_FAVORITES: 'Favoritos',
     LISTS_REWATCH: 'Assistir novamente',
     LISTS_ABANDONED: 'Abandonei',
+    DETAILS_SIMILAR: 'Semelhantes',
 };
 
 module.exports = {

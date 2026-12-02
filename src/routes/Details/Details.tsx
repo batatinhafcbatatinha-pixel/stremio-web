@@ -16,6 +16,7 @@ import useSeason from './useSeason';
 import useEpisodeNavigation from './useEpisodeNavigation';
 import useDirectEpisode from './useDirectEpisode';
 import useLiveChannel from './useLiveChannel';
+import Similar from './Similar';
 
 const { firstPlayable } = require('stremio/routes/Player/channelSwitch');
 import useExternalPlayerCallback from './useExternalPlayerCallback';
@@ -146,6 +147,12 @@ const HeroContent = ({ metaPath, meta, metaItem, placeholder, video, libraryItem
                 toggles={!isMobile}
                 listMeta={{ id: metaItem.id, type: metaItem.type, name: metaItem.name, poster: metaItem.poster }}
             />
+            {
+                !isMobile && video === null ?
+                    <Similar id={metaItem.id} type={metaItem.type} />
+                    :
+                    null
+            }
         </Hero>
     );
 };

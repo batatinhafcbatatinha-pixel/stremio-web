@@ -132,8 +132,8 @@ const fetchSeedMetas = async (seeds) => {
     return cache;
 };
 
-const fetchCandidates = async (profile) => {
-    const types = Object.keys(profile.types).filter((type) => ['movie', 'series'].includes(type));
+const fetchCandidates = async (profile, onlyType = null) => {
+    const types = onlyType !== null ? [onlyType] : Object.keys(profile.types).filter((type) => ['movie', 'series'].includes(type));
     const genres = profile.genres.slice(0, TOP_GENRES).map(({ name }) => name);
     const requests = [];
     types.forEach((type) => genres.forEach((genre) => {
@@ -173,9 +173,20 @@ const recommend = async ({ limit = 20, items = readItems() } = {}) => {
     return { profile, items: scored.slice(0, limit).map(({ meta }) => toItem(meta)) };
 };
 
+// Titles like one title: same type, its genres and people.
+const similarTo = async ({ id, type }, limit = 12) => {
+    if (!isImdb(id) || !['movie', 'series'].includes(type)) return [];
+    const seed = { id, type, weight: 1 };
+    const metas = await fetchSeedMetas([seed]);
+    const profile = buildProfile([seed], metas);
+    if (profile.genres.length === 0) return [];
+    const scored = scoreCandidates(await fetchCandidates(profile, type), profile, new Set([id, ...abandonedIds()]));
+    return scored.slice(0, limit).map(({ meta }) => toItem(meta));
+};
+
 const tasteFromCache = (items = readItems()) => {
     const seeds = seedsFrom(items);
     return seeds.length > 0 ? buildProfile(seeds, loadMetaCache()) : null;
 };
 
-module.exports = { seedWeight, seedsFrom, buildProfile, scoreCandidates, toItem, recommend, tasteFromCache, fetchSeedMetas };
+module.exports = { seedWeight, seedsFrom, buildProfile, scoreCandidates, toItem, recommend, similarTo, tasteFromCache, fetchSeedMetas };
