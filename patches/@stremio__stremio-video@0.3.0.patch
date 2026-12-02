@@ -13,3 +13,22 @@ index 4b023ea00d7f915c5b0d769a44ca5eb28e466633..9ffcaa8a444f6ff2d1312830dabbbcc3
              return probe.format.name.indexOf(format) !== -1;
          });
  
+diff --git a/src/TizenVideo/TizenVideo.js b/src/TizenVideo/TizenVideo.js
+--- a/src/TizenVideo/TizenVideo.js
++++ b/src/TizenVideo/TizenVideo.js
+@@ -115,6 +115,15 @@ function TizenVideo(options) {
+         },
+         onstreamcompleted: function() {
+             onEnded();
++        },
++        // Errors during playback (network lost, decoder failure). Without this
++        // the app never learns that the stream stopped.
++        onerror: function(eventType) {
++            onError(Object.assign({}, ERROR.STREAM_FAILED_TO_LOAD, {
++                critical: true,
++                stream: stream,
++                error: eventType,
++            }));
+         }
+     });
+ 
