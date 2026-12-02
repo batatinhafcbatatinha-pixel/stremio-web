@@ -4,11 +4,12 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Button from 'stremio/components/Button';
 import Image from 'stremio/components/Image';
+import Icon from '@stremio/stremio-icons/react';
 import styles from './Similar.less';
 
 const { similarTo, moreFromDirector } = require('stremio/common/tasteProfile');
 
-type Item = { id: string, type: string, name: string, poster: string | null, deepLinks: { metaDetailsVideos: string, metaDetailsStreams: string | null } };
+type Item = { watched?: boolean, id: string, type: string, name: string, poster: string | null, deepLinks: { metaDetailsVideos: string, metaDetailsStreams: string | null } };
 type Rows = { similar: Item[], director: string | null, byDirector: Item[] };
 
 const EMPTY: Rows = { similar: [], director: null, byDirector: [] };
@@ -27,6 +28,7 @@ const Row = ({ title, items }: { title: string, items: Item[] }) => (
                 items.map((item) => (
                     <Button key={item.id} className={styles['item']} href={item.deepLinks.metaDetailsStreams ?? item.deepLinks.metaDetailsVideos} title={item.name}>
                         <Image className={styles['poster']} src={item.poster ?? ''} alt={' '} />
+                        {item.watched ? <div className={styles['watched']}><Icon className={styles['watched-icon']} name={'checkmark'} /></div> : null}
                     </Button>
                 ))
             }

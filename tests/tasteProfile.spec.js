@@ -43,3 +43,16 @@ describe('taste profile', () => {
         expect(toItem({ id: 'tt2', type: 'movie', name: 'X', poster: 'p' }).deepLinks.metaDetailsStreams).toBe('#/detail/movie/tt2/tt2');
     });
 });
+
+describe('seen titles', () => {
+    it('counts any watch time or a watched mark', () => {
+        const { seenIds } = require('../src/common/tasteProfile');
+        const ids = seenIds([
+            { _id: 'tt1', state: { overallTimeWatched: 60000 } },
+            { _id: 'tt2', state: { overallTimeWatched: 0, timesWatched: 1 } },
+            { _id: 'tt3', state: { overallTimeWatched: 0, flaggedWatched: 1 } },
+            { _id: 'tt4', state: { overallTimeWatched: 0 } },
+        ]);
+        expect(Array.from(ids)).toEqual(['tt1', 'tt2', 'tt3']);
+    });
+});

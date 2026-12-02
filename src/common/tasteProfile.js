@@ -20,6 +20,11 @@ const MIN_SEED_MS = 15 * 60 * 1000;
 
 const isImdb = (id) => typeof id === 'string' && /^tt\d+$/.test(id);
 
+// Titles already seen (any time watched, or marked watched).
+const seenIds = (items = readItems()) => new Set(items
+    .filter((item) => (item.state?.overallTimeWatched ?? 0) > 0 || item.state?.timesWatched > 0 || item.state?.flaggedWatched > 0)
+    .map((item) => item._id));
+
 // How much a watched title says about taste.
 const seedWeight = (item) => {
     const hours = (item?.state?.overallTimeWatched ?? 0) / HOUR_MS;
@@ -181,7 +186,7 @@ const similarTo = async ({ id, type }, limit = 12) => {
     const metas = await fetchSeedMetas([seed]);
     const profile = buildProfile([seed], metas);
     if (profile.genres.length === 0) return [];
-    const scored = scoreCandidates(await fetchCandidates(profile, type), profile, new Set([id, ...abandonedIds()]));
+    const scored = scoreCandidates(await fetchCandidates(profile, type), profile, new Set([id, ...abandonedIds(), ...seenIds()]));
     return scored.slice(0, limit).map(({ meta }) => toItem(meta));
 };
 
@@ -203,7 +208,8 @@ const moreFromDirector = async ({ id, type }, limit = 20) => {
         .sort((a, b) => year(a) - year(b))
         .slice(0, limit)
         .map(toItem);
-    return { director, items };
+    const seen = seenIds();
+    return { director, items: items.map((item) => ({ ...item, watched: seen.has(item.id) })) };
 };
 
 const tasteFromCache = (items = readItems()) => {
@@ -211,4 +217,4 @@ const tasteFromCache = (items = readItems()) => {
     return seeds.length > 0 ? buildProfile(seeds, loadMetaCache()) : null;
 };
 
-module.exports = { seedWeight, seedsFrom, buildProfile, scoreCandidates, toItem, recommend, similarTo, moreFromDirector, tasteFromCache, fetchSeedMetas };
+module.exports = { seenIds, seedWeight, seedsFrom, buildProfile, scoreCandidates, toItem, recommend, similarTo, moreFromDirector, tasteFromCache, fetchSeedMetas };
