@@ -1,34 +1,198 @@
-# Roadmap
+# Roadmap do fork Stremio — foco Samsung TV (Tizen)
 
-## Samsung TV (Tizen)
+Origem: `C:/Users/dudua/Downloads/stremio.txt`.
 
-Feito, sem teste numa TV de verdade:
+Repositórios (forks em `batatinhafcbatatinha-pixel`):
+- `stremio-web/` — UI (React) usada no app web, no app Tizen e no app de Windows.
+- `stremio-video/` — camada de player; `src/TizenVideo/TizenVideo.js` usa `webapis.avplay` (AVPlay). Correções entram no web pelo patch do pnpm.
+- `stremio-shell-ng/` — app de Windows em Rust (WebView2 + mpv) com a interface do fork.
+- `stremio-subgen/` e `stremio-livetv/` — serviço local e addon de TV ao vivo (só no PC principal, `A:/projetos/stremio`, sem remoto no GitHub).
 
-- [x] Pacote da TV: `pnpm run build:tizen` (assina e gera `StremioFork.wgt` com o Tizen Studio).
-- [x] Passo a passo de instalação no README.
-- [x] Voz (TVs de 2021 em diante): "procurar ...", play, pausa, parar, avançar, voltar, próximo, anterior.
-- [x] Sem desfoque de fundo na TV (efeito mais pesado para a GPU).
-- [x] Preview leve: com o serviço local, cada quadro chega reduzido (21 KB → 7 KB no vídeo de teste).
-- [x] Erros do AVPlay no meio da reprodução chegam ao app (mostra o erro e troca de fonte).
-  Corrigido no fork do `stremio-video` (6f6c0ac) e aplicado aqui pelo patch do pnpm.
+Regras: nunca abrir PR no upstream (`upstream` está com push desativado; `gh` aponta para o fork).
 
-Só com a TV:
+Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *(existe parcial)* = já há algo no upstream para estender.
 
-- [ ] Instalar e usar o app.
-- [ ] Ver quais codecs e HDR a TV suporta de verdade.
-- [ ] Testar a voz.
+---
 
-### Mapeamento do player da Samsung
+## P0 — Base Tizen (pré-requisitos)
 
-`TizenVideo` (do `stremio-video`) toca com o AVPlay, num `<object type="application/avplayer">`.
+- [x] **[TV]** Ambiente de build/sideload Tizen: `pnpm run build:tizen` gera e assina o `StremioFork.wgt`; passo a passo no README. *(pacote carregado no navegador; falta instalar na TV)*
+- [x] **[TV]** Mapear o que o `TizenVideo` (AVPlay) expõe hoje (ver [Mapeamento do player da Samsung](#mapeamento-do-player-da-samsung)). Achado: o `onerror` do AVPlay não era tratado, então erro no meio do vídeo não aparecia nem trocava de fonte; corrigido.
+- [ ] **[TV]** Levantar modelo/ano da TV alvo e matriz de codecs/HDR/áudio suportados.
+- [ ] **[TV]** Validar se é possível ler frames decodificados do AVPlay (define viabilidade de preview gerado na TV e shaders).
 
-- Eventos do AVPlay ligados: `onbufferingstart/progress/complete`, `oncurrentplaytime`, `onstreamcompleted`,
-  `onsubtitlechange` (legendas internas) e, desde a correção, `onerror` (erro crítico → `unload`).
-- Áudio e legenda internos: `getTotalTrackInfo` / `setSelectTrack`.
-- Legendas externas: `withHTMLSubtitles`, desenhadas pelo app por cima do vídeo.
-- `withStreamingServer`: pelo probe do servidor do PC, toca o arquivo direto ou pelo conversor.
+## P1 — Player e navegação na TV (prioridade máxima)
 
-## Desktop e celular em Rust
+### 1. Preview de frames na timeline (Seek Preview)
+> v1 na branch `feat/seek-preview` do `stremio-web`. Usa o endpoint que já existe no servidor de streaming (`/thumb.jpg?from=<url>&at=<s>`, FFmpeg, 1 frame por pedido) sob demanda, com cache. Validado no navegador; falta testar na TV.
+- [x] **[ALL]** Miniatura acima da barra de progresso ao passar o mouse/arrastar, com tempo exato.
+- [x] **[TV]** Ao segurar ←/→ (teclado/controle): preview maior sem pausar a reprodução. *(validado com teclado no navegador; falta TV real)*
+- [x] **[ALL]** Miniaturas agrupadas em blocos de 5 s.
+- [x] **[ALL]** Fallback: sem servidor/stream incompatível/falhas repetidas → só o tempo.
+- [x] **[TV]** Setas: tira estilo Netflix com cena anterior, atual e próxima (passo do salto, mín. 10 s); mouse/arrasto mantém um quadro só. Testado com vídeo de contador.
+- [ ] **[TV]** Testar na Samsung: o app Tizen só tem servidor de streaming se apontar para um PC/servidor na rede.
+- [ ] **[ALL]** Pré-geração em sprite sheet + WebVTT (servidor próprio) para preview instantâneo; hoje cada frame leva ~0,3–2 s e, em torrent, baixa pedaços daquela posição.
+- [x] **[ALL]** Miniaturas reduzidas no serviço local (`/thumb` do `stremio-subgen`): 21 KB → 7 KB no vídeo de teste; sem o serviço, usa o quadro do servidor como antes.
+
+### 2. Navegação por controle remoto (D-pad)
+- [x] **[TV]** Foco visível e consistente em todas as telas (spatial navigation): foco inicial em cada tela, setas alcançam itens fora da tela, anel de foco em campos de texto. Auditado com setas em 10 telas no navegador (modo TV); falta TV real.
+- [x] **[TV]** Teclas do controle: Back, Play/Pause, FF/RW, cores (A/B/C/D) e numéricas mapeadas. *(branch `feat/tv-player-controls`; registro das teclas no Tizen via `tvinputdevice`; testado com eventos simulados no navegador, falta TV real)*
+- [x] **[TV]** Menu rápido sobreposto no player: áudio, legenda, sincronia, velocidade, qualidade — sem sair do vídeo. *(OK/amarelo/Q; qualidade fica para quando houver troca de fonte no player)*
+  - [x] Ajustar tamanho de fonte/foco para distância de TV (10-foot UI). *(classe `html.tv` em Tizen/webOS ou `localStorage ui.tv=1`: menus do player 1,35×, barra 1,2×, contorno de foco 4px)*
+
+### 3. Legendas inteligentes *(existe parcial: `SubtitlesMenu`, `subtitleDelay.ts`)*
+- [x] **[ALL]** Busca automática de legendas; priorizar pt-BR. *(branch `feat/smart-subtitles`: `pob`/`pt-br`/`pb` viram `por` e a variante brasileira ganha de pt-PT; antes legendas `pob` nunca eram escolhidas)*
+- [x] **[ALL]** Ajuste de atraso rápido (passos finos) acessível pelo controle. *(menu rápido: 100 ms, 500 ms segurando/Shift)*
+- [x] **[ALL]** Download/carregamento de legendas externas. *(arquivo do aparelho ou URL, no menu de legendas)*
+- [x] **[ALL]** Salvar preferência de idioma (áudio e legenda) por usuário/série. *(por série neste aparelho, inclusive "sem legenda")*
+- [x] **[ALL]** **Sincronização automática** (branch `feat/subtitle-sync`): alinha a legenda ao áudio do vídeo (detecção de fala em 6 janelas via HLS do servidor) ou a outra legenda; corrige atraso fixo, FPS (23,976↔25) e cortes/comerciais (ajuste por trechos). Testado: atraso de 3,7 s recuperado; corte realista com 94/95 falas exatas.
+- [x] **[ALL]** **Legendas geradas por IA local** (`stremio-subgen/` + branch `feat/subtitle-ai`): Whisper `large-v3-turbo` na GPU transcreve o áudio do próprio arquivo (tempo certo por construção) e um LLM local no Ollama traduz para pt-BR em blocos com contexto. Botão "Gerar legenda com IA" no menu de legendas; cache por arquivo; também funciona como addon (`/manifest.json`) para qualquer app Stremio, inclusive o oficial da TV.
+  - [ ] Avaliar modelos de tradução maiores/melhores que caibam em 8 GB; glossário por série (nomes, pratos).
+  - [ ] Gerar já ao abrir o episódio seguinte (pré-processamento em fila).
+  - [ ] Serviço como app de bandeja no Windows (iniciar com o sistema).
+
+### 4. Retomar reprodução (Smart Resume)
+- [x] **[ALL]** Retomar do ponto exato, inclusive trocando de fonte. *(o core já guarda o progresso por episódio, não por fonte; a troca automática de fonte mantém a posição)*
+- [ ] **[ALL]** Sincronização precisa entre dispositivos.
+
+### 5. Skip Intro / Recap / Créditos
+> No código do `stremio-web` existe só o botão (`IntroOutroPopup`, desde 2024-06) e as marcas na barra; ele só aparece se o core receber os tempos de abertura/créditos do servidor, o que quase nunca acontece. Na prática, o recurso não existe.
+> Branch `feat/skip-segments` + `stremio-subgen` (`/segments`).
+- [x] **[ALL]** Fonte própria de tempos: IntroDB (via serviço local, sem CORS) e TheIntroDB/skipdb (direto) + cache local de 7 dias.
+- [x] **[ALL]** Detecção automática: fingerprint de áudio (hashes de bandas, 0,064 s) dos 10 primeiros e 7 últimos minutos; o trecho comum com outros episódios da temporada vira abertura/créditos. Aprende conforme os episódios são assistidos. Testado: abertura de 35 s achada com ±0,5 s em dois arquivos AAC diferentes.
+  - [ ] Recap não é detectável por fingerprint (conteúdo muda); hoje vem da base ou da marcação manual.
+  - [ ] Detecção de tela preta/rolagem para créditos sem música repetida.
+- [x] **[ALL]** Marcar manualmente início/fim da abertura (menu rápido › Abertura) — vale para o episódio; sincroniza com o serviço.
+  - [ ] Reaproveitar a marcação nos outros episódios via fingerprint (usar o trecho marcado como referência).
+- [x] **[TV]** Um clique no OK pula (abertura, recap ou créditos); botão maior na TV.
+
+### 6. Painel técnico do vídeo *(existe parcial: `StatisticsMenu` — só torrent)*
+> Branch `feat/tech-panel`. Dados estáticos por ffprobe no serviço local (`/probe`) ou pelo probe do servidor de streaming; dados ao vivo do `<video>` ou do AVPlay.
+- [x] **[TV]** Via AVPlay: resolução, FPS, codec de vídeo/áudio, bitrate (`getCurrentStreamInfo`), buffer. *(falta validar o formato do `extra_info` na TV real)*
+- [x] **[ALL]** Decodificação HW/SW (`mediaCapabilities.powerEfficient`), quadros perdidos, FPS renderizado, buffer à frente.
+- [x] **[TV]** Info HDR: Dolby Vision (perfil), HDR10+, HDR10, HLG, BT.2020/BT.709, bits, croma, mastering display, MaxCLL/MaxFALL. Testado com arquivo HDR10 sintético.
+
+### 7. Controles avançados *(existe parcial: `SpeedMenu`, `useKeyboardSeek.ts`, `usePlaybackSpeedHold.ts`)*
+> Branch `feat/advanced-controls`.
+- [x] **[ALL]** Velocidade 0.25x–3x (menu, menu rápido, teclas [ ]). *(AVPlay: verificar na TV se aceita velocidades fracionárias)*
+- [x] **[ALL]** Saltos de 1, 3, 5, 10, 15, 20 e 30 s (configurações e menu rápido › Salto).
+- [x] **[ALL]** Repetição A-B (tecla B ou menu rápido).
+- [x] **[ALL]** Frame a frame com , e . (pausa antes; desativado no AVPlay).
+- [x] **[ALL]** Atalhos/teclas personalizáveis (Configurações › Atalhos; por aparelho).
+
+## P2 — Fontes e compatibilidade
+
+### 8. Source Intelligence (seleção inteligente de fontes)
+> Branch `feat/source-intelligence`.
+- [x] **[ALL]** Analisar por fonte: resolução, codec (AV1/HEVC/AVC), HDR10/HDR10+/DV, áudio (AAC/DTS/TrueHD/Atmos), tamanho, idiomas (PT-BR, dual), seeders, cache do debrid — pelo que o addon escreve (nome do release, emojis). *(bitrate real só depois de abrir: painel técnico)*
+- [x] **[ALL]** Comparador de fontes antes de reproduzir. *(chips em cada fonte da lista)*
+- [x] **[ALL]** Rankings: Recomendado · Melhor qualidade · Melhor compatibilidade · Menor tamanho · Melhor áudio (lembrado).
+- [x] **[TV]** Considerar capacidades da TV para não recomendar fonte que ela não decodifica. *(aviso "Áudio convertido" / "Transcodificado" / "HDR como SDR"; na Samsung usa tabela fixa — ajustar com a matriz do P0)*
+
+### 9. Auto Source Switch
+- [x] **[ALL]** Trocar automaticamente para a próxima fonte (na ordem escolhida) quando a atual falhar, mantendo a posição; menu rápido › Próxima fonte. Testado: 4K quebrado → 1080p quebrado → 720p tocando.
+
+### 10. Painel de compatibilidade de mídia
+- [x] **[TV]** Status por formato em Configurações › Aparelho: H.264, HEVC, AV1, VP9, HDR10/HLG, Dolby Vision, AC-3, E-AC-3, DTS, TrueHD (direto / convertido pelo servidor / exibido como SDR).
+- [x] **[TV]** Aviso claro de incompatibilidade antes de tocar (chips de aviso na lista de fontes).
+
+### 11. Gerenciador de HDR
+- [x] **[TV]** Modo *Native HDR*: preservar sinal/metadados e deixar a TV processar (padrão). *(Configurações › Aparelho › HDR)*
+- [x] **[ALL]** Modo *Tone Mapping* HDR→SDR apenas onde o pipeline tiver controle real da imagem: mpv do app desktop (bt.2446a, alvo BT.709/BT.1886). No navegador e na Samsung a opção fica desativada (sempre nativo).
+
+## P3 — Interface e descoberta
+
+### 12. Interface cinematográfica para TV
+- [ ] **[TV]** Posters grandes, navegação horizontal, animações leves (performance Tizen). *(feito: sem desfoque de fundo na TV, o efeito mais pesado para a GPU)*
+- [x] **[TV]** Backdrop dinâmico ao focar um título na tela inicial (controle/teclado). *(sinopse/elenco/nota ficam na página de detalhes)*
+- [ ] **[ALL]** Modo cinema: interface minimalista.
+- [ ] **[ALL]** Multi-view: informações do título durante a reprodução.
+
+### 13. Busca
+- [x] **[TV]** Voz (Samsung voice API, TVs 2021+): "procurar ..." abre a busca; play, pausa, parar, avançar, voltar, próximo e anterior. *(testado só com a API simulada)*
+- [x] **[ALL]** Busca universal: filmes, séries, atores, diretores, franquias. *(a busca do Cinemeta já casa nomes de elenco/diretor, ex.: "christopher nolan" → filmografia)*
+
+### 14. Filtros avançados
+- [x] **[ALL]** Ano, duração, não assistidos / na biblioteca / fora dela (branch `feat/discover-filters`; gênero já vem do addon).
+  - [x] IMDb mínimo (6+, 7+, 8+), lido do link IMDb que o catálogo já traz.
+  - [ ] País, idioma original: o catálogo não traz esses dados.
+
+### 15. Página de detalhes aprimorada
+- [x] **[ALL]** Filmografia do diretor ("Mais de <diretor>"); elenco: clicar no nome já busca a filmografia.
+- [ ] **[ALL]** Roteiristas.
+- [x] **[ALL]** Títulos semelhantes ("Semelhantes"): mesmo tipo, por gêneros, diretores e elenco em comum + nota IMDb.
+- [ ] **[ALL]** Curiosidades, trilha sonora.
+- [ ] **[ALL]** Notas IMDb, TMDB e Rotten Tomatoes.
+
+### 16. Listas inteligentes
+- [x] **[ALL]** Favoritos, Assistir novamente, Abandonei (botão ♥ nos detalhes; linhas na tela inicial; abandonados saem de "Continuar assistindo" e das recomendações). "Quero assistir" = biblioteca do Stremio.
+- [ ] **[ALL]** Listas por gênero.
+- [ ] **[ALL]** Sincronização entre dispositivos.
+
+### 17. Calendário e coleções
+- [x] **[ALL]** Calendário de séries (próximos episódios e lançamentos). *(já existe no Stremio)*
+- [x] **[ALL]** Coleção por diretor ("Mais de <diretor>" na página do filme, em ordem de lançamento).
+- [ ] **[ALL]** Coleções por franquia/universo (o Cinemeta não traz franquia; precisaria de TMDB).
+
+### 18. Estatísticas pessoais
+- [x] **[ALL]** Horas assistidas, títulos, concluídos, este ano, por tipo, últimos 12 meses, mais assistidos (Configurações › Estatísticas).
+  - [x] Gêneros e pessoas favoritas ("Seu gosto", via Cinemeta).
+  - [ ] Tempo por franquia.
+
+### 19. Recomendações personalizadas
+- [x] **[ALL]** Sugestões baseadas no histórico: linha "Recomendado para você" (gêneros, elenco e direção do que foi assistido; cache de 6 h).
+
+## P4 — Processamento de imagem avançado (pesquisa)
+
+> AVPlay não expõe API pública para shaders na saída de vídeo. Tudo aqui depende do resultado do P0.
+
+### 20. Arquitetura de 3 modos de reprodução
+- [ ] **[TV]** Modo 1 — *Native Player* (AVPlay): compatibilidade, eficiência, HDR nativo. Padrão.
+- [ ] **[TV]** Modo 2 — *Enhanced Renderer*: renderer WebGL próprio com shaders, só se der para acessar frames sem prejudicar decodificação.
+- [ ] **[ALL]** Modo 3 — *External Processing*: servidor opcional no PC rodando mpv (shaders, Anime4K, tone mapping) e enviando o resultado para a TV.
+
+### 21. Shaders / filtros (Modos 2 e 3)
+- [ ] **[ALL]** Anime4K (Fast e HQ), FSRCNNX, RAVU, SSimSuperRes. *(Anime4K feito no app de Windows: mpv com os shaders oficiais, modos A/B/C e rápidos; falta navegador e TV)*
+- [ ] **[ALL]** Sharpening, denoise, debanding configuráveis, com controle de intensidade.
+- [ ] **[ALL]** Pipeline estilo madVR: chroma upscaling, image doubling, dithering (onde possível).
+- [ ] **[ALL]** Shaders customizados pelo usuário.
+
+## P3.5 — Live TV (EUA e Brasil) — apenas fontes legais
+
+> Regra: só streams oficiais e gratuitos, distribuídos pelo próprio canal ou por serviços FAST (TV grátis com anúncios) autorizados. Nada de IPTV pirata, nem relay/reupload de canais pagos. Respeitar o bloqueio por região de cada serviço.
+
+### Implementação
+- [x] **[ALL]** Addon de Live TV (`stremio-livetv/`, sem dependências): catálogos BR e US, filtro por categoria, canais numerados, cartaz gerado. Fontes: HLS do próprio canal, live oficial no YouTube (resolvida na hora) ou link para o site/app oficial.
+  - [x] HLS ao vivo tocava pelo conversor do servidor (erro 500): corrigido no `stremio-video` (fork + patch no web). Testado: TV Câmara 1080p.
+- [x] **[ALL]** Guia de programação: o addon é `epgProvider`, então o Stremio mostra a grade de canais (guia do próprio core). Sem dados de grade oficiais ainda: blocos de 3 h "ao vivo".
+  - [ ] Programação real (XMLTV) quando houver fonte oficial aberta.
+- [x] **[TV]** Grade de canais navegável pelo controle, troca de canal com CH+/CH− (branch `feat/live-channels`), número do canal. Testado: TV Brasil → Canal Gov → TV Brasil.
+- [x] **[ALL]** Favoritos (biblioteca na página do canal), último canal ("continuar assistindo" de TV do core), filtros por país/categoria.
+- [x] **[ALL]** Lista curada com origem de cada canal documentada (`channels.json`); remover link que deixar de ser oficial.
+- [x] **[ALL]** Checagem de links quebrados (`npm run check`).
+
+### Canais/fontes candidatos — Brasil
+- [x] TV Brasil / EBC (pública).
+- [x] TV Câmara, TV Senado, TV Justiça, Canal Gov (públicos, sinal oficial aberto).
+- [x] TV Cultura, Rede Minas. *(TVE e outras: falta achar stream oficial)*
+- [x] Pluto TV Brasil (link para o serviço oficial).
+- [x] Samsung TV Plus Brasil (link para o serviço oficial).
+- [x] Transmissões ao vivo oficiais no YouTube (CNN Brasil, Jovem Pan News, Record News).
+
+### Canais/fontes candidatos — EUA
+- [x] Pluto TV US, Plex Free Live TV, The Roku Channel, Xumo Play, Tubi Live (links para os serviços oficiais; termos não permitem embutir o stream).
+- [x] Notícias gratuitas oficiais: ABC News Live, NBC News NOW, CBS News 24/7, LiveNOW from FOX, Bloomberg. *(Reuters, Haystack: falta)*
+- [x] Públicos/institucionais: NASA TV (HLS oficial), C-SPAN (link). *(PBS: falta)*
+
+> Atenção: confirmar os termos de uso de cada serviço FAST antes de embutir o stream direto; quando não for permitido, usar só deep-link/atalho para o app oficial.
+
+## P5 — Ecossistema
+
+- [x] **[ALL]** Watch Party: menu rápido › Assistir juntos cria uma sala no serviço local (WebSocket) e copia o link `?party=CODE`; play, pausa e posição sincronizados. Testado com dois players.
+- [ ] **[ALL]** Sincronização geral entre dispositivos (progresso, listas, preferências).
+- [ ] **[ALL]** Manter compatibilidade total com o ecossistema de addons do Stremio.
+
+## P6 — Apps por plataforma
 
 Base: o motor do Stremio (`stremio-core`) já é Rust, e o web já o roda como WASM. O que falta
 em Rust é o "casco" de cada plataforma, com player nativo (mpv) em vez do `<video>` do navegador.
@@ -53,8 +217,25 @@ Casco Kotlin com WebView carregando a mesma interface (dos assets do APK) e play
 o `ShellVideo` do web funciona sem mudanças. O protocolo fica num crate Rust compartilhado pelos
 dois cascos (JNI no Android). O servidor de streaming é o do PC, como na TV.
 
-## Depois
+### Depois
 
 - [ ] Anime4K no navegador (WebGL/WebGPU sobre o `<video>`).
 - [ ] Linux e macOS nativos (o shell é só de Windows).
 - [ ] LG webOS (o `stremio-video` já tem o `WebOsVideo`).
+
+## Notas técnicas
+
+### Mapeamento do player da Samsung
+
+`TizenVideo` (do `stremio-video`) toca com o AVPlay, num `<object type="application/avplayer">`.
+
+- Eventos do AVPlay ligados: `onbufferingstart/progress/complete`, `oncurrentplaytime`, `onstreamcompleted`,
+  `onsubtitlechange` (legendas internas) e, desde a correção, `onerror` (erro crítico → `unload`).
+- Áudio e legenda internos: `getTotalTrackInfo` / `setSelectTrack`.
+- Legendas externas: `withHTMLSubtitles`, desenhadas pelo app por cima do vídeo.
+- `withStreamingServer`: pelo probe do servidor do PC, toca o arquivo direto ou pelo conversor.
+
+---
+
+## Ordem sugerida de execução
+1. P0 (viabilidade Tizen) → 2. Preview de frames + D-pad + menu rápido → 3. Painel técnico + legendas + skip → 4. Source Intelligence + compatibilidade + HDR → 5. UI/descoberta + Live TV → 6. Processamento avançado → 7. Ecossistema → 8. Apps por plataforma (P6).
