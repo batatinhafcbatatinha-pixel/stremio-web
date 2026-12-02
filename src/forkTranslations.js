@@ -152,6 +152,11 @@ const en = {
     LISTS_REWATCH: 'Watch again',
     LISTS_ABANDONED: 'Abandoned',
     DETAILS_SIMILAR: 'More like this',
+    HDR_MODE_TITLE: 'HDR',
+    HDR_MODE_NATIVE: 'Native HDR (the screen maps it)',
+    HDR_MODE_TONEMAP: 'Convert to SDR (tone mapping)',
+    HDR_MODE_DESC_DESKTOP: 'Native keeps the HDR signal for an HDR display. Convert to SDR for screens without HDR: the player maps the colours instead of showing them washed out.',
+    HDR_MODE_DESC_NATIVE_ONLY: 'This device always passes HDR to the screen; conversion to SDR is only available in the desktop app.',
 };
 
 const pt = {
@@ -304,6 +309,11 @@ const pt = {
     LISTS_REWATCH: 'Assistir novamente',
     LISTS_ABANDONED: 'Abandonei',
     DETAILS_SIMILAR: 'Semelhantes',
+    HDR_MODE_TITLE: 'HDR',
+    HDR_MODE_NATIVE: 'HDR nativo (a tela processa)',
+    HDR_MODE_TONEMAP: 'Converter para SDR (tone mapping)',
+    HDR_MODE_DESC_DESKTOP: 'Nativo mantém o sinal HDR para uma tela HDR. Converter para SDR serve para telas sem HDR: o player ajusta as cores em vez de mostrá-las lavadas.',
+    HDR_MODE_DESC_NATIVE_ONLY: 'Este aparelho sempre envia o HDR para a tela; a conversão para SDR só existe no app de computador.',
 };
 
 module.exports = {

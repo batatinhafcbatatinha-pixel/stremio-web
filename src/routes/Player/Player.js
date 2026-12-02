@@ -31,6 +31,7 @@ const SpeedMenu = require('./SpeedMenu');
 const QuickMenu = require('./QuickMenu');
 const { getRemoteAction } = require('stremio/common/Shortcuts/keyboard');
 const { channelHref } = require('./channelSwitch');
+const { loadHdrMode, mpvHdrProps } = require('stremio/common/hdrMode');
 const { default: SideDrawerButton } = require('./SideDrawerButton');
 const { default: SideDrawer } = require('./SideDrawer');
 const usePlayer = require('./usePlayer');
@@ -712,6 +713,14 @@ const Player = () => {
             });
         }
     }, [streamingServer.baseUrl, player.selected, player.stream, streamSubtitles, forceTranscoding, casting, cancelKeyboardSeek, waitingForTorrentEpisode]);
+
+    // HDR mode (desktop app / mpv only): native passthrough or tone mapping to SDR.
+    React.useEffect(() => {
+        if (!platform.shell.active || video.state.stream === null) return;
+        mpvHdrProps(loadHdrMode()).forEach(([name, value]) => {
+            platform.shell.send('mpv-set-prop', [name, value]);
+        });
+    }, [video.state.stream, platform.shell.active]);
 
     React.useEffect(() => {
         !seeking && timeChanged(video.state.time, video.state.duration, video.state.manifest?.name);

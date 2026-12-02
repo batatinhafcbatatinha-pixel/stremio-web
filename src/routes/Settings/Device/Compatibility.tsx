@@ -1,12 +1,14 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlatform } from 'stremio/common';
+import { MultiselectMenu } from 'stremio/components';
 import { Group, Row } from '../components';
 import styles from './Device.less';
 
 const { detectCapabilities } = require('stremio/common/sourceIntelligence');
+const { MODES, loadHdrMode, saveHdrMode } = require('stremio/common/hdrMode');
 
 type Status = 'direct' | 'converted' | 'tonemap' | 'unsupported';
 
@@ -37,21 +39,39 @@ const Compatibility = () => {
         return 'converted';
     };
 
+    const [hdrMode, setHdrMode] = useState<string>(loadHdrMode);
+    const hdrSelect = {
+        options: MODES.map((mode: string) => ({ value: mode, label: t(`HDR_MODE_${mode.toUpperCase()}`) })),
+        value: hdrMode,
+        title: () => t(`HDR_MODE_${hdrMode.toUpperCase()}`),
+        onSelect: (value: string) => {
+            saveHdrMode(value);
+            setHdrMode(value);
+        },
+    };
+
     return (
-        <Group title={t('COMPAT_TITLE')} description={t('COMPAT_DESCRIPTION')}>
-            {
-                FORMATS.map(({ key, label, kind }) => {
-                    const status = statusOf(key, kind);
-                    return (
-                        <Row key={key} rowId={`compat-${key}`} label={label}>
-                            <div className={`${styles['compat-status']} ${styles[`compat-${status}`]}`}>
-                                {t(`COMPAT_STATUS_${status.toUpperCase()}`)}
-                            </div>
-                        </Row>
-                    );
-                })
-            }
-        </Group>
+        <React.Fragment>
+            <Group title={t('HDR_MODE_TITLE')} description={shell.active ? t('HDR_MODE_DESC_DESKTOP') : t('HDR_MODE_DESC_NATIVE_ONLY')}>
+                <Row rowId={'hdrMode'} label={t('HDR_MODE_TITLE')} control={'wide'}>
+                    <MultiselectMenu className={'multiselect'} portal={true} {...hdrSelect} disabled={!shell.active} />
+                </Row>
+            </Group>
+            <Group title={t('COMPAT_TITLE')} description={t('COMPAT_DESCRIPTION')}>
+                {
+                    FORMATS.map(({ key, label, kind }) => {
+                        const status = statusOf(key, kind);
+                        return (
+                            <Row key={key} rowId={`compat-${key}`} label={label}>
+                                <div className={`${styles['compat-status']} ${styles[`compat-${status}`]}`}>
+                                    {t(`COMPAT_STATUS_${status.toUpperCase()}`)}
+                                </div>
+                            </Row>
+                        );
+                    })
+                }
+            </Group>
+        </React.Fragment>
     );
 };
 
