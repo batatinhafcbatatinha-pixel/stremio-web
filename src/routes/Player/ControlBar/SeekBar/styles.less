@@ -161,24 +161,23 @@
         width: 100%;
     }
 
-    // Keyboard / remote: previous · current · next scene.
+    // Keyboard / remote: previous · current · next scene. The neighbours are
+    // dimmed (not see-through) and sit on the same baseline as the current one.
     &.strip {
         flex-direction: row;
         align-items: flex-end;
-        gap: 1rem;
+        gap: 1.25rem;
         width: auto;
 
         .seek-preview-current {
-            width: 22rem;
+            width: 24rem;
         }
 
         .seek-preview-side {
             display: flex;
             flex-direction: column;
             align-items: center;
-            width: 13rem;
-            margin-bottom: 1.2rem;
-            opacity: 0.75;
+            width: 17rem;
 
             &.empty {
                 visibility: hidden;
@@ -186,10 +185,17 @@
 
             .seek-preview-frame {
                 border-color: transparent;
+                box-shadow: 0 0.3rem 0.9rem rgba(0, 0, 0, 0.5);
+
+                .seek-preview-image {
+                    filter: brightness(0.55) saturate(0.85);
+                }
             }
 
             .seek-preview-label {
                 font-size: 1rem;
+                font-weight: 500;
+                opacity: 0.8;
             }
         }
     }
@@ -199,10 +205,10 @@
         width: 100%;
         padding-top: 56.25%;
         overflow: hidden;
-        border: 0.15rem solid var(--player-foreground-color);
-        border-radius: var(--border-radius);
-        background-color: rgba(0, 0, 0, 0.85);
-        box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.6);
+        border: 0.2rem solid var(--player-foreground-color);
+        border-radius: 0.6rem;
+        background-color: #000;
+        box-shadow: 0 0.6rem 1.8rem rgba(0, 0, 0, 0.65);
 
         &.loading .seek-preview-image {
             opacity: 0.6;
@@ -232,15 +238,14 @@
     }
 
     .seek-preview-label {
-        margin-top: 0.5rem;
-        padding: 0.2rem 0.6rem;
-        border-radius: var(--border-radius);
-        background-color: rgba(0, 0, 0, 0.6);
-        font-size: 1.2rem;
+        height: 1.8rem;
+        margin-top: 0.6rem;
+        line-height: 1.8rem;
+        font-size: 1.25rem;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
         color: var(--player-foreground-color);
-        text-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.8);
+        text-shadow: 0 0 0.4rem rgba(0, 0, 0, 0.9), 0 0.1rem 0.2rem rgba(0, 0, 0, 0.9);
         white-space: nowrap;
     }
 }
