@@ -20,9 +20,53 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
 - **Tela inicial e detalhes:** recomendações pelo que você assiste (nunca o que você já viu), títulos semelhantes, filmografia do diretor, fundo do título em foco e listas Favoritos / Assistir novamente / Abandonei.
 - **Estatísticas:** horas assistidas, por tipo, por mês, mais assistidos, gêneros e pessoas favoritas.
 - **Assistir juntos:** menu rápido › Assistir juntos cria uma sala no serviço local e copia o link; quem abre assiste sincronizado (play, pausa, posição).
+- **App de Windows em Rust:** interface do fork dentro do [stremio-shell-ng](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng) (WebView2 + mpv), com **Anime4K** no player (modos A, B, C e versões rápidas, em Configurações › Aparelho) e janela que vai até 400×260.
 - **Legendas por IA local (opcional):** o botão "Gerar legenda com IA" transcreve e traduz o arquivo atual pelo serviço local `stremio-subgen`, que roda no seu PC. Só aparece se o serviço estiver rodando.
 
-## Instalar na Samsung TV
+## Instalar
+
+| Plataforma | Situação |
+|---|---|
+| PC Windows | ✅ App do fork ([abaixo](#pc-windows)) |
+| PC Linux / macOS | ⚠️ Pelo navegador, montando você mesmo ([abaixo](#pc-linux-e-macos)) |
+| Samsung TV (Tizen) | ✅ Pacote pronto, instalação pelo modo desenvolvedor ([abaixo](#samsung-tv-tizen)); ainda não testado numa TV |
+| LG TV (webOS) | 🚧 Planejado |
+| Android TV / Google TV | 🚧 Planejado (app com player mpv, ver [ROADMAP](ROADMAP.md)) |
+| Android (celular) | 🚧 Planejado (mesmo app da Android TV) |
+| iPhone / iPad | 🚧 Sem previsão (a Apple só permite instalar fora da loja assinando o app) |
+
+Em todos os aparelhos, os torrents e as conversões de formato passam pelo **servidor de streaming**, que roda no PC. Nas TVs e no celular, deixe o app do PC aberto e, em Configurações › Streaming, use `http://IP_DO_PC:11470`.
+
+### PC Windows
+
+O app de Windows vem do fork do shell em Rust: [stremio-shell-ng](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng).
+
+1. Baixe o `StremioFork-portable.zip` em [Releases do shell](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng/releases).
+2. Extraia e abra `stremio-shell-ng.exe`. Ele usa o WebView2, que já vem no Windows 10 e 11.
+
+Ele convive com o Stremio oficial instalado e não se atualiza sozinho para o oficial.
+
+Para montar o zip a partir do código (Rust e Node instalados):
+```powershell
+# no stremio-web
+npx pnpm@11 install
+npx pnpm@11 run build
+# no stremio-shell-ng, ao lado
+cargo build --release
+.\scripts\fork-assets.ps1 -Package   # gera dist\StremioFork-portable.zip
+```
+
+### PC Linux e macOS
+
+Ainda não há app nativo (o shell em Rust é só de Windows). Dá para usar a interface do fork no navegador com o servidor de streaming oficial em Docker. O servidor só aceita a interface oficial; `NO_CORS=1` libera a sua, mas libera também qualquer site aberto no navegador, por isso deixe-o preso ao `127.0.0.1`:
+```sh
+docker run -d --name stremio-server -p 127.0.0.1:11470:11470 -e NO_CORS=1 stremio/server
+npx pnpm@11 install && npx pnpm@11 run build
+npx serve -s build -l 8080
+```
+Abra `http://localhost:8080` e, em Configurações › Streaming, use `http://127.0.0.1:11470`. O vídeo toca no player do navegador, então formatos que ele não abre passam pela conversão do servidor.
+
+### Samsung TV (Tizen)
 
 A Samsung só instala apps fora da loja com o **modo desenvolvedor** ligado e o pacote assinado com um certificado seu. É feito uma vez; depois, atualizar é só repetir os passos 5 e 6.
 

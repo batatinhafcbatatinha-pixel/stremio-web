@@ -34,15 +34,17 @@ Base: o motor do Stremio (`stremio-core`) já é Rust, e o web já o roda como W
 em Rust é o "casco" de cada plataforma, com player nativo (mpv) em vez do `<video>` do navegador.
 Os mesmos padrões dos outros projetos: casco nativo + núcleo Rust compartilhado (como o Pestana).
 
-### Desktop (Windows) — `stremio-shell-ng` (fork)
+### Desktop (Windows) — fork do `stremio-shell-ng`
 
-O shell oficial já é Rust: WebView2 para a interface e mpv desenhando direto na janela (d3d11,
-aceleração total). O fork:
+[batatinhafcbatatinha-pixel/stremio-shell-ng](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng): o shell
+oficial já é Rust (WebView2 + mpv desenhando direto na janela).
 
-1. Abre a interface deste fork, servida localmente pelo próprio shell (pasta `web/` ao lado do
-   `.exe`, porta fixa em 127.0.0.1 para o login e os ajustes não se perderem).
-2. Anime4K pelo mpv (shaders GLSL), ligado pelo menu do player.
-3. Instalador com a interface embutida.
+- [x] Interface deste fork embutida (`web/` ao lado do `.exe`, porta fixa 11480). O mesmo servidor repassa ao
+  servidor de streaming o que não é arquivo da interface: o servidor só libera CORS para as origens da Stremio.
+- [x] Anime4K pelo mpv (shaders oficiais, modos A/B/C e rápidos), em Configurações › Aparelho.
+- [x] Convive com o Stremio oficial (pipe e AppId próprios, atualizador oficial desligado); janela mínima 400×260.
+- [x] Zip portátil (`scripts/fork-assets.ps1 -Package`). Testado: abre, carrega o catálogo e fala com o servidor.
+- [ ] Testar reprodução e Anime4K com um vídeo real; publicar o zip em Releases; instalador (Inno Setup).
 
 ### Celular (Android)
 
@@ -54,3 +56,5 @@ dois cascos (JNI no Android). O servidor de streaming é o do PC, como na TV.
 ## Depois
 
 - [ ] Anime4K no navegador (WebGL/WebGPU sobre o `<video>`).
+- [ ] Linux e macOS nativos (o shell é só de Windows).
+- [ ] LG webOS (o `stremio-video` já tem o `WebOsVideo`).
