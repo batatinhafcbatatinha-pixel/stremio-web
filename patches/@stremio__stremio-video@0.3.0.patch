@@ -1,0 +1,15 @@
+diff --git a/src/withStreamingServer/withStreamingServer.js b/src/withStreamingServer/withStreamingServer.js
+index 4b023ea00d7f915c5b0d769a44ca5eb28e466633..9ffcaa8a444f6ff2d1312830dabbbcc3d520745b 100644
+--- a/src/withStreamingServer/withStreamingServer.js
++++ b/src/withStreamingServer/withStreamingServer.js
+@@ -53,7 +53,9 @@ function withStreamingServer(Video) {
+             });
+     }
+     function canPlayProbe(probe, options) {
+-        var isFormatSupported = options.formats.some(function(format) {
++        // HLS (live channels) is played by HTMLVideo through hls.js; the
++        // server's HLS converter cannot follow a live playlist.
++        var isFormatSupported = probe.format.name === 'hls' || options.formats.some(function(format) {
+             return probe.format.name.indexOf(format) !== -1;
+         });
+ 

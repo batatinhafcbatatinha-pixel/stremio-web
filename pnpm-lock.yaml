@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@stremio/stremio-video@0.3.0': cb7c6751ba6fc186c44abb8a9f712c9a6fca1447adcfdf0edb793ed328ec5290
+
 importers:
 
   .:
@@ -37,7 +40,7 @@ importers:
         version: 5.18.0
       '@stremio/stremio-video':
         specifier: 0.3.0
-        version: 0.3.0
+        version: 0.3.0(patch_hash=cb7c6751ba6fc186c44abb8a9f712c9a6fca1447adcfdf0edb793ed328ec5290)
       '@stremio/themes':
         specifier: 2.0.2
         version: 2.0.2
@@ -3021,6 +3024,7 @@ packages:
   image-size@0.5.5:
     resolution: {integrity: sha512-6TDAlDPZxUFCv+fuOkIoXT/V/f3Qbq8e37p+YOiYrUv3v9cc3/6x78VdfPgFVaB9dZYeLUfKgHRebpkm/oP2VQ==}
     engines: {node: '>=0.10.0'}
+    deprecated: Please migrate to image-size@2.x
     hasBin: true
 
   import-fresh@3.3.1:
@@ -6684,7 +6688,7 @@ snapshots:
 
   '@stremio/stremio-icons@5.18.0': {}
 
-  '@stremio/stremio-video@0.3.0':
+  '@stremio/stremio-video@0.3.0(patch_hash=cb7c6751ba6fc186c44abb8a9f712c9a6fca1447adcfdf0edb793ed328ec5290)':
     dependencies:
       '@stremio/libass-wasm': https://github.com/Stremio/JavascriptSubtitlesOctopus/releases/download/v4.2.7/stremio-libass-wasm-4.2.7.tgz
       buffer: 6.0.3
