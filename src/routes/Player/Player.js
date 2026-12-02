@@ -1156,6 +1156,8 @@ const Player = () => {
                 metaItem={player.metaItem}
                 nextVideo={isEpg ? null : player.nextVideo}
                 stream={player.selected !== null ? player.selected.stream : null}
+                streamingServerUrl={streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null}
+                keyboardSeekTime={keyboardSeekTime}
                 introOutro={player?.introOutro}
                 statisticsAvailable={statisticsMenuAvailable}
                 onPlayRequested={onPlayRequested}

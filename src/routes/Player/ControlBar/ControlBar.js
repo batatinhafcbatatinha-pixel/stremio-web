@@ -54,6 +54,8 @@ const ControlBar = React.forwardRef(({
     liveTiming,
     seekable,
     buffering,
+    streamingServerUrl,
+    keyboardSeekTime,
     onVideoScaleChanged,
     onToggleStatisticsMenu,
     buttonsMenuOpen,
@@ -153,6 +155,9 @@ const ControlBar = React.forwardRef(({
                 onPlayRequested={onPlayRequested}
                 seekable={seekable}
                 buffering={buffering}
+                stream={stream}
+                streamingServerUrl={streamingServerUrl}
+                keyboardSeekTime={keyboardSeekTime}
             />
             <div className={styles['control-bar-buttons-container']}>
                 <Button className={classnames(styles['control-bar-button'], { 'disabled': typeof paused !== 'boolean' })} title={paused ? t('PLAYER_PLAY') : t('PLAYER_PAUSE')} tabIndex={-1} onMouseDown={onPlayPauseButtonMouseDown} onClick={onPlayPauseButtonClick}>
@@ -253,6 +258,8 @@ ControlBar.propTypes = {
     metaItem: PropTypes.object,
     nextVideo: PropTypes.object,
     stream: PropTypes.object,
+    streamingServerUrl: PropTypes.string,
+    keyboardSeekTime: PropTypes.number,
     introOutro: PropTypes.shape({
         intro: PropTypes.shape({
             from: PropTypes.number,

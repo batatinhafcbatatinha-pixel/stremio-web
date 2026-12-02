@@ -1,4 +1,4 @@
-// Copyright (C) 2017-2023 Smart code 203358507
+// Copyright (C) 2017-2026 Smart code 203358507
 
 const React = require('react');
 const ReactDOM = require('react-dom');
@@ -8,14 +8,16 @@ const debounce = require('lodash.debounce');
 const { useTranslation } = require('react-i18next');
 const { default: useRouteFocused } = require('stremio/common/useRouteFocused');
 const { useBinaryState } = require('stremio/common');
-const { getInterfaceScale } = require('stremio/common/interfaceScale');
+const { getInterfaceScale, getInterfaceRect } = require('stremio/common/interfaceScale');
 const { Button, Slider } = require('stremio/components');
 const formatTime = require('./formatTime');
+const { default: useSeekPreview } = require('./useSeekPreview');
+const { default: SeekPreview } = require('./SeekPreview');
 const styles = require('./styles');
 
 const formatLiveDelay = (delay) => `−${formatTime(Math.max(0, delay)).replace(/^00:/, '').replace(/^0(?=\d:)/, '')}`;
 
-const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering }) => {
+const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering, stream, streamingServerUrl, keyboardSeekTime }) => {
     const { t } = useTranslation();
     const minimum = live && seekable ? liveTiming.start : 0;
     const maximum = live ? seekable ? liveTiming.end : 100 : duration;
@@ -24,6 +26,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
     const sliderRef = React.useRef(null);
     const [seekTime, setSeekTime] = React.useState(null);
     const [hover, setHover] = React.useState(null);
+    const [dragging, setDragging] = React.useState(false);
     const displayedTime = seekTime !== null ? seekTime : time;
     const behindLive = live && seekable && Number.isFinite(displayedTime) && maximum - displayedTime > liveTiming.tolerance;
     const currentTime = live && !behindLive ? maximum : displayedTime;
@@ -35,6 +38,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
     const onSlide = React.useCallback((time) => {
         resetTimeDebounced.cancel();
         setHover(null);
+        setDragging(true);
         setSeekTime(time);
     }, []);
     const onMouseMove = React.useCallback((event) => {
@@ -52,6 +56,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
     }, []);
     const onComplete = React.useCallback((time) => {
         resetTimeDebounced();
+        setDragging(false);
         setSeekTime(time);
         if (typeof onSeekRequested === 'function') {
             onSeekRequested(time);
@@ -67,8 +72,43 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
             resetTimeDebounced.cancel();
             setSeekTime(null);
             setHover(null);
+            setDragging(false);
         }
     }, [routeFocused, disabled]);
+    // Preview target: dragging the thumb > keyboard/remote seek > mouse hover.
+    const previewSource = !disabled && !live ?
+        dragging && seekTime !== null ?
+            { time: seekTime, large: false, fromHover: false }
+            :
+            Number.isFinite(keyboardSeekTime) ?
+                { time: keyboardSeekTime, large: true, fromHover: false }
+                :
+                hover !== null && seekTime === null ?
+                    { time: hover.time, large: false, fromHover: true }
+                    :
+                    null
+        :
+        null;
+    const { available: seekPreviewAvailable, preview } = useSeekPreview({
+        stream,
+        streamingServerUrl,
+        time: previewSource !== null ? previewSource.time : null,
+        enabled: previewSource !== null,
+    });
+    const previewPosition = React.useMemo(() => {
+        if (previewSource === null) {
+            return null;
+        }
+        if (previewSource.fromHover) {
+            return { x: hover.x, y: hover.y };
+        }
+        if (sliderRef.current === null || maximum <= minimum) {
+            return null;
+        }
+        const { x, y, width } = getInterfaceRect(sliderRef.current);
+        const position = Math.min(Math.max((previewSource.time - minimum) / (maximum - minimum), 0), 1);
+        return { x: x + position * width, y };
+    }, [previewSource?.time, previewSource?.fromHover, hover, minimum, maximum]);
     React.useEffect(() => {
         return () => {
             resetTimeDebounced.cancel();
@@ -113,7 +153,20 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
                     introOutro={introOutro}
                 />
                 {
-                    hover !== null && seekTime === null && !disabled ?
+                    seekPreviewAvailable && preview !== null && previewPosition !== null ?
+                        <SeekPreview
+                            x={previewPosition.x}
+                            y={previewPosition.y}
+                            label={formatTime(preview.time)}
+                            src={preview.src}
+                            loading={!preview.exact}
+                            large={previewSource.large}
+                        />
+                        :
+                        null
+                }
+                {
+                    !seekPreviewAvailable && hover !== null && seekTime === null && !disabled ?
                         ReactDOM.createPortal(
                             <div className={styles['seek-tooltip']} style={{ left: `${hover.x}px`, top: `${hover.y}px` }}>
                                 {live ? maximum - hover.time <= liveTiming.tolerance ? t('PLAYER_LIVE') : formatLiveDelay(maximum - hover.time) : formatTime(hover.time)}
@@ -158,7 +211,10 @@ SeekBar.propTypes = {
     liveTiming: PropTypes.shape({ start: PropTypes.number, end: PropTypes.number, tolerance: PropTypes.number }),
     seekable: PropTypes.bool,
     paused: PropTypes.bool,
-    buffering: PropTypes.bool
+    buffering: PropTypes.bool,
+    stream: PropTypes.object,
+    streamingServerUrl: PropTypes.string,
+    keyboardSeekTime: PropTypes.number
 };
 
 module.exports = SeekBar;
