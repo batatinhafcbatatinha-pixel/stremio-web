@@ -98,6 +98,12 @@ const en = {
     SOURCE_FAILED_SWITCHING: 'Source failed: trying the next one',
     SOURCE_SWITCHING: 'Switching source',
     QUICK_MENU_NEXT_SOURCE: 'Next source',
+    COMPAT_TITLE: 'Formats on this device',
+    COMPAT_DESCRIPTION: 'Played directly, or converted by the streaming server (more CPU, slower start). HDR the screen cannot show is displayed as SDR.',
+    COMPAT_STATUS_DIRECT: 'Direct',
+    COMPAT_STATUS_CONVERTED: 'Converted by the server',
+    COMPAT_STATUS_TONEMAP: 'Shown as SDR',
+    COMPAT_STATUS_UNSUPPORTED: 'Not supported',
 };
 
 const pt = {
@@ -196,6 +202,12 @@ const pt = {
     SOURCE_FAILED_SWITCHING: 'A fonte falhou: tentando a próxima',
     SOURCE_SWITCHING: 'Trocando de fonte',
     QUICK_MENU_NEXT_SOURCE: 'Próxima fonte',
+    COMPAT_TITLE: 'Formatos neste aparelho',
+    COMPAT_DESCRIPTION: 'Tocado direto, ou convertido pelo servidor de streaming (mais CPU, demora mais a começar). HDR que a tela não exibe aparece como SDR.',
+    COMPAT_STATUS_DIRECT: 'Direto',
+    COMPAT_STATUS_CONVERTED: 'Convertido pelo servidor',
+    COMPAT_STATUS_TONEMAP: 'Exibido como SDR',
+    COMPAT_STATUS_UNSUPPORTED: 'Não suportado',
 };
 
 module.exports = {

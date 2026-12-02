@@ -5,3 +5,16 @@
     min-width: 0;
     overflow: visible;
 }
+
+.compat-status {
+    padding: 0.2rem 0.6rem;
+    border-radius: 0.4rem;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--foreground-color-primary);
+
+    &.compat-direct { background-color: rgba(60, 180, 110, 0.3); }
+    &.compat-converted { background-color: rgba(232, 180, 40, 0.3); }
+    &.compat-tonemap { background-color: rgba(232, 180, 40, 0.3); }
+    &.compat-unsupported { background-color: rgba(220, 80, 60, 0.35); }
+}

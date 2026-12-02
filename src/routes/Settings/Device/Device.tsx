@@ -6,6 +6,7 @@ import { useDiscord, usePlatform } from 'stremio/common';
 import { MultiselectMenu, Toggle } from 'stremio/components';
 import { Group, Row } from '../components';
 import useDeviceOptions from './useDeviceOptions';
+import Compatibility from './Compatibility';
 import styles from './Device.less';
 
 type Props = {
@@ -93,6 +94,7 @@ const Device = ({ profile }: Props) => {
                         }
                     </Group>
             }
+            <Compatibility />
         </React.Fragment>
     );
 };
