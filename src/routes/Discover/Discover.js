@@ -18,6 +18,7 @@ const { default: MetaPreviewSheet } = require('stremio/components/MetaPreviewShe
 const useDiscover = require('./useDiscover');
 const useSelectableInputs = require('./useSelectableInputs');
 const { default: FiltersSheet } = require('./FiltersSheet');
+const { FILTERS, applyFilters, loadFilters, saveFilters } = require('./localFilters');
 const { default: Guide } = require('./Guide');
 const { default: DaySelector } = require('./Guide/DaySelector');
 const { default: ProgramPreview } = require('./Guide/ProgramPreview');
@@ -54,7 +55,26 @@ const Discover = () => {
     const [filtersOpen, openFilters, closeFilters] = useBinaryState(false);
     const selectedTypeOption = selectInputs[0].options.find(({ value }) => value === selectInputs[0].value);
     const selectedCatalogOption = selectInputs[1].options.find(({ value }) => value === selectInputs[1].value);
-    const activeFilterCount = selectInputs.filter(({ active }) => active).length;
+    // Filters on the loaded catalog (year, runtime, watched/library).
+    const [localFilters, setLocalFilters] = React.useState(loadFilters);
+    const localFilterInputs = React.useMemo(() => Object.entries(FILTERS).map(([key, values]) => {
+        const label = (value) => t(`DISCOVER_FILTER_${key.toUpperCase()}_${value.toUpperCase()}`);
+        return {
+            id: `local:${key}`,
+            label: t(`DISCOVER_FILTER_${key.toUpperCase()}`),
+            options: values.map((value) => ({ value, label: label(value) })),
+            value: localFilters[key],
+            active: localFilters[key] !== 'any',
+            title: () => localFilters[key] === 'any' ? t(`DISCOVER_FILTER_${key.toUpperCase()}`) : label(localFilters[key]),
+            onSelect: (value) => {
+                const next = { ...localFilters, [key]: value };
+                setLocalFilters(next);
+                saveFilters(next);
+            },
+        };
+    }), [localFilters, t]);
+    const filterInputs = React.useMemo(() => [...selectInputs, ...localFilterInputs], [selectInputs, localFilterInputs]);
+    const activeFilterCount = filterInputs.filter(({ active }) => active).length;
     const [addonModalOpen, openAddonModal, closeAddonModal] = useBinaryState(false);
     const [mobilePreviewOpen, openMobilePreview, closeMobilePreview] = useBinaryState(false);
     const [selectedMetaItemIndex, setSelectedMetaItemIndex] = React.useState(0);
@@ -67,6 +87,15 @@ const Discover = () => {
             discover.catalog.content.content[selectedMetaItemIndex] || null;
     }, [discover.catalog, selectedMetaItemIndex]);
 
+    const visibleMetaItems = React.useMemo(() => (
+        discover.catalog?.content.type === 'Ready' ? applyFilters(discover.catalog.content.content, localFilters) : []
+    ), [discover.catalog, localFilters]);
+    // Keep the preview on a title the filters show.
+    React.useEffect(() => {
+        if (visibleMetaItems.length > 0 && !visibleMetaItems.some(({ index }) => index === selectedMetaItemIndex)) {
+            setSelectedMetaItemIndex(visibleMetaItems[0].index);
+        }
+    }, [visibleMetaItems, selectedMetaItemIndex]);
     const metasContainerRef = React.useRef();
     const previousCatalogSizeRef = React.useRef(0);
 
@@ -268,7 +297,7 @@ const Discover = () => {
 
         return (
             <div ref={metasContainerRef} className={classnames(styles['meta-items-container'], 'animation-fade-in')} onScroll={onScroll} onFocusCapture={metaItemsOnFocusCapture}>
-                {discover.catalog.content.content.map((metaItem, index) => (
+                {visibleMetaItems.map(({ item: metaItem, index }) => (
                     <MetaItem
                         key={index}
                         className={classnames({ 'selected': selectedMetaItemIndex === index })}
@@ -471,11 +500,11 @@ const Discover = () => {
                     :
                     null
             }
-            <FiltersSheet inputs={selectInputs} show={isMobile && filtersOpen} onCloseRequest={closeFilters} />
+            <FiltersSheet inputs={isEpgLayout ? selectInputs : filterInputs} show={isMobile && filtersOpen} onCloseRequest={closeFilters} />
             {
                 filtersOpen && !isMobile ?
                     <ModalDialog title={t('CATALOG_FILTERS')} className={styles['selectable-inputs-modal']} onCloseRequest={closeFilters}>
-                        {selectInputs.map(({ title, options, value, onSelect }, index) => (
+                        {(isEpgLayout ? selectInputs : filterInputs).map(({ title, options, value, onSelect }, index) => (
                             <MultiselectMenu
                                 key={index}
                                 className={styles['select-input']}
