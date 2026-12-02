@@ -19,5 +19,6 @@ describe('tv initial focus', () => {
         expect(chooseInitial([{ element: 'search', rect: rect(0, 100), textInput: true }, { element: 'card', rect: rect(0, 300) }], viewport)).toBe('card');
         expect(chooseInitial([{ element: 'search', rect: rect(0, 100), textInput: true }], viewport)).toBe('search');
         expect(chooseInitial([], viewport)).toBeNull();
+        expect(chooseInitial([{ element: 'see-all', rect: rect(1700, 80, 90, 30) }, { element: 'card', rect: rect(120, 130, 180, 260) }], viewport)).toBe('card');
     });
 });

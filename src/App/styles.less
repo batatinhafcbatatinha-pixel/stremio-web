@@ -125,6 +125,13 @@
     --spatial-navigation-action: focus;
 }
 
+// TV GPUs: background blur is the most expensive effect on Tizen; the
+// translucent surfaces keep their colour without it.
+:global(html.tv) * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
 // Room around the focused item when the remote scrolls to it: the row title
 // and the top bar stay visible.
 :global(html.tv) :is(a[href], button, [tabindex]:not([tabindex="-1"])) {

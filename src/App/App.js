@@ -2,6 +2,7 @@
 
 require('spatial-navigation-polyfill');
 const { focusInitial } = require('stremio/common/tvFocus');
+const { registerVoice } = require('stremio/common/tvVoice');
 const React = require('react');
 const { useTranslation } = require('react-i18next');
 const { useNavigate, useLocation, createPath } = require('react-router');
@@ -101,6 +102,7 @@ const App = () => {
 
     React.useEffect(() => {
         registerTizenRemoteKeys();
+        registerVoice();
         // 10-foot UI: styles read this class to grow text and focus rings.
         document.documentElement.classList.toggle('tv', isTV);
     }, []);

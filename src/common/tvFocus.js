@@ -17,6 +17,7 @@ const isVisible = (rect, viewport) => rect.width > 0 && rect.height > 0 &&
 
 // Reading order: rows first (with some tolerance), then left to right.
 const ROW_TOLERANCE = 24;
+const MIN_TARGET_HEIGHT = 44;
 const readingOrder = (a, b) => (Math.abs(a.rect.top - b.rect.top) > ROW_TOLERANCE ? a.rect.top - b.rect.top : a.rect.left - b.rect.left);
 
 // candidates: [{ element, rect, inNav, preferred, textInput }]
@@ -26,7 +27,9 @@ const chooseInitial = (candidates, viewport) => {
     if (preferred.length > 0) return preferred.sort(readingOrder)[0].element;
     // A text field would open the TV keyboard: only if there is nothing else.
     const others = usable.filter(({ textInput }) => !textInput);
-    const pool = others.length > 0 ? others : usable;
+    // Cards and buttons over small header links ("See all").
+    const large = others.filter(({ rect }) => rect.height >= MIN_TARGET_HEIGHT);
+    const pool = large.length > 0 ? large : others.length > 0 ? others : usable;
     return pool.length > 0 ? pool.sort(readingOrder)[0].element : null;
 };
 
