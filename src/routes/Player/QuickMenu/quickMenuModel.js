@@ -5,7 +5,9 @@
 
 const { PLAYBACK_SPEEDS: SPEEDS } = require('../playbackControls');
 const { SEEK_TIME_DURATIONS } = require('../../../common/CONSTANTS');
-const DELAY_STEP_MS = 250;
+// Fine steps for the remote; holding the key (repeat) moves faster.
+const DELAY_STEP_MS = 100;
+const DELAY_FAST_STEP_MS = 500;
 
 const trackLabel = (track) => {
     const parts = [track.label || track.lang || '?'];
@@ -80,14 +82,14 @@ const buildRows = (state) => {
 };
 
 // Left/right on a row. Returns the action to run: { type, payload } or null.
-const changeRow = (row, direction, state) => {
+const changeRow = (row, direction, state, fast = false) => {
     switch (row.id) {
         case 'subtitles': {
             const option = row.options[cycle(row.index, row.options.length, direction)];
             return { type: 'subtitles', payload: option };
         }
         case 'subtitlesDelay':
-            return { type: 'subtitlesDelay', payload: state.extraSubtitlesDelay + direction * DELAY_STEP_MS };
+            return { type: 'subtitlesDelay', payload: state.extraSubtitlesDelay + direction * (fast ? DELAY_FAST_STEP_MS : DELAY_STEP_MS) };
         case 'audio':
             return { type: 'audio', payload: row.options[cycle(row.index, row.options.length, direction)].id };
         case 'speed': {
@@ -139,6 +141,7 @@ const activateRow = (row) => {
 module.exports = {
     SPEEDS,
     DELAY_STEP_MS,
+    DELAY_FAST_STEP_MS,
     buildRows,
     changeRow,
     activateRow,

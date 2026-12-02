@@ -81,6 +81,10 @@ const en = {
     SKIP_SOURCE_introdb: 'IntroDB',
     SKIP_SOURCE_theintrodb: 'TheIntroDB',
     PLAYER_SKIP_OK_HINT: 'OK',
+    SUBTITLES_LOAD_FILE: 'Load file',
+    SUBTITLES_LOAD_URL: 'Load from URL',
+    SUBTITLES_LOAD_URL_ADD: 'Add',
+    SUBTITLES_ORIGIN_URL: 'URL',
 };
 
 const pt = {
@@ -162,6 +166,10 @@ const pt = {
     SKIP_SOURCE_introdb: 'IntroDB',
     SKIP_SOURCE_theintrodb: 'TheIntroDB',
     PLAYER_SKIP_OK_HINT: 'OK',
+    SUBTITLES_LOAD_FILE: 'Carregar arquivo',
+    SUBTITLES_LOAD_URL: 'Carregar URL',
+    SUBTITLES_LOAD_URL_ADD: 'Adicionar',
+    SUBTITLES_ORIGIN_URL: 'URL',
 };
 
 module.exports = {

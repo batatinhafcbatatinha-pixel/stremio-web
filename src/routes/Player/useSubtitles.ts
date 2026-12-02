@@ -10,6 +10,8 @@ import {
     SUBTITLES_DELAY_REPEAT_INTERVAL_MS,
     SUBTITLES_DELAY_STEP_MS,
 } from './subtitleDelay';
+const { languageAlias, preferVariant } = require('./subtitleLanguage');
+const { seriesIdOf, getSeriesPreferences, setSeriesPreference } = require('./seriesPreferences');
 
 const withFallbackLabels = (tracks?: SubtitleTrack[] | null): SubtitleTrack[] => {
     if (!Array.isArray(tracks)) {
@@ -36,6 +38,10 @@ const normalizeLanguage = (language?: string | null) => {
     }
 
     const value = language.trim();
+    const alias = languageAlias(value);
+    if (alias !== null) {
+        return alias;
+    }
     const normalized = languages.find(value) ?? languages.find(value.toLowerCase());
 
     return normalized?.code;
@@ -47,7 +53,8 @@ const findTrackByLanguage = (tracks: SubtitleTrack[], language?: string | null) 
         return undefined;
     }
 
-    return tracks.find((track) => normalizeLanguage(track.lang) === languageCode);
+    const matches = tracks.filter((track) => normalizeLanguage(track.lang) === languageCode);
+    return languageCode === 'por' ? preferVariant(matches, language)[0] : matches[0];
 };
 
 type SubtitleCandidate = {
@@ -104,6 +111,7 @@ const buildCandidates = (
     savedTrack: SubtitlesTrackState | null | undefined,
     subtitlesEnabled: boolean | undefined,
     globalLanguage: string | null,
+    seriesLanguage: string | null = null,
 ) => {
     const candidates: SubtitleCandidate[] = [];
     const languagesOrder: string[] = [];
@@ -132,6 +140,7 @@ const buildCandidates = (
     }
 
     addLanguage(savedLanguage);
+    addLanguage(normalizeLanguage(seriesLanguage));
     addLanguage(normalizeLanguage(globalLanguage));
     if (subtitlesEnabled) {
         addLanguage(normalizeLanguage(CONSTANTS.DEFAULT_SUBTITLES_LANGUAGE));
@@ -230,7 +239,8 @@ const useSubtitles = ({
             },
             subtitlesEnabled: true,
         });
-    }, [streamStateChanged]);
+        setSeriesPreference(seriesIdOf(player), 'subtitles', track.lang);
+    }, [streamStateChanged, player]);
 
     const disableSubtitles = useCallback(() => {
         trackSelectionLocked.current = true;
@@ -238,7 +248,8 @@ const useSubtitles = ({
         setSubtitlesTrack(null);
         setExtraSubtitlesTrack(null);
         streamStateChanged({ subtitlesEnabled: false });
-    }, [streamStateChanged, setSubtitlesTrack, setExtraSubtitlesTrack]);
+        setSeriesPreference(seriesIdOf(player), 'subtitles', 'off');
+    }, [streamStateChanged, setSubtitlesTrack, setExtraSubtitlesTrack, player]);
 
     const selectEmbeddedTrack = useCallback((track: SubtitleTrack | null) => {
         if (!track) {
@@ -379,9 +390,11 @@ const useSubtitles = ({
             return;
         }
 
-        const subtitlesEnabled = player.streamState?.subtitlesEnabled;
+        const seriesSubtitles = getSeriesPreferences(seriesIdOf(player)).subtitles ?? null;
+        // A new episode of a series watched without subtitles starts without them too.
+        const subtitlesEnabled = player.streamState?.subtitlesEnabled ?? (seriesSubtitles === 'off' ? false : undefined);
 
-        if (subtitlesEnabled === false || (!subtitlesEnabled && settings.subtitlesLanguage === null)) {
+        if (subtitlesEnabled === false || (!subtitlesEnabled && settings.subtitlesLanguage === null && seriesSubtitles === null)) {
             if (video.state.selectedSubtitlesTrackId !== null ||
                 video.state.selectedExtraSubtitlesTrackId !== null) {
                 setSubtitlesTrack(null);
@@ -391,7 +404,7 @@ const useSubtitles = ({
             return;
         }
 
-        const candidates = buildCandidates(player.streamState?.subtitleTrack, subtitlesEnabled, settings.subtitlesLanguage);
+        const candidates = buildCandidates(player.streamState?.subtitleTrack, subtitlesEnabled, settings.subtitlesLanguage, seriesSubtitles === 'off' ? null : seriesSubtitles);
         const bestCandidate = resolveBestCandidate(
             candidates,
             video.state.subtitlesTracks,

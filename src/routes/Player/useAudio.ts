@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { languages } from 'stremio/common';
+const { languageAlias } = require('./subtitleLanguage');
+const { seriesIdOf, getSeriesPreferences, setSeriesPreference } = require('./seriesPreferences');
 
 type Args = {
     player: Player,
@@ -23,7 +25,7 @@ const normalizeLanguage = (language?: string | null) => {
     }
 
     const value = language.trim();
-    return (languages.find(value) ?? languages.find(value.toLowerCase()))?.code;
+    return languageAlias(value) ?? (languages.find(value) ?? languages.find(value.toLowerCase()))?.code;
 };
 
 const findPreferredTrack = (
@@ -31,6 +33,7 @@ const findPreferredTrack = (
     selectedId: string | null,
     savedTrack: AudioTrackState | undefined,
     globalLanguage: string | null,
+    seriesLanguage: string | null = null,
 ) => {
     const preferredLanguage = normalizeLanguage(savedTrack?.language);
     const saved = tracks.find((track) => track.id === savedTrack?.id);
@@ -40,7 +43,7 @@ const findPreferredTrack = (
     }
 
     const selected = tracks.find((track) => track.id === selectedId);
-    const languageOrder = [preferredLanguage, normalizeLanguage(globalLanguage)];
+    const languageOrder = [preferredLanguage, normalizeLanguage(seriesLanguage), normalizeLanguage(globalLanguage)];
     for (const language of languageOrder) {
         if (!language) {
             continue;
@@ -77,7 +80,8 @@ const useAudio = ({ player, video, settings, streamStateChanged }: Args) => {
         appliedTrack.current = id;
         currentVideo.setAudioTrack(id);
         streamStateChanged({ audioTrack: { id, ...(language ? { language } : {}) } });
-    }, [streamStateChanged]);
+        if (language) setSeriesPreference(seriesIdOf(player), 'audio', language);
+    }, [streamStateChanged, player]);
 
     useEffect(() => {
         trackSelectionLocked.current = false;
@@ -94,6 +98,7 @@ const useAudio = ({ player, video, settings, streamStateChanged }: Args) => {
             video.state.selectedAudioTrackId,
             player.streamState?.audioTrack,
             settings.audioLanguage,
+            getSeriesPreferences(seriesIdOf(player)).audio ?? null,
         );
         if (!track) {
             appliedTrack.current = null;

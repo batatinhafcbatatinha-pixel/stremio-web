@@ -2,6 +2,7 @@
 
 const React = require('react');
 const PropTypes = require('prop-types');
+const ExternalSubtitles = require('./ExternalSubtitles');
 const classnames = require('classnames');
 const { languages, useProfile } = require('stremio/common');
 const { SUBTITLES_SIZES, DEFAULT_SUBTITLES_LANGUAGE, LOCAL_SUBTITLES_LANGUAGE } = require('stremio/common/CONSTANTS');
@@ -315,6 +316,12 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                             :
                             null
                     }
+                    {
+                        props.onLoadFile && props.onLoadUrl ?
+                            <ExternalSubtitles onLoadFile={props.onLoadFile} onLoadUrl={props.onLoadUrl} />
+                            :
+                            null
+                    }
                     <Stepper
                         className={styles['stepper']}
                         label={'SIZE'}
@@ -347,6 +354,8 @@ SubtitlesMenu.displayName = 'SubtitlesMenu';
 
 SubtitlesMenu.propTypes = {
     className: PropTypes.string,
+    onLoadFile: PropTypes.func,
+    onLoadUrl: PropTypes.func,
     subtitlesLanguage: PropTypes.string,
     interfaceLanguage: PropTypes.string,
     subtitlesTracks: PropTypes.arrayOf(PropTypes.shape({

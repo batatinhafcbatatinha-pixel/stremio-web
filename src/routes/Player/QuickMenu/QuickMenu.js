@@ -35,7 +35,7 @@ const QuickMenu = React.forwardRef(({ className, state, onAction, onClose }, ref
                     break;
                 case 'ArrowLeft':
                 case 'ArrowRight':
-                    if (row) run(changeRow(row, key === 'ArrowRight' ? 1 : -1, state));
+                    if (row) run(changeRow(row, key === 'ArrowRight' ? 1 : -1, state, event.repeat || event.shiftKey));
                     break;
                 case 'Enter':
                 case 'NumpadEnter':

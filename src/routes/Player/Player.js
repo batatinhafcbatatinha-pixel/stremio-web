@@ -43,6 +43,7 @@ const { default: useStatistics } = require('./useStatistics');
 const useMediaInfo = require('./mediaInfo/useMediaInfo');
 const { buildSections } = require('./mediaInfo/sections');
 const useSkipSegments = require('./skipSegments/useSkipSegments');
+const { languageFromFilename } = require('./subtitleLanguage');
 const { introOutroFromSegments } = require('./skipSegments/skipSegments');
 const { AB_OFF, markAB, abLoopTarget, abLabel, formatClock, frameStepTarget, nextSpeed, MIN_SPEED, MAX_SPEED } = require('./playbackControls');
 const useVideo = require('./useVideo');
@@ -245,7 +246,7 @@ const Player = () => {
         toggleSubtitlesMenu,
         closeButtonsMenu,
         openLiveSyncMenu,
-        menuAvailable: aiSubtitlesAvailable,
+        menuAvailable: aiSubtitlesAvailable || video.state.stream !== null,
     });
 
     const subtitleSync = useSubtitleSync({
@@ -1070,9 +1071,20 @@ const Player = () => {
         });
     }, [profile.settings]);
 
+    // External subtitles: a file (web/desktop) or a URL (also on the TV).
+    const onLoadSubtitlesFile = React.useCallback((name, buffer) => {
+        video.addLocalSubtitles(name, buffer);
+    }, [video.addLocalSubtitles]);
+    const onLoadSubtitlesUrl = React.useCallback((url) => {
+        const name = decodeURIComponent(url.split('?')[0].split('/').pop() || url);
+        const track = { id: `URL_${url}`, lang: languageFromFilename(name), label: name, origin: t('SUBTITLES_ORIGIN_URL'), url, embedded: false };
+        video.addExtraSubtitlesTracks([track]);
+        subtitlesMenuProps.onExtraSubtitlesTrackSelected(track);
+    }, [video.addExtraSubtitlesTracks, subtitlesMenuProps, t]);
+
     const quickMenuState = React.useMemo(() => ({
         ...subtitlesMenuProps,
-        subtitlesMenuAvailable: aiSubtitlesAvailable,
+        subtitlesMenuAvailable: aiSubtitlesAvailable || video.state.stream !== null,
         audioTracks: video.state.audioTracks,
         selectedAudioTrackId: video.state.selectedAudioTrackId,
         playbackSpeed: video.state.playbackSpeed,
@@ -1403,7 +1415,7 @@ const Player = () => {
                 muted={video.state.muted}
                 playbackSpeed={video.state.playbackSpeed}
                 subtitlesTracks={allSubtitleTracks}
-                subtitlesMenuAvailable={aiSubtitlesAvailable}
+                subtitlesMenuAvailable={aiSubtitlesAvailable || video.state.stream !== null}
                 audioTracks={video.state.audioTracks}
                 metaItem={player.metaItem}
                 nextVideo={isEpg ? null : player.nextVideo}
@@ -1502,6 +1514,8 @@ const Player = () => {
                     {...subtitlesMenuProps}
                     autoSync={subtitleSync}
                     aiSubtitles={aiSubtitles}
+                    onLoadFile={onLoadSubtitlesFile}
+                    onLoadUrl={onLoadSubtitlesUrl}
                 />
             </Transition>
             <Transition when={audioMenuOpen} name={'fade'}>
