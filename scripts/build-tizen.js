@@ -61,7 +61,10 @@ const main = () => {
         return;
     }
     run(`tizen package -t wgt ${profile ? `-s "${profile}" ` : ''}-o "${OUT}" -- "${APP}"`);
-    console.log(`Package: ${path.relative(ROOT, OUT)}/*.wgt`);
+    // Named after the app (with a space); a fixed name is easier to install.
+    const built = fs.readdirSync(OUT).find((file) => file.endsWith('.wgt'));
+    if (built && built !== 'StremioFork.wgt') fs.renameSync(path.join(OUT, built), path.join(OUT, 'StremioFork.wgt'));
+    console.log(`Package: ${path.relative(ROOT, OUT)}/StremioFork.wgt`);
 };
 
 if (require.main === module) {
