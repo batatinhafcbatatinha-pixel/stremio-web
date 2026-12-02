@@ -11,6 +11,8 @@ import { Tooltip } from 'stremio/common/Tooltips';
 import useBinaryState from 'stremio/common/useBinaryState';
 import PlayButton from './PlayButton';
 import Groups from './Groups';
+import ListsButton from './ListsButton';
+import type { ListMeta } from './ListsButton';
 import type { GroupsProps } from './Groups';
 import styles from './Actions.less';
 
@@ -31,12 +33,13 @@ type Props = GroupsProps & {
     trailerHref?: string | null,
     shareUrl?: string | null,
     toggles?: boolean,
+    listMeta?: ListMeta | null,
 };
 
-const Actions = ({ className, primary, trailerHref = null, inLibrary, onToggleLibrary, watched, onToggleWatched, ratingInfo = null, shareUrl = null, toggles = true }: Props) => {
+const Actions = ({ className, primary, trailerHref = null, inLibrary, onToggleLibrary, watched, onToggleWatched, ratingInfo = null, shareUrl = null, toggles = true, listMeta = null }: Props) => {
     const { t } = useTranslation();
     const [shareOpen, openShare, closeShare] = useBinaryState(false);
-    const hasSecondary = typeof trailerHref === 'string' || toggles || typeof shareUrl === 'string';
+    const hasSecondary = typeof trailerHref === 'string' || toggles || typeof shareUrl === 'string' || listMeta !== null;
 
     return (
         <div className={classNames(className, styles['actions'])}>
@@ -78,6 +81,12 @@ const Actions = ({ className, primary, trailerHref = null, inLibrary, onToggleLi
                                     onToggleWatched={onToggleWatched}
                                     ratingInfo={ratingInfo}
                                 />
+                                :
+                                null
+                        }
+                        {
+                            listMeta !== null ?
+                                <ListsButton meta={listMeta} />
                                 :
                                 null
                         }

@@ -147,6 +147,10 @@ const en = {
     DISCOVER_FILTER_RATING_6: 'IMDb 6+',
     DISCOVER_FILTER_RATING_7: 'IMDb 7+',
     DISCOVER_FILTER_RATING_8: 'IMDb 8+',
+    LISTS_TITLE: 'Lists',
+    LISTS_FAVORITES: 'Favourites',
+    LISTS_REWATCH: 'Watch again',
+    LISTS_ABANDONED: 'Abandoned',
 };
 
 const pt = {
@@ -294,6 +298,10 @@ const pt = {
     DISCOVER_FILTER_RATING_6: 'IMDb 6+',
     DISCOVER_FILTER_RATING_7: 'IMDb 7+',
     DISCOVER_FILTER_RATING_8: 'IMDb 8+',
+    LISTS_TITLE: 'Listas',
+    LISTS_FAVORITES: 'Favoritos',
+    LISTS_REWATCH: 'Assistir novamente',
+    LISTS_ABANDONED: 'Abandonei',
 };
 
 module.exports = {

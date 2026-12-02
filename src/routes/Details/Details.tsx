@@ -144,6 +144,7 @@ const HeroContent = ({ metaPath, meta, metaItem, placeholder, video, libraryItem
                 ratingInfo={ratingInfo}
                 shareUrl={share?.href ?? null}
                 toggles={!isMobile}
+                listMeta={{ id: metaItem.id, type: metaItem.type, name: metaItem.name, poster: metaItem.poster }}
             />
         </Hero>
     );

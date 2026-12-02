@@ -10,6 +10,8 @@ const useBoard = require('./useBoard');
 const useContinueWatchingPreview = require('./useContinueWatchingPreview');
 const { default: useLiveTvContinueWatching } = require('./useLiveTvContinueWatching');
 const useRecommendations = require('./useRecommendations');
+const useCustomLists = require('stremio/common/useCustomLists');
+const { toBoardItem } = require('stremio/common/customLists');
 const { default: Spotlight, Placeholder: SpotlightPlaceholder } = require('./Spotlight');
 const { default: useScrolledPast } = require('./Spotlight/useScrolledPast');
 const styles = require('./styles');
@@ -25,6 +27,14 @@ const Board = () => {
     const continueWatchingPreview = useContinueWatchingPreview();
     const liveTvContinueWatching = useLiveTvContinueWatching();
     const recommendations = useRecommendations();
+    const customLists = useCustomLists();
+    // Personal lists as rows; abandoned titles leave "Continue watching".
+    const listRows = React.useMemo(() => ['favorites', 'rewatch'].map((list) => ({ list, items: customLists[list].map(toBoardItem) })).filter(({ items }) => items.length > 0), [customLists]);
+    const abandoned = React.useMemo(() => new Set(customLists.abandoned.map(({ id }) => id)), [customLists]);
+    const continueWatching = React.useMemo(() => abandoned.size === 0 ? continueWatchingPreview : {
+        ...continueWatchingPreview,
+        items: continueWatchingPreview.items.filter((item) => !abandoned.has(item.id ?? item._id)),
+    }, [continueWatchingPreview, abandoned]);
     const [board, loadBoardRows] = useBoard();
     const notifications = useNotifications();
     const profile = useProfile();
@@ -72,11 +82,11 @@ const Board = () => {
                                 null
                     }
                     {
-                        continueWatchingPreview.items.length > 0 ?
+                        continueWatching.items.length > 0 ?
                             <MetaRow
                                 className={classnames(styles['board-row'], styles['continue-watching-row'], 'animation-fade-in')}
                                 title={t.string('BOARD_CONTINUE_WATCHING')}
-                                catalog={continueWatchingPreview}
+                                catalog={continueWatching}
                                 itemComponent={ContinueWatchingItem}
                                 notifications={notifications}
                             />
@@ -95,6 +105,15 @@ const Board = () => {
                             :
                             null
                     }
+                    {listRows.map(({ list, items }) => (
+                        <MetaRow
+                            key={list}
+                            className={classnames(styles['board-row'], styles['board-row-poster'], 'animation-fade-in')}
+                            title={t.string(`LISTS_${list.toUpperCase()}`)}
+                            catalog={{ items }}
+                            itemComponent={MetaItem}
+                        />
+                    ))}
                     {
                         recommendations.items.length > 0 ?
                             <MetaRow

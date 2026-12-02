@@ -6,6 +6,7 @@
 // Nothing leaves the device except the Cinemeta requests the app already makes.
 
 const { readItems } = require('./watchStats');
+const { abandonedIds } = require('./customLists');
 
 const CINEMETA = 'https://v3-cinemeta.strem.io';
 const META_CACHE_KEY = 'taste.meta';
@@ -160,12 +161,14 @@ const toItem = (meta) => ({
 
 // Profile (for statistics) and recommendations (for the board).
 const recommend = async ({ limit = 20, items = readItems() } = {}) => {
-    const seeds = seedsFrom(items);
+    // Abandoned titles do not count as taste, and are not suggested again.
+    const abandoned = abandonedIds();
+    const seeds = seedsFrom(items.filter((item) => !abandoned.has(item._id)));
     if (seeds.length === 0) return { profile: null, items: [] };
     const metas = await fetchSeedMetas(seeds);
     const profile = buildProfile(seeds, metas);
     if (profile.genres.length === 0) return { profile, items: [] };
-    const excluded = new Set(items.map((item) => item._id));
+    const excluded = new Set([...items.map((item) => item._id), ...abandoned]);
     const scored = scoreCandidates(await fetchCandidates(profile), profile, excluded);
     return { profile, items: scored.slice(0, limit).map(({ meta }) => toItem(meta)) };
 };
