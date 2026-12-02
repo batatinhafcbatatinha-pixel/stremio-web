@@ -52,6 +52,7 @@ const Row = ({ channel, programs, currentProgramIndex, dayStart, dayEnd, visible
                             key={program.id ?? startMs}
                             className={classNames(styles['program'], { [styles['current']]: index === currentProgramIndex, [styles['compact']]: compact, [styles['selected']]: program === selectedProgram })}
                             style={{ left, width }}
+                            data-autofocus={index === currentProgramIndex ? true : undefined}
                             onFocus={() => onProgramFocus(program, channel)}
                         >
                             <Button

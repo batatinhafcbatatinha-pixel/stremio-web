@@ -1,6 +1,7 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
 require('spatial-navigation-polyfill');
+const { focusInitial } = require('stremio/common/tvFocus');
 const React = require('react');
 const { useTranslation } = require('react-i18next');
 const { useNavigate, useLocation, createPath } = require('react-router');
@@ -103,6 +104,13 @@ const App = () => {
         // 10-foot UI: styles read this class to grow text and focus rings.
         document.documentElement.classList.toggle('tv', isTV);
     }, []);
+
+    // TV: each screen opens with something focused (retries while content loads).
+    React.useEffect(() => {
+        if (!isTV || inPlayer) return undefined;
+        const timers = [300, 1000, 2500, 4500].map((delay) => setTimeout(() => focusInitial(), delay));
+        return () => timers.forEach(clearTimeout);
+    }, [locationPath, inPlayer]);
 
     // Remote Back outside the player goes back (the player handles it as Escape).
     React.useEffect(() => {

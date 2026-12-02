@@ -10,7 +10,7 @@
     .title {
         position: relative;
         font-weight: 700;
-        color: var(--primary-foreground-color);
+        color: var(--foreground-color-primary);
         padding: 1rem;
         font-size: 1.25rem;
         text-align: center;
@@ -31,12 +31,12 @@
         padding: 0.9rem 1.25rem;
         font-size: 1.15rem;
         border-radius: var(--border-radius);
-        color: var(--primary-foreground-color);
+        color: var(--foreground-color-primary);
         cursor: pointer;
 
         &.focused {
             background-color: var(--overlay-color, rgba(255, 255, 255, 0.12));
-            box-shadow: 0 0 0 0.2rem var(--primary-accent-color, #7b5bf5) inset;
+            box-shadow: 0 0 0 0.2rem var(--accent-color) inset;
             transform: scale(1.02);
         }
 
@@ -77,7 +77,7 @@
         margin-top: 0.5rem;
         font-size: 0.95rem;
         text-align: center;
-        color: var(--primary-foreground-color);
+        color: var(--foreground-color-primary);
         opacity: 0.5;
     }
 }

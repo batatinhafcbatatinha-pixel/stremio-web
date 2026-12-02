@@ -112,7 +112,7 @@ const FileDropProvider = ({ children }: Props) => {
         <FileDropContext.Provider value={value}>
             { children }
             <div className={classNames(styles['file-drop-container'], { 'active': active })}>
-                <input type={'file'} className={styles['file-input']} onChange={onChange} />
+                <input type={'file'} className={styles['file-input']} tabIndex={-1} aria-hidden={true} onChange={onChange} />
             </div>
         </FileDropContext.Provider>
     );

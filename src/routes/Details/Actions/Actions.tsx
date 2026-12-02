@@ -42,7 +42,7 @@ const Actions = ({ className, primary, trailerHref = null, inLibrary, onToggleLi
     const hasSecondary = typeof trailerHref === 'string' || toggles || typeof shareUrl === 'string' || listMeta !== null;
 
     return (
-        <div className={classNames(className, styles['actions'])}>
+        <div className={classNames(className, styles['actions'])} data-autofocus={true}>
             {
                 primary !== null ?
                     <PlayButton

@@ -118,6 +118,30 @@
     --focus-outline-size: 4px;
 }
 
+// D-pad goes to the next item even when it is off screen (and scrolls to it)
+// instead of scrolling the page a little on each press. The polyfill
+// registers this property as not inherited, so it goes on every element.
+:global(html.tv) * {
+    --spatial-navigation-action: focus;
+}
+
+// Room around the focused item when the remote scrolls to it: the row title
+// and the top bar stay visible.
+:global(html.tv) :is(a[href], button, [tabindex]:not([tabindex="-1"])) {
+    scroll-margin: 7rem 3rem 3rem 3rem;
+}
+
+// Text fields: components turn their outline off, so the TV ring wins here.
+// The search field rings its whole pill instead.
+:global(html.tv) :is(input, textarea):not([class*="search-input"]):focus {
+    outline: var(--focus-outline-size) solid var(--foreground-color-primary) !important;
+    outline-offset: 2px;
+}
+
+:global(html.tv) [class*="search-bar-container"]:focus-within {
+    box-shadow: 0 0 0 var(--focus-outline-size) var(--foreground-color-primary);
+}
+
 :global(html[data-color-scheme="light"]) {
     --outer-glow: 0px 0px 15px var(--drop-shadow-color);
 }

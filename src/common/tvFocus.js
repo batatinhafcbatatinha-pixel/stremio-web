@@ -1,0 +1,68 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+// Remote (D-pad) focus on TVs: every screen opens with something focused,
+// so the first arrow press moves inside the content instead of starting
+// from nowhere. A screen can point at its main control with
+// `data-autofocus` on a container; otherwise the top-left item of the
+// content (outside the navigation bars) is taken.
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const NAV = '[class*="horizontal-nav-bar"], [class*="vertical-nav-bar"], [class*="nav-menu"], nav';
+// Notices at the edges of a screen (server warning, update banner, toasts)
+// are not where a screen starts.
+const NOTICE = '[class*="warning"], [class*="banner"], [class*="notification"], [class*="toast"]';
+
+const isVisible = (rect, viewport) => rect.width > 0 && rect.height > 0 &&
+    rect.bottom > 0 && rect.right > 0 && rect.top < viewport.height && rect.left < viewport.width;
+
+// Reading order: rows first (with some tolerance), then left to right.
+const ROW_TOLERANCE = 24;
+const readingOrder = (a, b) => (Math.abs(a.rect.top - b.rect.top) > ROW_TOLERANCE ? a.rect.top - b.rect.top : a.rect.left - b.rect.left);
+
+// candidates: [{ element, rect, inNav, preferred, textInput }]
+const chooseInitial = (candidates, viewport) => {
+    const usable = candidates.filter(({ rect, inNav }) => !inNav && isVisible(rect, viewport));
+    const preferred = usable.filter(({ preferred }) => preferred);
+    if (preferred.length > 0) return preferred.sort(readingOrder)[0].element;
+    // A text field would open the TV keyboard: only if there is nothing else.
+    const others = usable.filter(({ textInput }) => !textInput);
+    const pool = others.length > 0 ? others : usable;
+    return pool.length > 0 ? pool.sort(readingOrder)[0].element : null;
+};
+
+const currentRoute = (doc = document) => {
+    const routes = doc.querySelectorAll('.route-container');
+    return routes.length > 0 ? routes[routes.length - 1] : doc.body;
+};
+
+const needsFocus = (doc = document) => {
+    const active = doc.activeElement;
+    if (!active || active === doc.body || active === doc.documentElement) return true;
+    if (active.closest('[class*="modal"]')) return false;
+    return !currentRoute(doc).contains(active) || active.closest(NOTICE) !== null;
+};
+
+// The element focused by focusInitial, until the user moves: a preferred
+// control that shows up later (content still loading) takes over from it.
+let autoFocused = null;
+
+const focusInitial = (doc = document, win = window) => {
+    const replaceable = autoFocused !== null && doc.activeElement === autoFocused;
+    if (!needsFocus(doc) && !replaceable) return true;
+    const route = currentRoute(doc);
+    const candidates = Array.from(route.querySelectorAll(FOCUSABLE)).map((element) => ({
+        element,
+        rect: element.getBoundingClientRect(),
+        inNav: element.closest(NAV) !== null || element.closest(NOTICE) !== null,
+        preferred: element.closest('[data-autofocus]') !== null,
+        textInput: element.tagName === 'INPUT' || element.tagName === 'TEXTAREA',
+    }));
+    const target = chooseInitial(candidates, { width: win.innerWidth, height: win.innerHeight });
+    if (target === null) return false;
+    if (replaceable && (target === autoFocused || target.closest('[data-autofocus]') === null)) return true;
+    target.focus();
+    autoFocused = doc.activeElement === target ? target : null;
+    return autoFocused !== null;
+};
+
+module.exports = { chooseInitial, focusInitial, needsFocus };
