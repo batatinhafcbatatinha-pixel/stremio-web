@@ -40,6 +40,8 @@ const { default: useSubtitleSync } = require('./useSubtitleSync');
 const { default: useSubtitleGeneration } = require('./useSubtitleGeneration');
 const { default: usePlaybackSpeedHold } = require('./usePlaybackSpeedHold');
 const { default: useStatistics } = require('./useStatistics');
+const useMediaInfo = require('./mediaInfo/useMediaInfo');
+const { buildSections } = require('./mediaInfo/sections');
 const useVideo = require('./useVideo');
 const { default: useAudio } = require('./useAudio');
 const { default: useSubtitles } = require('./useSubtitles');
@@ -242,6 +244,18 @@ const Player = () => {
         onDelayChanged: subtitlesMenuProps.onExtraSubtitlesDelayChanged,
     });
 
+    const mediaInfo = useMediaInfo({
+        stream: player.selected !== null ? player.selected.stream : null,
+        streamingServerUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
+        active: statisticsMenuOpen,
+    });
+    const technicalSections = React.useMemo(() => {
+        const selectedAudio = Array.isArray(video.state.audioTracks) ?
+            video.state.audioTracks.find(({ id }) => id === video.state.selectedAudioTrackId)
+            :
+            null;
+        return buildSections({ ...mediaInfo, selectedAudioLanguage: selectedAudio ? selectedAudio.lang : null });
+    }, [mediaInfo, video.state.audioTracks, video.state.selectedAudioTrackId]);
     const aiSubtitles = useSubtitleGeneration({
         stream: player.selected !== null ? player.selected.stream : null,
         streamingServerUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
@@ -899,8 +913,8 @@ const Player = () => {
     useShortcut('videoScale', onVideoScaleChanged, !menusOpen && video.state.videoScale !== null);
 
     const selectedStream = player.selected?.stream;
-    const statisticsMenuAvailable = streamingServer?.statistics?.type !== 'Err'
-        && typeof selectedStream?.infoHash === 'string';
+    // Technical panel: always available for a loaded stream; torrent stats are one section of it.
+    const statisticsMenuAvailable = selectedStream !== null && selectedStream !== undefined;
 
     const finishDetailsHold = React.useCallback(() => {
         const hold = detailsHold.current;
@@ -1350,6 +1364,9 @@ const Player = () => {
                 <StatisticsMenu
                     className={classnames(styles['layer'], styles['menu-layer'])}
                     {...statistics}
+                    infoHash={streamingServer?.statistics?.type !== 'Err' ? statistics.infoHash : null}
+                    sections={technicalSections}
+                    loading={mediaInfo.loading}
                 />
             </Transition>
             <Transition when={castDevicesMenuOpen} name={'fade'}>

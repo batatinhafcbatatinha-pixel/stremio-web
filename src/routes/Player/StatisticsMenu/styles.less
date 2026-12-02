@@ -3,7 +3,7 @@
 .statistics-menu-container {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1rem;
     width: 30rem;
     max-width: 100%;
     padding: 1.5rem;
@@ -27,6 +27,40 @@
         font-weight: 600;
         font-variant-numeric: tabular-nums;
         color: var(--foreground-color-primary);
+    }
+
+    .section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 1rem;
+
+            .label {
+                opacity: 0.6;
+            }
+
+            .row-value {
+                min-width: 0;
+                text-align: right;
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
+                color: var(--foreground-color-primary);
+                overflow-wrap: anywhere;
+            }
+        }
+    }
+
+    .section-title {
+        font-weight: 700;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--primary-accent-color);
     }
 
     .stats {

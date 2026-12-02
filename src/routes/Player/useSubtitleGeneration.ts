@@ -3,10 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const { streamMediaUrl } = require('./streamMediaUrl');
+const { companionServiceUrl } = require('./companionService');
 
 // AI subtitles from the local stremio-subgen service (Whisper + local LLM).
-// The service runs on the same PC as the streaming server by default
-// (port 7861), so the TV reaches it over the LAN like the streaming server.
 
 type Track = {
     id: string,
@@ -37,8 +36,6 @@ type Args = {
     onTrackSelected: (track: Track) => void,
 };
 
-const SERVICE_URL_KEY = 'subgen.url';
-const SERVICE_PORT = 7861;
 const POLL_MS = 3000;
 
 // Stremio subtitle languages are ISO 639-2.
@@ -53,25 +50,7 @@ const targetsFor = (subtitlesLanguage: string | null, interfaceLanguage: string 
     return targets.length > 0 ? Array.from(new Set(targets)) : ['pt-BR'];
 };
 
-const serviceUrlFor = (streamingServerUrl: string | null): string | null => {
-    try {
-        const configured = window.localStorage.getItem(SERVICE_URL_KEY);
-        if (configured) {
-            return configured.replace(/\/+$/, '');
-        }
-    } catch {
-        // localStorage unavailable
-    }
-    if (typeof streamingServerUrl !== 'string') {
-        return null;
-    }
-    try {
-        const url = new URL(streamingServerUrl);
-        return `http://${url.hostname}:${SERVICE_PORT}`;
-    } catch {
-        return null;
-    }
-};
+const serviceUrlFor = (streamingServerUrl: string | null): string | null => companionServiceUrl(streamingServerUrl);
 
 // Stable identity of the media, so each file is processed once.
 const mediaKey = (stream: any, stremioId: string | null, mediaUrl: string | null): string | null => {
