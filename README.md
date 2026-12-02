@@ -1,94 +1,21 @@
-<div align="center">
+# Stremio Web — fork
 
-<img src="/assets/images/stremio_symbol.png" width="90" alt="Stremio logo">
+Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na Samsung TV (Tizen), mas funciona nas outras plataformas. Abaixo, só o que muda em relação ao original.
 
-# Stremio Web
+## O que este fork adiciona
 
-**Freedom to Stream** — the official web UI of [Stremio](https://www.stremio.com), a modern media center that's a one-stop solution for your video entertainment.
+- **Preview de frames na barra de progresso** (estilo Netflix): miniatura ao passar o mouse, arrastar ou avançar pelo controle remoto. As teclas de avançar e voltar do controle da TV também funcionam.
+- **Sincronização automática de legenda:** alinha a legenda ao áudio do vídeo ou a outra legenda. Corrige atraso, diferença de FPS (23,976 ↔ 25) e cortes ou comerciais diferentes entre releases.
+- **Legendas por IA local (opcional):** o botão "Gerar legenda com IA" transcreve e traduz o arquivo atual pelo serviço local `stremio-subgen`, que roda no seu PC. Só aparece se o serviço estiver rodando.
 
-[![Build](https://github.com/Stremio/stremio-web/actions/workflows/build.yml/badge.svg)](https://github.com/Stremio/stremio-web/actions/workflows/build.yml)
-[![Github Page](https://img.shields.io/website?label=Page&logo=github&up_message=online&down_message=offline&url=https%3A%2F%2Fstremio.github.io%2Fstremio-web%2F)](https://stremio.github.io/stremio-web/development)
-[![Version](https://img.shields.io/github/package-json/v/Stremio/stremio-web/development?label=version&color=7b5bf5)](https://github.com/Stremio/stremio-web/releases)
-[![License](https://img.shields.io/github/license/Stremio/stremio-web?color=7b5bf5)](/LICENSE.md)
+## Legal
 
-**[🌐 Open the Web App](https://web.stremio.com)** · [Website](https://www.stremio.com) · [Report a bug](https://github.com/Stremio/stremio-web/issues/new/choose)
+Projeto não oficial, sem ligação com a Stremio ou a Smart Code. Não hospeda nem distribui conteúdo. O que você assiste vem dos addons que você instala, e a responsabilidade pelo uso é sua.
 
-<img alt="Stremio board" width="100%" src="https://github.com/user-attachments/assets/b3597fcc-ee53-4c4c-82be-457844135230" />
+## Licença
 
-</div>
+[GPL-2.0](LICENSE.md), a mesma do projeto original.
 
-## ✨ Features
+## Créditos
 
-- 🧩 **Addon-powered** — discover movies, series and channels from catalogs provided by [addons](https://web.stremio.com/#/addons)
-- 🔄 **Sync everywhere** — your library and Continue Watching follow your Stremio account across devices
-- 📺 **Casting** — play on the big screen via Chromecast
-- 💬 **Subtitles** — addon-provided or local, with customizable styling
-- ⌨️ **Keyboard-first player** — full playback control without touching the mouse
-- 🌍 **50+ languages** — community-translated via [stremio-translations](https://github.com/Stremio/stremio-translations)
-- 📱 **Installable** — runs as a standalone PWA
-
-## 📸 Screenshots
-
-| Discover | Meta Details |
-|:---:|:---:|
-| ![Discover](https://github.com/user-attachments/assets/e89af0e8-8c53-4dac-a38a-464b5dfcf1a4) | ![Meta Details](https://github.com/user-attachments/assets/858a6946-d34a-4490-90c2-368b8714d501) |
-
-## 🛠 How it works
-
-The UI (this repo) is a React app, but the brains live in [stremio-core](https://github.com/Stremio/stremio-core) — Stremio's Rust engine compiled to WebAssembly and running in a Web Worker. The UI renders state, the core computes it. Playback goes through [stremio-video](https://github.com/Stremio/stremio-video), which picks the right player implementation for the environment.
-
-```mermaid
-flowchart LR
-    UI["React UI<br>(this repo)"] <--> Core["stremio-core<br>Rust → WASM, Web Worker"]
-    Core <--> API["Stremio API"]
-    Core <--> Addons["Addons"]
-    UI --> Video["stremio-video"]
-```
-
-## 🚀 Getting started
-
-You'll need [Node.js](https://nodejs.org) 22+ and [pnpm](https://pnpm.io/installation) 11+.
-
-```bash
-pnpm install
-pnpm start
-```
-
-The dev server runs at `http://localhost:8080`.
-
-| Command | Description |
-|---|---|
-| `pnpm start` | Development server with hot reload |
-| `pnpm run start-prod` | Development server in production mode |
-| `pnpm run build` | Production build |
-| `pnpm test` | Run tests |
-| `pnpm run lint` | Lint the source |
-| `pnpm run scan-translations` | Check for missing translation keys |
-
-### 🐳 Docker
-
-```bash
-docker build -t stremio-web .
-docker run -p 8080:8080 stremio-web
-```
-
-## 🤝 Contributing
-
-Bug reports and pull requests are welcome — [`good first issue`](https://github.com/Stremio/stremio-web/labels/good%20first%20issue) is a great place to start. Want Stremio in your language? Contribute to [stremio-translations](https://github.com/Stremio/stremio-translations). Please read the [Code of Conduct](/CODE_OF_CONDUCT.md) first.
-
-## 🧩 Ecosystem
-
-| Repository | What it is |
-|---|---|
-| [stremio-core](https://github.com/Stremio/stremio-core) | Rust engine: state, addon protocol, library, sync |
-| [stremio-video](https://github.com/Stremio/stremio-video) | Video player abstraction used by this UI |
-| [stremio-translations](https://github.com/Stremio/stremio-translations) | Community translations |
-| [stremio-addon-sdk](https://github.com/Stremio/stremio-addon-sdk) | Build your own addon in Node.js |
-
-## 💬 Community
-
-[Website](https://www.stremio.com) · [Blog](https://blog.stremio.com) · [Reddit](https://www.reddit.com/r/Stremio) · [X](https://x.com/stremio) · [Help center](https://stremio.zendesk.com/hc/en-us)
-
-## 📄 License
-
-Copyright © 2017-2026 Smart Code OOD. Released under the GPL-2.0 license — see [LICENSE](/LICENSE.md).
+- [Stremio / Smart Code](https://github.com/Stremio): stremio-web, stremio-video, stremio-core e o servidor de streaming.
