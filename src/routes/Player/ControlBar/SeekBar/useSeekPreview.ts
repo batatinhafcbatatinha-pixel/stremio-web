@@ -24,7 +24,10 @@ type Props = {
     stream: object | null,
     streamingServerUrl: string | null,
     time: number | null,
+    duration?: number | null,
     enabled: boolean,
+    // Keyboard / remote seeking moves in one direction: fetch the next frames ahead of time.
+    prefetch?: boolean,
 };
 
 type Preview = {
@@ -38,6 +41,7 @@ const REQUEST_TIMEOUT_MS = 20000;
 const MAX_CACHE_ENTRIES = 150;
 const MAX_CONSECUTIVE_FAILURES = 3;
 const NEAREST_MAX_DISTANCE_MS = 60000;
+const PREFETCH_AHEAD = 2;
 const THUMBNAIL_WIDTH = 384;
 const THUMBNAIL_QUALITY = 0.8;
 
@@ -87,13 +91,19 @@ const fetchThumbnail = async (url: string, signal: AbortSignal | undefined): Pro
     return URL.createObjectURL(await downscale(blob));
 };
 
-const useSeekPreview = ({ stream, streamingServerUrl, time, enabled }: Props) => {
+const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, enabled, prefetch = false }: Props) => {
     const buildUrl = useMemo(() => buildThumbnailUrlFactory(stream, streamingServerUrl), [stream, streamingServerUrl]);
     const [failed, setFailed] = useState(false);
     const [version, setVersion] = useState(0);
     const cacheRef = useRef(new Map<number, string>());
     const wantedRef = useRef<number | null>(null);
-    const inFlightRef = useRef<{ bucket: number, abort: () => void } | null>(null);
+    const inFlightRef = useRef<{ bucket: number, prefetch: boolean, abort: () => void } | null>(null);
+    const timeRef = useRef<number | null>(null);
+    const deltaRef = useRef(0);
+    const prefetchRef = useRef(prefetch);
+    prefetchRef.current = prefetch;
+    const durationRef = useRef(duration);
+    durationRef.current = duration;
     const failuresRef = useRef(0);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const buildUrlRef = useRef(buildUrl);
@@ -117,16 +127,48 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, enabled }: Props) =>
         }
     }, []);
 
+    const nextTarget = useCallback((): { bucket: number, prefetch: boolean } | null => {
+        const wanted = wantedRef.current;
+        const cache = cacheRef.current;
+        if (wanted === null) {
+            return null;
+        }
+        if (!cache.has(wanted)) {
+            return { bucket: wanted, prefetch: false };
+        }
+        const time = timeRef.current;
+        const delta = deltaRef.current;
+        const duration = durationRef.current;
+        if (!prefetchRef.current || time === null || delta === 0) {
+            return null;
+        }
+        for (let step = 1; step <= PREFETCH_AHEAD; step++) {
+            const target = time + step * delta;
+            if (target < 0 || duration !== null && Number.isFinite(duration) && target >= duration) {
+                break;
+            }
+            const bucket = toBucket(target);
+            if (!cache.has(bucket)) {
+                return { bucket, prefetch: true };
+            }
+        }
+        return null;
+    }, []);
+
     const pump = useCallback(() => {
-        const bucket = wantedRef.current;
         const build = buildUrlRef.current;
-        if (bucket === null || build === null || inFlightRef.current !== null || cacheRef.current.has(bucket)) {
+        if (build === null || inFlightRef.current !== null) {
             return;
         }
+        const target = nextTarget();
+        if (target === null) {
+            return;
+        }
+        const { bucket } = target;
 
         const controller = typeof AbortController === 'function' ? new AbortController() : null;
         const timeout = setTimeout(() => controller?.abort(), REQUEST_TIMEOUT_MS);
-        const request = { bucket, abort: () => controller?.abort() };
+        const request = { bucket, prefetch: target.prefetch, abort: () => controller?.abort() };
         inFlightRef.current = request;
         const atSeconds = Math.round((bucket + BUCKET_MS / 2) / 1000);
         fetchThumbnail(build(atSeconds), controller?.signal)
@@ -174,13 +216,30 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, enabled }: Props) =>
     const bucket = active ? toBucket(time as number) : null;
 
     useEffect(() => {
+        const previous = timeRef.current;
+        const current = active ? time : null;
+        if (current !== null && previous !== null && current !== previous) {
+            deltaRef.current = current - previous;
+        } else if (current === null) {
+            deltaRef.current = 0;
+        }
+        timeRef.current = current;
+    }, [active, time]);
+
+    useEffect(() => {
         if (debounceRef.current !== null) {
             clearTimeout(debounceRef.current);
             debounceRef.current = null;
         }
         wantedRef.current = bucket;
-        if (bucket === null || cacheRef.current.has(bucket)) {
+        if (bucket === null) {
             return;
+        }
+        // A prefetch must not delay the frame the user is looking at now.
+        const inFlight = inFlightRef.current;
+        if (inFlight !== null && inFlight.prefetch && inFlight.bucket !== bucket && !cacheRef.current.has(bucket)) {
+            inFlightRef.current = null;
+            inFlight.abort();
         }
 
         debounceRef.current = setTimeout(() => {

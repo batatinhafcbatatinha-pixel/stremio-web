@@ -17,7 +17,7 @@ const styles = require('./styles');
 
 const formatLiveDelay = (delay) => `−${formatTime(Math.max(0, delay)).replace(/^00:/, '').replace(/^0(?=\d:)/, '')}`;
 
-const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering, stream, streamingServerUrl, keyboardSeekTime }) => {
+const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering, stream, streamingServerUrl, keyboardSeekTime, overlayHidden }) => {
     const { t } = useTranslation();
     const minimum = live && seekable ? liveTiming.start : 0;
     const maximum = live ? seekable ? liveTiming.end : 100 : duration;
@@ -83,7 +83,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
             Number.isFinite(keyboardSeekTime) ?
                 { time: keyboardSeekTime, large: true, fromHover: false }
                 :
-                hover !== null && seekTime === null ?
+                hover !== null && seekTime === null && !overlayHidden ?
                     { time: hover.time, large: false, fromHover: true }
                     :
                     null
@@ -93,7 +93,9 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         stream,
         streamingServerUrl,
         time: previewSource !== null ? previewSource.time : null,
+        duration: maximum,
         enabled: previewSource !== null,
+        prefetch: previewSource !== null && previewSource.large,
     });
     const previewPosition = React.useMemo(() => {
         if (previewSource === null) {
@@ -214,7 +216,8 @@ SeekBar.propTypes = {
     buffering: PropTypes.bool,
     stream: PropTypes.object,
     streamingServerUrl: PropTypes.string,
-    keyboardSeekTime: PropTypes.number
+    keyboardSeekTime: PropTypes.number,
+    overlayHidden: PropTypes.bool
 };
 
 module.exports = SeekBar;

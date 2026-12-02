@@ -50,6 +50,22 @@ const keyFromKeyCode = (keyCode: number) => {
     return null;
 };
 
+// TV remotes (Tizen, webOS): fast forward / rewind behave like the arrow keys,
+// so they seek with the preview and release the same way.
+const REMOTE_KEY_MAP: Record<string, string> = {
+    MediaFastForward: 'ArrowRight',
+    MediaRewind: 'ArrowLeft',
+};
+
+const REMOTE_KEY_CODE_MAP: Record<number, string> = {
+    412: 'ArrowLeft',
+    417: 'ArrowRight',
+};
+
+const remoteKey = ({ key, keyCode, which }: KeyboardEvent): string | null => {
+    return REMOTE_KEY_MAP[key] ?? REMOTE_KEY_CODE_MAP[keyCode || which] ?? null;
+};
+
 const normalizeKeyboardKey = ({ key, keyCode, which }: KeyboardEvent) => {
     const mappedKey = KEY_MAP[key] ?? key;
     if (mappedKey && mappedKey !== 'Unidentified') {
@@ -60,10 +76,20 @@ const normalizeKeyboardKey = ({ key, keyCode, which }: KeyboardEvent) => {
 };
 
 const getKeyboardShortcutKey = (event: KeyboardEvent) => {
+    const remote = remoteKey(event);
+    if (remote !== null) {
+        return remote;
+    }
+
     return event.code && event.code !== 'Unidentified' ? event.code : normalizeKeyboardKey(event);
 };
 
 const getKeyboardShortcutKeys = (event: KeyboardEvent) => {
+    const remote = remoteKey(event);
+    if (remote !== null) {
+        return [remote];
+    }
+
     const normalizedKey = normalizeKeyboardKey(event);
     const code = event.code !== 'Unidentified' ? event.code : '';
     return code && code !== normalizedKey ? [code, normalizedKey] : [normalizedKey];

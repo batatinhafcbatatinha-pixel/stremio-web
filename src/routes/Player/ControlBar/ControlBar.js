@@ -56,6 +56,7 @@ const ControlBar = React.forwardRef(({
     buffering,
     streamingServerUrl,
     keyboardSeekTime,
+    overlayHidden,
     onVideoScaleChanged,
     onToggleStatisticsMenu,
     buttonsMenuOpen,
@@ -158,6 +159,7 @@ const ControlBar = React.forwardRef(({
                 stream={stream}
                 streamingServerUrl={streamingServerUrl}
                 keyboardSeekTime={keyboardSeekTime}
+                overlayHidden={overlayHidden}
             />
             <div className={styles['control-bar-buttons-container']}>
                 <Button className={classnames(styles['control-bar-button'], { 'disabled': typeof paused !== 'boolean' })} title={paused ? t('PLAYER_PLAY') : t('PLAYER_PAUSE')} tabIndex={-1} onMouseDown={onPlayPauseButtonMouseDown} onClick={onPlayPauseButtonClick}>
@@ -260,6 +262,7 @@ ControlBar.propTypes = {
     stream: PropTypes.object,
     streamingServerUrl: PropTypes.string,
     keyboardSeekTime: PropTypes.number,
+    overlayHidden: PropTypes.bool,
     introOutro: PropTypes.shape({
         intro: PropTypes.shape({
             from: PropTypes.number,

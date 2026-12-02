@@ -1158,6 +1158,7 @@ const Player = () => {
                 stream={player.selected !== null ? player.selected.stream : null}
                 streamingServerUrl={streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null}
                 keyboardSeekTime={keyboardSeekTime}
+                overlayHidden={overlayHidden}
                 introOutro={player?.introOutro}
                 statisticsAvailable={statisticsMenuAvailable}
                 onPlayRequested={onPlayRequested}
