@@ -272,6 +272,7 @@ const Details = () => {
                         <Streams
                             streams={streams}
                             video={video}
+                            videoId={streamPath.id}
                             type={streamPath.type}
                             canMarkWatched={canMarkWatched}
                             onEpisodeSearch={onEpisodeSearch}

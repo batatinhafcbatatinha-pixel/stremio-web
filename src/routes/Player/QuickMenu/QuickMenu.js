@@ -81,9 +81,9 @@ const QuickMenu = React.forwardRef(({ className, state, onAction, onClose }, ref
                     >
                         <div className={styles['label']}>{t(row.label)}</div>
                         <div className={styles['value-container']}>
-                            {row.id !== 'statistics' ? <span className={styles['arrow']} data-index={index} data-direction={-1} onClick={onArrowClick}>‹</span> : null}
+                            {row.id !== 'statistics' && row.id !== 'nextSource' ? <span className={styles['arrow']} data-index={index} data-direction={-1} onClick={onArrowClick}>‹</span> : null}
                             <span className={styles['value']}>{row.translateValue ? t(row.value) : row.value}</span>
-                            {row.id !== 'statistics' ? <span className={styles['arrow']} data-index={index} data-direction={1} onClick={onArrowClick}>›</span> : <span className={styles['arrow']}>›</span>}
+                            {row.id !== 'statistics' && row.id !== 'nextSource' ? <span className={styles['arrow']} data-index={index} data-direction={1} onClick={onArrowClick}>›</span> : <span className={styles['arrow']}>›</span>}
                         </div>
                     </div>
                 ))

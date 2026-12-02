@@ -22,9 +22,25 @@ import Stream from './Stream';
 import useStreamsByAddon from './useStreamsByAddon';
 import styles from './Streams.less';
 
+const { analyzeAll, sortAnalyzed, chipsFor, detectCapabilities, SORTS } = require('stremio/common/sourceIntelligence');
+const { saveSourceQueue } = require('stremio/common/sourceIntelligence/sourceQueue');
+
+const SORT_KEY = 'streams.sort';
+const loadSort = (): string => {
+    try {
+        const value = globalThis.localStorage?.getItem(SORT_KEY);
+        return value && SORTS.includes(value) ? value : 'addon';
+    } catch {
+        return 'addon';
+    }
+};
+
+type Analyzed = { stream: Stream, index: number, facts: unknown, issues: string[], addonName: string };
+
 type Props = {
     streams: MetaDetails['streams'],
     video: Video | null,
+    videoId?: string | null,
     type: string,
     canMarkWatched: boolean,
     title?: string,
@@ -33,6 +49,9 @@ type Props = {
 };
 
 type ReadyStreamsProps = {
+    sort: string,
+    preferredLanguages: string[],
+    queueId: string | null,
     groups: ReturnType<typeof useStreamsByAddon>['groups'],
     showAddonName: boolean,
     playerType: Settings['playerType'],
@@ -41,8 +60,47 @@ type ReadyStreamsProps = {
     canMarkWatched: boolean,
 };
 
-const ReadyStreams = ({ groups, showAddonName, playerType, downloadsEnabled, video, canMarkWatched }: ReadyStreamsProps) => {
+const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName, playerType, downloadsEnabled, video, canMarkWatched }: ReadyStreamsProps) => {
     const streamingServer = useStreamingServer();
+    // Facts and rankings for every stream (Source Intelligence).
+    const analyzed: Analyzed[] = useMemo(() => {
+        const flat = groups.flatMap(({ name, streams }) => streams.map((stream) => ({ stream, addonName: name })));
+        return analyzeAll(flat.map(({ stream }) => stream), detectCapabilities(), preferredLanguages)
+            .map((item: Analyzed) => ({ ...item, addonName: flat[item.index].addonName }));
+    }, [groups, preferredLanguages]);
+    const chipsByStream = useMemo(() => new Map(analyzed.map((item) => [item.stream, chipsFor(item)])), [analyzed]);
+    const sorted: Analyzed[] = useMemo(() => sortAnalyzed(analyzed, sort), [analyzed, sort]);
+
+    // Remember the other sources in display order: the player falls back to them.
+    const onPlay = useCallback((stream: Stream) => {
+        const order = sort === 'addon' ? analyzed : sorted;
+        saveSourceQueue(queueId ?? video?.id ?? null, stream.deepLinks?.player, order.map((item) => ({ href: item.stream.deepLinks?.player, label: item.stream.name || item.addonName })));
+    }, [analyzed, sorted, sort, video, queueId]);
+
+    const renderStream = (stream: Stream, addonName: string, key: React.Key) => (
+        <Stream
+            key={key}
+            stream={stream}
+            playerType={playerType}
+            downloadsEnabled={downloadsEnabled}
+            streamingServer={streamingServer}
+            addonName={addonName}
+            videoId={video?.id}
+            videoReleased={video?.released}
+            canMarkWatched={canMarkWatched}
+            chips={chipsByStream.get(stream)}
+            onPlay={onPlay}
+        />
+    );
+
+    if (sort !== 'addon') {
+        return (
+            <section className={styles['group']}>
+                {sorted.map((item) => renderStream(item.stream, item.addonName, item.index))}
+            </section>
+        );
+    }
+
     return (
         <React.Fragment>
             {
@@ -54,21 +112,7 @@ const ReadyStreams = ({ groups, showAddonName, playerType, downloadsEnabled, vid
                                 :
                                 null
                         }
-                        {
-                            streams.map((stream, index) => (
-                                <Stream
-                                    key={index}
-                                    stream={stream}
-                                    playerType={playerType}
-                                    downloadsEnabled={downloadsEnabled}
-                                    streamingServer={streamingServer}
-                                    addonName={name}
-                                    videoId={video?.id}
-                                    videoReleased={video?.released}
-                                    canMarkWatched={canMarkWatched}
-                                />
-                            ))
-                        }
+                        {streams.map((stream, index) => renderStream(stream, name, index))}
                     </section>
                 ))
             }
@@ -78,7 +122,7 @@ const ReadyStreams = ({ groups, showAddonName, playerType, downloadsEnabled, vid
 
 const ALL_ADDONS_KEY = 'ALL';
 
-const Streams = ({ streams, video, type, canMarkWatched, title, onBack, onEpisodeSearch }: Props) => {
+const Streams = ({ streams, video, videoId, type, canMarkWatched, title, onBack, onEpisodeSearch }: Props) => {
     const { t } = useTranslation();
     const profile = useProfile();
     const isTouch = useMediaQuery('(hover: none) and (pointer: coarse)');
@@ -86,6 +130,19 @@ const Streams = ({ streams, video, type, canMarkWatched, title, onBack, onEpisod
     const { openVideos } = useEpisodeNavigation();
     const { groups, loadingCount, total } = useStreamsByAddon(streams);
     const [selectedAddon, setSelectedAddon] = useState(ALL_ADDONS_KEY);
+    const [sort, setSort] = useState(loadSort);
+    const onSort = useCallback((value: string) => {
+        setSort(value);
+        try {
+            globalThis.localStorage?.setItem(SORT_KEY, value);
+        } catch {
+            // storage unavailable
+        }
+    }, []);
+    const sortOptions = useMemo(() => SORTS.map((value: string) => ({ value, label: t(`SOURCES_SORT_${value.toUpperCase()}`) })), [t]);
+    const preferredLanguages = useMemo(() => (
+        /^pt/i.test(profile.settings.interfaceLanguage ?? '') || /^(por|pob)$/.test(profile.settings.audioLanguage ?? '') ? ['pt-BR', 'dual'] : []
+    ), [profile.settings.interfaceLanguage, profile.settings.audioLanguage]);
     const effectiveSelectedAddon = groups.some(({ addon }) => addon.transportUrl === selectedAddon) ? selectedAddon : ALL_ADDONS_KEY;
 
     const showInstallAddons = !profile || profile.auth === null || (profile.auth?.user?.isNewUser === true && !video?.upcoming);
@@ -184,6 +241,19 @@ const Streams = ({ streams, video, type, canMarkWatched, title, onBack, onEpisod
                     :
                     null
             }
+            {
+                total > 1 ?
+                    <MultiselectMenu
+                        className={styles['sort']}
+                        options={sortOptions}
+                        value={sort}
+                        title={() => `${t('SOURCES_SORT')}: ${t(`SOURCES_SORT_${sort.toUpperCase()}`)}`}
+                        portal={true}
+                        onSelect={onSort}
+                    />
+                    :
+                    null
+            }
             <OfflineNotice />
             <div className={classNames(styles['loading-line'], { [styles['active']]: loadingCount > 0 })} role={'status'} aria-label={loadingCount > 0 ? loadingLabel : undefined} aria-hidden={loadingCount === 0} />
         </React.Fragment>
@@ -217,6 +287,9 @@ const Streams = ({ streams, video, type, canMarkWatched, title, onBack, onEpisod
                             :
                             <div ref={groupsRef} className={styles['groups']}>
                                 <ReadyStreams
+                                    sort={sort}
+                                    preferredLanguages={preferredLanguages}
+                                    queueId={videoId ?? null}
                                     groups={visibleGroups}
                                     showAddonName={effectiveSelectedAddon === ALL_ADDONS_KEY}
                                     playerType={profile.settings.playerType}

@@ -26,6 +26,7 @@ type Props = {
     videoReleased?: string | null,
     canMarkWatched?: boolean,
     card?: boolean,
+    chips?: { label: string, kind: string, translate?: boolean }[],
     onPlay?: (stream: Stream) => void,
 };
 
@@ -43,7 +44,7 @@ const COPY_MESSAGES: Record<CopyKind, { success: string, error: string }> = {
 
 const renderThumbnailFallback = () => <Icon className={styles['thumbnail-fallback']} name={'ic_broken_link'} />;
 
-const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServer, addonName, videoId, videoReleased, canMarkWatched, card, onPlay }: Props) => {
+const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServer, addonName, videoId, videoReleased, canMarkWatched, card, chips, onPlay }: Props) => {
     const { t } = useTranslation();
     const toast = useToast();
     const core = useCore();
@@ -144,6 +145,18 @@ const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServ
                         null
                 }
                 {
+                    Array.isArray(chips) && chips.length > 0 ?
+                        <div className={styles['chips']}>
+                            {chips.map((chip, index) => (
+                                <span key={index} className={classNames(styles['chip'], styles[`chip-${chip.kind}`])}>
+                                    {chip.translate ? t(chip.label) : chip.label}
+                                </span>
+                            ))}
+                        </div>
+                        :
+                        null
+                }
+                {
                     progress !== null ?
                         <ProgressBar className={styles['progress']} value={progress} />
                         :
@@ -155,7 +168,7 @@ const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServ
             </div>
             {children}
         </Button>
-    ), [lastUsed, card, addonName, href, target, download, onClick, thumbnail, name, stream.description, progress, external, t]);
+    ), [lastUsed, card, addonName, href, target, download, onClick, thumbnail, name, stream.description, chips, progress, external, t]);
 
     const renderMenu = useCallback(() => (
         <div className={styles['menu']} {...menuProps}>

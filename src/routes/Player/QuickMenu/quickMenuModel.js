@@ -75,6 +75,9 @@ const buildRows = (state) => {
     if (state.videoScale !== null && state.videoScale !== undefined) {
         rows.push({ id: 'scale', label: 'QUICK_MENU_VIDEO_SCALE', value: state.videoScaleLabel ?? state.videoScale });
     }
+    if (state.nextSourceAvailable) {
+        rows.push({ id: 'nextSource', label: 'QUICK_MENU_NEXT_SOURCE', value: '' });
+    }
     if (state.statisticsAvailable) {
         rows.push({ id: 'statistics', label: 'QUICK_MENU_STATISTICS', value: '' });
     }
@@ -127,6 +130,8 @@ const activateRow = (row) => {
             return { type: 'openMenu', payload: 'speed' };
         case 'statistics':
             return { type: 'openMenu', payload: 'statistics' };
+        case 'nextSource':
+            return { type: 'nextSource', payload: null };
         case 'scale':
             return { type: 'scale', payload: null };
         case 'abRepeat':

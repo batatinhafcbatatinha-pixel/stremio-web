@@ -85,6 +85,19 @@ const en = {
     SUBTITLES_LOAD_URL: 'Load from URL',
     SUBTITLES_LOAD_URL_ADD: 'Add',
     SUBTITLES_ORIGIN_URL: 'URL',
+    SOURCES_SORT: 'Sort',
+    SOURCES_SORT_ADDON: 'Addon order',
+    SOURCES_SORT_RECOMMENDED: 'Recommended',
+    SOURCES_SORT_QUALITY: 'Best quality',
+    SOURCES_SORT_COMPATIBILITY: 'Best compatibility',
+    SOURCES_SORT_SIZE: 'Smallest size',
+    SOURCES_SORT_AUDIO: 'Best audio',
+    SOURCE_ISSUE_TRANSCODE: 'Transcoded on this device',
+    SOURCE_ISSUE_AUDIO: 'Audio converted',
+    SOURCE_ISSUE_TONEMAP: 'HDR shown as SDR',
+    SOURCE_FAILED_SWITCHING: 'Source failed: trying the next one',
+    SOURCE_SWITCHING: 'Switching source',
+    QUICK_MENU_NEXT_SOURCE: 'Next source',
 };
 
 const pt = {
@@ -170,6 +183,19 @@ const pt = {
     SUBTITLES_LOAD_URL: 'Carregar URL',
     SUBTITLES_LOAD_URL_ADD: 'Adicionar',
     SUBTITLES_ORIGIN_URL: 'URL',
+    SOURCES_SORT: 'Ordenar',
+    SOURCES_SORT_ADDON: 'Ordem dos addons',
+    SOURCES_SORT_RECOMMENDED: 'Recomendado',
+    SOURCES_SORT_QUALITY: 'Melhor qualidade',
+    SOURCES_SORT_COMPATIBILITY: 'Melhor compatibilidade',
+    SOURCES_SORT_SIZE: 'Menor tamanho',
+    SOURCES_SORT_AUDIO: 'Melhor áudio',
+    SOURCE_ISSUE_TRANSCODE: 'Convertido neste aparelho',
+    SOURCE_ISSUE_AUDIO: 'Áudio convertido',
+    SOURCE_ISSUE_TONEMAP: 'HDR exibido como SDR',
+    SOURCE_FAILED_SWITCHING: 'A fonte falhou: tentando a próxima',
+    SOURCE_SWITCHING: 'Trocando de fonte',
+    QUICK_MENU_NEXT_SOURCE: 'Próxima fonte',
 };
 
 module.exports = {

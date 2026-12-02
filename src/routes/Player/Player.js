@@ -44,6 +44,7 @@ const useMediaInfo = require('./mediaInfo/useMediaInfo');
 const { buildSections } = require('./mediaInfo/sections');
 const useSkipSegments = require('./skipSegments/useSkipSegments');
 const { languageFromFilename } = require('./subtitleLanguage');
+const { loadSourceQueue, takeNextSource } = require('stremio/common/sourceIntelligence/sourceQueue');
 const { introOutroFromSegments } = require('./skipSegments/skipSegments');
 const { AB_OFF, markAB, abLoopTarget, abLabel, formatClock, frameStepTarget, nextSpeed, MIN_SPEED, MAX_SPEED } = require('./playbackControls');
 const useVideo = require('./useVideo');
@@ -347,9 +348,21 @@ const Player = () => {
         }
     }, [isEpg, player.nextVideo, profile.settings.bingeWatching, handleNextVideoNavigation, ended, nextVideo, goBack]);
 
+    // Auto source switch: a source that fails is replaced by the next one from
+    // the list the user picked it from; the position is kept (same video id).
+    const sourceQueueId = player.selected?.streamRequest?.path?.id ?? null;
+    const switchToNextSource = React.useCallback((reason) => {
+        const next = takeNextSource(sourceQueueId);
+        if (next === null) return false;
+        toast.show({ type: 'info', title: t(reason === 'error' ? 'SOURCE_FAILED_SWITCHING' : 'SOURCE_SWITCHING'), message: next.label, timeout: 4000 });
+        window.location.replace(next.href);
+        return true;
+    }, [sourceQueueId, t, toast]);
+
     const onError = React.useCallback((error) => {
         console.error('Player', error);
         if (error.critical) {
+            if (switchToNextSource('error')) return;
             setError(error);
         } else {
             toast.show({
@@ -359,7 +372,7 @@ const Player = () => {
                 timeout: 3000
             });
         }
-    }, [t, toast]);
+    }, [t, toast, switchToNextSource]);
 
     const onPlayRequested = React.useCallback(() => {
         setSeeking(false);
@@ -1095,8 +1108,9 @@ const Player = () => {
         abRepeatAvailable,
         abRepeatLabel: abLabel(abRepeat),
         introMarkAvailable: skipSegments.available && canSeek,
+        nextSourceAvailable: loadSourceQueue(sourceQueueId).length > 0,
         introMarkLabel,
-    }), [skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat]);
+    }), [sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat]);
 
     const onQuickMenuAction = React.useCallback(({ type, payload }) => {
         switch (type) {
@@ -1131,6 +1145,9 @@ const Player = () => {
             case 'markIntro':
                 onMarkIntroRequested();
                 break;
+            case 'nextSource':
+                switchToNextSource('manual');
+                break;
             case 'openMenu':
                 closeMenus();
                 if (payload === 'subtitles') toggleSubtitlesMenu();
@@ -1139,7 +1156,7 @@ const Player = () => {
                 if (payload === 'statistics') openStatisticsMenu();
                 break;
         }
-    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onMarkIntroRequested, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
+    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onMarkIntroRequested, switchToNextSource, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
 
     useShortcut('quickMenu', React.useCallback(() => {
         const wasOpen = quickMenuOpen;
