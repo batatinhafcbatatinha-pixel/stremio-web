@@ -45,6 +45,8 @@ const Row = ({ channel, programs, currentProgramIndex, dayStart, dayEnd, visible
                     const left = Math.max(0, ((startMs - dayStart) / HOUR_IN_MS) * pixelsPerHour);
                     const width = ((Math.min(endMs, dayEnd) - Math.max(startMs, dayStart)) / HOUR_IN_MS) * pixelsPerHour;
                     const compact = width < COMPACT_WIDTH;
+                    // Share of the airing programme already shown (fill behind it).
+                    const progress = index === currentProgramIndex ? Math.min(1, Math.max(0, (Date.now() - startMs) / (endMs - startMs))) : null;
                     return (
                         <div
                             key={program.id ?? startMs}
@@ -55,7 +57,7 @@ const Row = ({ channel, programs, currentProgramIndex, dayStart, dayEnd, visible
                             <Button
                                 role={'button'}
                                 className={styles['program-inner']}
-                                style={{ width: width - Math.min(4, width / 4) }}
+                                style={{ width: width - Math.min(4, width / 4), ...(progress !== null ? { '--progress': `${(progress * 100).toFixed(2)}%` } as React.CSSProperties : null) }}
                                 title={program.title}
                                 onClick={() => onProgramClick(program, channel)}
                             >
