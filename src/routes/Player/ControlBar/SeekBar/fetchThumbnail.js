@@ -1,0 +1,96 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+// One seek preview frame as an object URL: from the companion service when it
+// answers (already small), otherwise from the streaming server, downscaled here.
+
+const THUMBNAIL_WIDTH = 384;
+const THUMBNAIL_QUALITY = 0.8;
+// The companion service answers fast or not at all: a PC firewall drops
+// requests to a port nobody listens on, and waiting would block every frame.
+const COMPANION_TIMEOUT_MS = 2500;
+
+const loadImage = (src) => new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Failed to decode thumbnail'));
+    image.src = src;
+});
+
+const downscale = async (blob) => {
+    const objectUrl = URL.createObjectURL(blob);
+    try {
+        const image = await loadImage(objectUrl);
+        if (!image.naturalWidth || image.naturalWidth <= THUMBNAIL_WIDTH) {
+            return blob;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = THUMBNAIL_WIDTH;
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * THUMBNAIL_WIDTH / image.naturalWidth));
+        const context = canvas.getContext('2d');
+        if (context === null) {
+            return blob;
+        }
+
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return await new Promise((resolve) => {
+            canvas.toBlob((result) => resolve(result ?? blob), 'image/jpeg', THUMBNAIL_QUALITY);
+        });
+    } finally {
+        URL.revokeObjectURL(objectUrl);
+    }
+};
+
+// The companion service on the server's PC can return the frame already
+// small (a few dozen KB instead of up to 2 MB): far less for a TV to download
+// and decode. Used when it answers; otherwise the frame comes straight from
+// the streaming server, as before.
+let companionThumbs = 'unknown'; // 'unknown' | 'on' | 'off'
+
+const smallThumbnailUrl = (url, companion) => companion !== null && companionThumbs !== 'off' ?
+    `${companion}/thumb?w=${THUMBNAIL_WIDTH}&src=${encodeURIComponent(url)}`
+    :
+    null;
+
+const fetchThumbnail = async (url, signal, companion = null) => {
+    const small = smallThumbnailUrl(url, companion);
+    if (small !== null) {
+        const own = typeof AbortController === 'function' ? new AbortController() : null;
+        const stop = () => own?.abort();
+        signal?.addEventListener('abort', stop);
+        const timer = companionThumbs === 'on' ? null : setTimeout(stop, COMPANION_TIMEOUT_MS);
+        try {
+            const response = await fetch(small, { signal: own?.signal ?? signal });
+            if (response.ok) {
+                companionThumbs = 'on';
+                return URL.createObjectURL(await response.blob());
+            }
+            // The service is there but could not read this frame: the
+            // streaming server's answer below says why.
+        } catch (error) {
+            if (signal?.aborted) throw error;
+            // Not there (refused, or silent until our timeout): use the streaming server.
+            if (companionThumbs === 'unknown') companionThumbs = 'off';
+        } finally {
+            if (timer !== null) clearTimeout(timer);
+            signal?.removeEventListener('abort', stop);
+        }
+    }
+    const response = await fetch(url, { signal });
+    if (!response.ok) {
+        throw new Error(`Thumbnail request failed: ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    if (blob.size === 0 || !/^image\//.test(blob.type || 'image/jpeg')) {
+        throw new Error('Thumbnail response is not an image');
+    }
+
+    return URL.createObjectURL(await downscale(blob));
+};
+
+const resetCompanionThumbs = () => {
+    companionThumbs = 'unknown';
+};
+
+module.exports = { fetchThumbnail, resetCompanionThumbs };

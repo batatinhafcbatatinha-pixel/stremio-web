@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+const { fetchThumbnail } = require('./fetchThumbnail') as { fetchThumbnail: (url: string, signal: AbortSignal | undefined, companion: string | null) => Promise<string> };
 const { companionServiceUrl } = require('../../companionService') as { companionServiceUrl: (streamingServerUrl: string | null) => string | null };
 const { buildThumbnailUrlFactory, toBucket, BUCKET_MS } = require('./seekPreviewUrl') as {
     buildThumbnailUrlFactory: (stream: object | null, streamingServerUrl: string | null) => ((seconds: number) => string) | null,
@@ -19,7 +20,7 @@ const { buildThumbnailUrlFactory, toBucket, BUCKET_MS } = require('./seekPreview
 // (one in flight, latest wins) and cached.
 //
 // The server returns full resolution JPEGs (up to 4K). They are downscaled to
-// THUMBNAIL_WIDTH before caching, so the cache stays small on TVs.
+// 384 px before caching (fetchThumbnail.js), so the cache stays small on TVs.
 
 type Props = {
     stream: object | null,
@@ -46,80 +47,6 @@ const MAX_CACHE_ENTRIES = 150;
 const MAX_CONSECUTIVE_FAILURES = 3;
 const NEAREST_MAX_DISTANCE_MS = 60000;
 const PREFETCH_AHEAD = 2;
-const THUMBNAIL_WIDTH = 384;
-const THUMBNAIL_QUALITY = 0.8;
-
-const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('Failed to decode thumbnail'));
-    image.src = src;
-});
-
-const downscale = async (blob: Blob): Promise<Blob> => {
-    const objectUrl = URL.createObjectURL(blob);
-    try {
-        const image = await loadImage(objectUrl);
-        if (!image.naturalWidth || image.naturalWidth <= THUMBNAIL_WIDTH) {
-            return blob;
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = THUMBNAIL_WIDTH;
-        canvas.height = Math.max(1, Math.round(image.naturalHeight * THUMBNAIL_WIDTH / image.naturalWidth));
-        const context = canvas.getContext('2d');
-        if (context === null) {
-            return blob;
-        }
-
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        return await new Promise<Blob>((resolve) => {
-            canvas.toBlob((result) => resolve(result ?? blob), 'image/jpeg', THUMBNAIL_QUALITY);
-        });
-    } finally {
-        URL.revokeObjectURL(objectUrl);
-    }
-};
-
-// The companion service on the server's PC can return the frame already
-// small (a few dozen KB instead of up to 2 MB): far less for a TV to download
-// and decode. Used when it answers; otherwise the frame comes straight from
-// the streaming server, as before.
-let companionThumbs: 'unknown' | 'on' | 'off' = 'unknown';
-
-const smallThumbnailUrl = (url: string, companion: string | null) => companion !== null && companionThumbs !== 'off' ?
-    `${companion}/thumb?w=${THUMBNAIL_WIDTH}&src=${encodeURIComponent(url)}`
-    :
-    null;
-
-const fetchThumbnail = async (url: string, signal: AbortSignal | undefined, companion: string | null = null): Promise<string> => {
-    const small = smallThumbnailUrl(url, companion);
-    if (small !== null) {
-        try {
-            const response = await fetch(small, { signal });
-            if (response.ok) {
-                companionThumbs = 'on';
-                return URL.createObjectURL(await response.blob());
-            }
-            // The service is there but could not read this frame: the
-            // streaming server's answer below says why.
-        } catch (error) {
-            if (signal?.aborted) throw error;
-            if (companionThumbs === 'unknown') companionThumbs = 'off';
-        }
-    }
-    const response = await fetch(url, { signal });
-    if (!response.ok) {
-        throw new Error(`Thumbnail request failed: ${response.status}`);
-    }
-
-    const blob = await response.blob();
-    if (blob.size === 0 || !/^image\//.test(blob.type || 'image/jpeg')) {
-        throw new Error('Thumbnail response is not an image');
-    }
-
-    return URL.createObjectURL(await downscale(blob));
-};
 
 const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, enabled, prefetch = false, stripStep = null }: Props) => {
     const buildUrl = useMemo(() => buildThumbnailUrlFactory(stream, streamingServerUrl), [stream, streamingServerUrl]);
