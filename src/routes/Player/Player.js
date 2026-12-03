@@ -1080,13 +1080,20 @@ const Player = () => {
 
     // Frame by frame (pauses first). AVPlay seeks to key frames, so it is web/desktop only.
     const frameStepAvailable = canSeek && !livePlayback && !globalThis.webapis?.avplay;
+    // mpv (Windows and Android apps) steps one decoded frame itself: exact even when
+    // frame times are irregular. Elsewhere, seek by one frame at the source rate.
+    const nativeFrameStep = Array.isArray(video.state.manifest?.commands) && video.state.manifest.commands.includes('frameStep');
     const onFrameStepRequested = React.useCallback((direction) => {
         if (!frameStepAvailable) return;
         if (!video.state.paused) {
             onPauseRequested();
         }
+        if (nativeFrameStep) {
+            video.stepFrame(direction);
+            return;
+        }
         commitSeek(frameStepTarget(video.state.time, direction, mediaInfo.info?.video?.fps));
-    }, [frameStepAvailable, video.state.paused, video.state.time, mediaInfo.info, onPauseRequested, commitSeek]);
+    }, [frameStepAvailable, nativeFrameStep, video.stepFrame, video.state.paused, video.state.time, mediaInfo.info, onPauseRequested, commitSeek]);
     useShortcut('frameStep', React.useCallback((combo) => {
         onFrameStepRequested(combo === 0 ? -1 : 1);
     }, [onFrameStepRequested]), !menusOpen);

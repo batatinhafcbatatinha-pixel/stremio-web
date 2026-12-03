@@ -98,6 +98,11 @@ const useVideo = () => {
         });
     }, [dispatch]);
 
+    // One frame forward (1) or back (-1), by the player itself (mpv in the shell).
+    const stepFrame = React.useCallback((direction) => {
+        dispatch({ type: 'command', commandName: 'frameStep', commandArgs: { direction } });
+    }, [dispatch]);
+
     const setProp = React.useCallback((name, value) => {
         dispatch({ type: 'setProp', propName: name, propValue: value });
     }, [dispatch]);
@@ -262,6 +267,7 @@ const useVideo = () => {
         setVolume,
         setMuted,
         setTime,
+        stepFrame,
         setPlaybackSpeed,
         setAudioTrack,
         setSubtitlesTrack,

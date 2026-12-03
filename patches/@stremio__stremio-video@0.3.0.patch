@@ -1,3 +1,44 @@
+diff --git a/src/ShellVideo/ShellVideo.js b/src/ShellVideo/ShellVideo.js
+index 32f54ac94c9a06000cc0ede9bd5ce68de31da3bf..ebace45fb6578e079e7f4f52a3eabef3a3a9c836 100644
+--- a/src/ShellVideo/ShellVideo.js
++++ b/src/ShellVideo/ShellVideo.js
+@@ -320,9 +320,10 @@ function ShellVideo(options) {
+             }
+         }
+ 
+-        // Cap time update to update only when a second passes
++        // Cap time update to update only when a second passes (while playing:
++        // paused, the time only moves on a seek or frame step, which must show).
+         var current_time = args.name === 'time-pos' ? Math.floor(props['time-pos'] / 1000) : null;
+-        if((!current_time || last_time !== current_time)&& stremioProps[args.name]) {
++        if((!current_time || last_time !== current_time || props.pause === true)&& stremioProps[args.name]) {
+             if(current_time) {
+                 last_time = current_time;
+             }
+@@ -609,6 +610,14 @@ function ShellVideo(options) {
+                 }
+                 break;
+             }
++            case 'frameStep': {
++                // One decoded frame (mpv pauses first): exact for any frame rate,
++                // unlike seeking by 1/fps on files with irregular frame times.
++                if (props.loaded) {
++                    ipc.send('mpv-command', [commandArgs && commandArgs.direction < 0 ? 'frame-back-step' : 'frame-step']);
++                }
++                break;
++            }
+             case 'unload': {
+                 loadGeneration++;
+                 var wasASSSubtitlesStylingActive = props.assSubtitlesStylingActive === true;
+@@ -703,7 +712,7 @@ ShellVideo.manifest = {
+     name: 'ShellVideo',
+     external: false,
+     props: Object.keys(stremioToMPVProps),
+-    commands: ['load', 'unload', 'destroy'],
++    commands: ['load', 'unload', 'destroy', 'frameStep'],
+     events: [
+         'propValue',
+         'propChanged',
 diff --git a/src/TizenVideo/TizenVideo.js b/src/TizenVideo/TizenVideo.js
 index b1d9746c1a2d9656a114df18a36d1f329f2453e1..b2cf9ca668265723844ce3ec67320a139b31e336 100644
 --- a/src/TizenVideo/TizenVideo.js
