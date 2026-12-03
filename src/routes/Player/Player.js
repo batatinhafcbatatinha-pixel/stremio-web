@@ -565,7 +565,20 @@ const Player = () => {
         }
     }, [player.nextVideo, isEpg, handleNextVideoNavigation, profile.settings, cancelKeyboardSeek, nextVideo]);
 
+    // Touch screens: a tap shows or hides the controls and never pauses.
+    const touchScreen = React.useMemo(() => typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches, []);
     const onVideoClick = React.useCallback(() => {
+        if (touchScreen) {
+            consumePlaybackSpeedHoldClick();
+            if (overlayHidden) {
+                setImmersed(false);
+                setImmersedDebounced(true);
+            } else {
+                setImmersedDebounced.cancel();
+                setImmersed(true);
+            }
+            return;
+        }
         if (video.state.paused !== null && !consumePlaybackSpeedHoldClick()) {
             if (video.state.paused) {
                 onPlayRequestedDebounced();
@@ -573,7 +586,7 @@ const Player = () => {
                 onPauseRequestedDebounced();
             }
         }
-    }, [video.state.paused, consumePlaybackSpeedHoldClick, onPlayRequestedDebounced, onPauseRequestedDebounced]);
+    }, [touchScreen, overlayHidden, video.state.paused, consumePlaybackSpeedHoldClick, onPlayRequestedDebounced, onPauseRequestedDebounced]);
 
     const onVideoDoubleClick = React.useCallback(() => {
         onPlayRequestedDebounced.cancel();
