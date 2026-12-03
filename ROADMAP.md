@@ -8,7 +8,7 @@ Repositórios (forks em `batatinhafcbatatinha-pixel`):
 - `stremio-shell-ng/` — app de Windows em Rust (WebView2 + mpv) com a interface do fork.
 - [`stremio-subgen`](https://github.com/batatinhafcbatatinha-pixel/stremio-subgen) — serviço local (legendas por IA, pular abertura, `/probe`, assistir juntos, `/thumb`).
 - [`stremio-livetv`](https://github.com/batatinhafcbatatinha-pixel/stremio-livetv) — addon de TV ao vivo com fontes oficiais.
-- `stremio-mobile/` — app Android (Kotlin + WebView + libmpv + núcleo Rust). *Ainda só local: falta criar o repositório no GitHub.*
+- [`stremio-mobile`](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile) — app Android (Kotlin + WebView + libmpv + núcleo Rust).
 - `tv-2008-2016/` (branch `stremio-addon`) — addon com canais de programação de 2008–2016.
 
 Regras: nunca abrir PR no upstream (`upstream` está com push desativado; `gh` aponta para o fork).
@@ -232,7 +232,8 @@ Repositório: [`stremio-mobile`](https://github.com/batatinhafcbatatinha-pixel/s
 - [x] Desempenho medido (S10e, 9 min de torrent): ~8% de CPU, ~316 MB estáveis, sem travadas.
 - [x] APK de release assinado com chave própria (CI assina com os secrets do repositório).
 - [x] Quadro a quadro exato pelo mpv (`frame-step`), testado no S26: 21,833 → 21,875 → 21,917 s e de volta.
-- [ ] Publicar o repositório no GitHub (privado ou público) e cadastrar os secrets da chave de assinatura.
+- [x] Repositório público no GitHub.
+- [ ] Cadastrar os secrets da chave de assinatura (o CI só gera APK assinado com eles).
 - [ ] Trocar a instalação do S26 para o APK de release (a chave difere da debug: precisa desinstalar e entrar de novo).
 - [ ] Servidor de streaming no próprio celular (hoje precisa do PC na rede).
 - [ ] Android TV: testar com controle remoto num aparelho real.
