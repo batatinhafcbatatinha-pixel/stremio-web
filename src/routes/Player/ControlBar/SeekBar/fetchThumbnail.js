@@ -3,6 +3,8 @@
 // One seek preview frame as an object URL: from the companion service when it
 // answers (already small), otherwise from the streaming server, downscaled here.
 
+const { readStoredThumbnail, storeThumbnail } = require('./thumbnailStore');
+
 const THUMBNAIL_WIDTH = 384;
 const THUMBNAIL_QUALITY = 0.8;
 // The companion service answers fast or not at all: a PC firewall drops
@@ -53,6 +55,22 @@ const smallThumbnailUrl = (url, companion) => companion !== null && companionThu
     null;
 
 const fetchThumbnail = async (url, signal, companion = null) => {
+    const stored = await readStoredThumbnail(url);
+    if (stored !== null) {
+        return URL.createObjectURL(stored);
+    }
+    const blob = await fetchThumbnailBlob(url, signal, companion);
+    storeThumbnail(url, blob);
+    return URL.createObjectURL(blob);
+};
+
+// A frame already kept on the device, or null.
+const storedThumbnail = async (url) => {
+    const stored = await readStoredThumbnail(url);
+    return stored !== null ? URL.createObjectURL(stored) : null;
+};
+
+const fetchThumbnailBlob = async (url, signal, companion) => {
     const small = smallThumbnailUrl(url, companion);
     if (small !== null) {
         const own = typeof AbortController === 'function' ? new AbortController() : null;
@@ -63,7 +81,7 @@ const fetchThumbnail = async (url, signal, companion = null) => {
             const response = await fetch(small, { signal: own?.signal ?? signal });
             if (response.ok) {
                 companionThumbs = 'on';
-                return URL.createObjectURL(await response.blob());
+                return await response.blob();
             }
             // The service is there but could not read this frame: the
             // streaming server's answer below says why.
@@ -86,11 +104,11 @@ const fetchThumbnail = async (url, signal, companion = null) => {
         throw new Error('Thumbnail response is not an image');
     }
 
-    return URL.createObjectURL(await downscale(blob));
+    return downscale(blob);
 };
 
 const resetCompanionThumbs = () => {
     companionThumbs = 'unknown';
 };
 
-module.exports = { fetchThumbnail, resetCompanionThumbs };
+module.exports = { fetchThumbnail, storedThumbnail, resetCompanionThumbs };

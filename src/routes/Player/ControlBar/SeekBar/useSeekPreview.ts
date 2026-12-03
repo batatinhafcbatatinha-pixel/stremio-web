@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-const { fetchThumbnail } = require('./fetchThumbnail') as { fetchThumbnail: (url: string, signal: AbortSignal | undefined, companion: string | null) => Promise<string> };
+const { fetchThumbnail, storedThumbnail } = require('./fetchThumbnail') as {
+    fetchThumbnail: (url: string, signal: AbortSignal | undefined, companion: string | null) => Promise<string>,
+    storedThumbnail: (url: string) => Promise<string | null>,
+};
 const { companionServiceUrl } = require('../../companionService') as { companionServiceUrl: (streamingServerUrl: string | null) => string | null };
 const { buildThumbnailUrlFactory, toBucket, warmupBuckets, BUCKET_MS } = require('./seekPreviewUrl') as {
     buildThumbnailUrlFactory: (stream: object | null, streamingServerUrl: string | null) => ((seconds: number) => string) | null,
@@ -53,12 +56,17 @@ const MAX_CONSECUTIVE_FAILURES = 3;
 const NEAREST_MAX_DISTANCE_MS = 60000;
 const PREFETCH_AHEAD = 2;
 const WARMUP_FRAMES = 120;
-const WARMUP_FRAMES_TORRENT = 60;
+const WARMUP_FRAMES_TORRENT = 40;
 const WARMUP_DELAY_MS = 3000;
-const WARMUP_DELAY_TORRENT_MS = 10000;
+const WARMUP_DELAY_TORRENT_MS = 5000;
 // Background frames that fail are skipped; a few in a row stop the grid
 // without turning off the preview under the pointer.
 const MAX_WARMUP_FAILURES = 3;
+// Grid requests in parallel for direct links (each frame takes ~1-3 s on the
+// server). Torrents get none beside the main slot: every frame downloads
+// pieces at its position, and parallel ones share the same bandwidth.
+const WARMUP_SLOTS = 3;
+const WARMUP_SLOTS_TORRENT = 0;
 
 const isTorrent = (stream: object | null) => stream !== null && typeof (stream as { infoHash?: unknown }).infoHash === 'string';
 
@@ -79,6 +87,8 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     durationRef.current = duration;
     const torrent = useMemo(() => isTorrent(stream), [stream]);
     const warmupMax = torrent ? WARMUP_FRAMES_TORRENT : WARMUP_FRAMES;
+    const warmupSlotsRef = useRef(WARMUP_SLOTS);
+    warmupSlotsRef.current = torrent ? WARMUP_SLOTS_TORRENT : WARMUP_SLOTS;
     const warmup = useMemo(() => duration !== null && Number.isFinite(duration) ? warmupBuckets(duration as number, warmupMax) : [], [duration, warmupMax]);
     const [warming, setWarming] = useState(false);
     const warmupRef = useRef<number[]>([]);
@@ -88,6 +98,8 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     warmupSetRef.current = new Set(warmup);
     const warmupSkipRef = useRef(new Set<number>());
     const warmupFailuresRef = useRef(0);
+    // Request slots just for the grid, beside the one for the frame under the pointer.
+    const warmInFlightRef = useRef(new Map<number, () => void>());
     const failuresRef = useRef(0);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const buildUrlRef = useRef(buildUrl);
@@ -129,7 +141,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             if (warmupFailuresRef.current >= MAX_WARMUP_FAILURES) {
                 return null;
             }
-            const bucket = warmupRef.current.find((item) => !cache.has(item) && !warmupSkipRef.current.has(item));
+            const bucket = warmupRef.current.find((item) => !cache.has(item) && !warmupSkipRef.current.has(item) && !warmInFlightRef.current.has(item));
             return bucket === undefined ? null : { bucket, prefetch: true };
         };
         if (wanted === null) {
@@ -186,7 +198,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         const atSeconds = Math.round((bucket + BUCKET_MS / 2) / 1000);
         fetchThumbnail(build(atSeconds), controller?.signal, companionRef.current)
             .then((src) => {
-                if (inFlightRef.current !== request) {
+                if (inFlightRef.current !== request || cacheRef.current.has(bucket)) {
                     URL.revokeObjectURL(src);
                     return;
                 }
@@ -223,10 +235,54 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             });
     }, []);
 
+    const warmPump = useCallback(() => {
+        const build = buildUrlRef.current;
+        const slots = warmInFlightRef.current;
+        while (build !== null && slots.size < warmupSlotsRef.current && warmupFailuresRef.current < MAX_WARMUP_FAILURES) {
+            const cache = cacheRef.current;
+            const busy = inFlightRef.current?.bucket;
+            const bucket = warmupRef.current.find((item) => !cache.has(item) && !warmupSkipRef.current.has(item) && !slots.has(item) && item !== busy);
+            if (bucket === undefined) {
+                return;
+            }
+            const controller = typeof AbortController === 'function' ? new AbortController() : null;
+            const timeout = setTimeout(() => controller?.abort(), REQUEST_TIMEOUT_MS);
+            const abort = () => controller?.abort();
+            slots.set(bucket, abort);
+            const mine = () => slots.get(bucket) === abort;
+            fetchThumbnail(build(Math.round((bucket + BUCKET_MS / 2) / 1000)), controller?.signal, companionRef.current)
+                .then((src) => {
+                    if (!mine() || cacheRef.current.has(bucket)) {
+                        URL.revokeObjectURL(src);
+                        return;
+                    }
+                    warmupFailuresRef.current = 0;
+                    store(bucket, src);
+                    setVersion((value) => value + 1);
+                })
+                .catch(() => {
+                    if (!mine()) {
+                        return;
+                    }
+                    warmupSkipRef.current.add(bucket);
+                    warmupFailuresRef.current += 1;
+                })
+                .finally(() => {
+                    clearTimeout(timeout);
+                    if (mine()) {
+                        slots.delete(bucket);
+                        warmPump();
+                    }
+                });
+        }
+    }, []);
+
     // New stream / server: drop everything.
     useLayoutEffect(() => {
         inFlightRef.current?.abort();
         inFlightRef.current = null;
+        warmInFlightRef.current.forEach((abort) => abort());
+        warmInFlightRef.current.clear();
         wantedRef.current = null;
         failuresRef.current = 0;
         warmupFailuresRef.current = 0;
@@ -235,6 +291,29 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         setFailed(false);
         setVersion((value) => value + 1);
     }, [buildUrl]);
+
+    // Frames of this video kept on the device from an earlier session: at once,
+    // before playback starts.
+    useEffect(() => {
+        if (buildUrl === null || warmup.length === 0) {
+            return undefined;
+        }
+        let cancelled = false;
+        Promise.all(warmup.map(async (bucket) => {
+            const src = await storedThumbnail(buildUrl(Math.round((bucket + BUCKET_MS / 2) / 1000)));
+            if (src === null) return;
+            if (cancelled || cacheRef.current.has(bucket)) {
+                URL.revokeObjectURL(src);
+                return;
+            }
+            store(bucket, src);
+        })).then(() => {
+            if (!cancelled) setVersion((value) => value + 1);
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [buildUrl, warmup]);
 
     // Background grid: starts a moment after smooth playback, pauses while buffering.
     useEffect(() => {
@@ -251,6 +330,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     useEffect(() => {
         if (warming) {
             pump();
+            warmPump();
         }
     }, [warming, warmup]);
 
@@ -297,6 +377,8 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             }
             inFlightRef.current?.abort();
             inFlightRef.current = null;
+            warmInFlightRef.current.forEach((abort) => abort());
+            warmInFlightRef.current.clear();
             clearCache();
         };
     }, []);
@@ -313,7 +395,8 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         }
 
         // While the exact frame loads, show the nearest cached one.
-        const maxDistance = Math.max(NEAREST_MAX_DISTANCE_MS, duration !== null && Number.isFinite(duration) && warmup.length > 0 ? (duration as number) / warmup.length : 0);
+        // Early on the grid is sparse: accept a farther frame rather than none.
+        const maxDistance = Math.max(NEAREST_MAX_DISTANCE_MS, duration !== null && Number.isFinite(duration) && cache.size > 0 ? (duration as number) / cache.size : 0);
         let nearest: string | null = null;
         let distance = Infinity;
         cache.forEach((src, key) => {
@@ -324,7 +407,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             }
         });
         return { src: nearest, time, exact: false };
-    }, [bucket, time, version, duration, warmup.length]);
+    }, [bucket, time, version, duration]);
 
     // Scenes before and after the current one (exact frames only).
     const strip = useMemo<(Preview | null)[] | null>(() => {
