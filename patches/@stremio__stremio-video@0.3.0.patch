@@ -40,7 +40,7 @@ index 32f54ac94c9a06000cc0ede9bd5ce68de31da3bf..ebace45fb6578e079e7f4f52a3eabef3
          'propValue',
          'propChanged',
 diff --git a/src/TizenVideo/TizenVideo.js b/src/TizenVideo/TizenVideo.js
-index b1d9746c1a2d9656a114df18a36d1f329f2453e1..b2cf9ca668265723844ce3ec67320a139b31e336 100644
+index b1d9746c1a2d9656a114df18a36d1f329f2453e1..4202fb3264fe526ddac82f76ddd4c502f71384bf 100644
 --- a/src/TizenVideo/TizenVideo.js
 +++ b/src/TizenVideo/TizenVideo.js
 @@ -115,6 +115,15 @@ function TizenVideo(options) {
@@ -59,6 +59,77 @@ index b1d9746c1a2d9656a114df18a36d1f329f2453e1..b2cf9ca668265723844ce3ec67320a13
          }
      });
  
+@@ -158,6 +167,8 @@ function TizenVideo(options) {
+     };
+ 
+     var gotTraktData = false;
++    // The streaming server in use (the PC on the network, not this TV).
++    var streamingServerURL = null;
+     var tracksData = { audio: [], subs: [] };
+ 
+     function retrieveExtendedTracks() {
+@@ -173,7 +184,7 @@ function TizenVideo(options) {
+                 if (((tracksData || {}).audio || []).length) {
+                     onPropChanged('audioTracks');
+                 }
+-            });
++            }, streamingServerURL);
+         }
+     }
+ 
+@@ -626,6 +637,7 @@ function TizenVideo(options) {
+             case 'load': {
+                 if (commandArgs && commandArgs.stream && typeof commandArgs.stream.url === 'string') {
+                     stream = commandArgs.stream;
++                    streamingServerURL = typeof commandArgs.streamingServerURL === 'string' ? commandArgs.streamingServerURL : null;
+ 
+                     if (stream !== commandArgs.stream) {
+                         return;
+diff --git a/src/WebOsVideo/WebOsVideo.js b/src/WebOsVideo/WebOsVideo.js
+index d4999aefd5aa6f8edd267061bac32a0bc8117288..7d972035ed68857084edc5fad02a6155dde7268d 100644
+--- a/src/WebOsVideo/WebOsVideo.js
++++ b/src/WebOsVideo/WebOsVideo.js
+@@ -262,6 +262,8 @@ function WebOsVideo(options) {
+     containerElement.appendChild(styleElement);
+     styleElement.sheet.insertRule('video::cue { font-size: 4vmin; color: rgb(255, 255, 255); background-color: rgba(0, 0, 0, 0); text-shadow: rgb(34, 34, 34) 1px 1px 0.1em; }');
+     var videoElement = document.createElement('video');
++    // The streaming server in use (the PC on the network, not this TV).
++    var streamingServerURL = null;
+     videoElement.style.width = '100%';
+     videoElement.style.height = '100%';
+     videoElement.style.backgroundColor = 'black';
+@@ -473,7 +475,7 @@ function WebOsVideo(options) {
+                 }
+                 applyPendingSubtitlesTrack();
+                 applyPendingAudioTrack();
+-            });
++            }, streamingServerURL);
+         }
+     }
+ 
+@@ -1009,6 +1011,7 @@ function WebOsVideo(options) {
+                     previousMediaId = getUsableMediaId();
+                     sourceStartupPending = true;
+                     stream = commandArgs.stream;
++                    streamingServerURL = typeof commandArgs.streamingServerURL === 'string' ? commandArgs.streamingServerURL : null;
+                     startTime = commandArgs.time;
+ 
+                     onPropChanged('stream');
+diff --git a/src/tracksData.js b/src/tracksData.js
+index 08db7fe620e7dea5db6d8c6764ce1c19303d9f1b..8d3b7f22f86fdf7e28f7b668689a5e01f57f36a8 100644
+--- a/src/tracksData.js
++++ b/src/tracksData.js
+@@ -1,5 +1,8 @@
+-module.exports = function(url, cb) {
+-    fetch('http://127.0.0.1:11470/tracks/'+encodeURIComponent(url)).then(function(resp) {
++// serverUrl: the streaming server in use (on a TV it runs on another
++// machine, so 127.0.0.1 is the TV itself). Defaults to the local one.
++module.exports = function(url, cb, serverUrl) {
++    var base = typeof serverUrl === 'string' && serverUrl.length > 0 ? serverUrl.replace(/\/+$/, '') : 'http://127.0.0.1:11470';
++    fetch(base + '/tracks/'+encodeURIComponent(url)).then(function(resp) {
+         return resp.json();
+     }).then(function(tracks) {
+         var audioTracks = tracks.filter(function(el) { return (el || {}).type === 'audio'; });
 diff --git a/src/withStreamingServer/withStreamingServer.js b/src/withStreamingServer/withStreamingServer.js
 index 4b023ea00d7f915c5b0d769a44ca5eb28e466633..2a0b0bb63d23557c0fde12be758b2a94b706f633 100644
 --- a/src/withStreamingServer/withStreamingServer.js

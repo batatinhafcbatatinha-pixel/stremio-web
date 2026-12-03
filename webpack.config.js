@@ -38,7 +38,7 @@ module.exports = (env, argv) => ({
     devtool: argv.mode === 'production' ? 'source-map' : 'eval-source-map',
     entry: {
         main: './src/index.js',
-        worker: './node_modules/@stremio/stremio-core-web/worker.js'
+        worker: './src/coreWorker.js'
     },
     output: {
         path: path.join(__dirname, 'build'),
@@ -49,7 +49,8 @@ module.exports = (env, argv) => ({
         rules: [
             {
                 test: /\.js$/,
-                exclude: /node_modules/,
+                // core-legacy: an already transpiled copy of stremio-core-web (TV builds).
+                exclude: /node_modules|core-legacy/,
                 use: [
                     THREAD_LOADER,
                     {
@@ -185,7 +186,10 @@ module.exports = (env, argv) => ({
         extensions: ['.tsx', '.ts', '.js', '.json', '.less', '.wasm'],
         alias: {
             'stremio': path.resolve(__dirname, 'src'),
-            'stremio-router': path.resolve(__dirname, 'src', 'router')
+            'stremio-router': path.resolve(__dirname, 'src', 'router'),
+            // Older TV browsers: the core without WebAssembly reference types
+            // (scripts/build-core-legacy.js), chosen by the TV build scripts.
+            ...(process.env.CORE_WEB_DIR ? { '@stremio/stremio-core-web': path.resolve(process.env.CORE_WEB_DIR) } : {})
         }
     },
     devServer: {

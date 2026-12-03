@@ -236,7 +236,10 @@ Repositório: [`stremio-mobile`](https://github.com/batatinhafcbatatinha-pixel/s
 
 - [ ] Anime4K no navegador (WebGL/WebGPU sobre o `<video>`).
 - [ ] Linux e macOS nativos (o shell é só de Windows).
-- [ ] LG webOS (o `stremio-video` já tem o `WebOsVideo`).
+- [x] LG webOS: pacote `.ipk` (`pnpm run build:webos`), testado numa LG 32LR600BPSA (webOS 8.5, Chrome 94):
+  núcleo recompilado sem WebAssembly reference types, `.wasm` lido por XHR (o `fetch` não lê `file://`),
+  player da TV (WebOsVideo) de verdade, faixas pelo servidor do PC, velocidade, quadro a quadro, menu rápido
+  e Voltar pelo controle, preview da timeline, torrent em 720p e TV ao vivo.
 
 ## Notas técnicas
 

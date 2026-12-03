@@ -3,7 +3,8 @@
 
 // Builds the LG TV (webOS) package of the web app:
 //   node scripts/build-webos.js [--skip-build]
-// 1. production build of the web app (build/);
+// 1. production build of the web app (build/), with the core built for
+//    older TV browsers (core-legacy/, see scripts/build-core-legacy.js);
 // 2. copy into dist-webos/app with appinfo.json, the icons and webOS.js (the
 //    media service bridge WebOsVideo uses), loaded first in index.html;
 // 3. if the webOS CLI (ares) is installed, package it as an .ipk.
@@ -33,7 +34,14 @@ const hasAres = () => {
 const injectBridge = (html) => html.includes(BRIDGE) ? html : html.replace(/<head>/i, `<head>\n    ${BRIDGE}`);
 
 const main = () => {
-    if (!process.argv.includes('--skip-build')) run('node node_modules/webpack/bin/webpack.js --mode production');
+    // LG webOS 22-23 runs Chrome 94: the core without reference types (core-legacy/).
+    const legacyCore = path.join(ROOT, 'core-legacy');
+    if (!fs.existsSync(path.join(legacyCore, 'stremio_core_web_bg.wasm'))) {
+        throw new Error('core-legacy/ not found: run node scripts/build-core-legacy.js first (older LG TVs need it)');
+    }
+    if (!process.argv.includes('--skip-build')) {
+        execSync('node node_modules/webpack/bin/webpack.js --mode production', { cwd: ROOT, stdio: 'inherit', env: { ...process.env, CORE_WEB_DIR: legacyCore } });
+    }
     if (!fs.existsSync(path.join(BUILD, 'index.html'))) throw new Error('build/index.html not found: run without --skip-build');
 
     fs.rmSync(OUT, { recursive: true, force: true });

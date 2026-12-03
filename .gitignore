@@ -6,3 +6,4 @@
 .prettierignore
 /dist-tizen
 /dist-webos
+/core-legacy

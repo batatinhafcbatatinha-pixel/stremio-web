@@ -30,9 +30,8 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
 | PC Windows | ✅ App do fork ([abaixo](#pc-windows)) |
 | PC Linux / macOS | ⚠️ Pelo navegador, montando você mesmo ([abaixo](#pc-linux-e-macos)) |
 | Samsung TV (Tizen) | ✅ Pacote pronto, instalação pelo modo desenvolvedor ([abaixo](#samsung-tv-tizen)); ainda não testado numa TV |
-| LG TV (webOS) | 🚧 Planejado |
-| Android TV / Google TV | 🚧 Planejado (app com player mpv, ver [ROADMAP](ROADMAP.md)) |
-| Android (celular) | 🚧 Planejado (mesmo app da Android TV) |
+| LG TV (webOS) | ✅ Testado numa LG 32LR600BPSA (webOS 8.5): instalação pelo modo desenvolvedor ([abaixo](#lg-tv-webos)) |
+| Android (celular) / Android TV | ✅ App com player mpv ([stremio-mobile](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile)); testado em celular |
 | iPhone / iPad | 🚧 Sem previsão (a Apple só permite instalar fora da loja assinando o app) |
 
 Em todos os aparelhos, os torrents e as conversões de formato passam pelo **servidor de streaming**, que roda no PC. Nas TVs e no celular, deixe o app do PC aberto e, em Configurações › Streaming, use `http://IP_DO_PC:11470`.
@@ -113,6 +112,40 @@ O app aparece em Apps como **Stremio Fork**.
 - `sdb connect` falha: confira o IP do PC no modo desenvolvedor da TV e se os dois estão na mesma rede.
 - A instalação recusa o certificado: o DUID da TV não está no certificado; crie de novo com a TV conectada.
 - O app some depois de um tempo: o certificado de desenvolvedor vence; gere outro e reinstale.
+
+
+### LG TV (webOS)
+
+**1. Modo desenvolvedor na TV:** instale o app **Developer Mode** da LG Content Store, entre com uma conta de desenvolvedor LG (grátis), ligue **Dev Mode Status** (a TV reinicia) e depois **Key Server**. Anote o IP e a senha (passphrase) da tela.
+
+**2. Ferramenta da LG no PC:** `npm install -g @webos-tools/cli`
+
+**3. Conecte a TV** (troque IP e senha):
+```
+ares-setup-device --add lgtv --info "{'host':'IP_DA_TV','port':'9922','username':'prisoner'}"
+ares-novacom --device lgtv --getkey
+ares-setup-device --modify lgtv --info "{'privatekey':'lgtv_webos','passphrase':'SENHA'}"
+ares-device --device lgtv --system-info
+```
+
+**4. Núcleo para TVs com navegador antigo (uma vez por versão do núcleo).** As LG de 2022–2023 usam Chrome 94, e o núcleo publicado usa um recurso do WebAssembly (reference types) que só existe no Chrome 96+. O script recompila a mesma versão sem ele:
+```
+git clone --depth 1 --branch stremio-core-web-v0.68.0 https://github.com/Stremio/stremio-core.git ../stremio-core
+cd ../stremio-core/stremio-core-web && npm install
+RUSTFLAGS="-C target-cpu=mvp -C target-feature=+mutable-globals,+nontrapping-fptoint,+bulk-memory,+multivalue,+sign-ext" cargo +1.95 build --release --target wasm32-unknown-unknown
+cargo +1.95 install wasm-bindgen-cli --version 0.2.121 --locked
+cd ../../stremio-web && node scripts/build-core-legacy.js ../stremio-core
+```
+A versão do núcleo e do `wasm-bindgen` são as do `@stremio/stremio-core-web` instalado.
+
+**5. Monte e instale**
+```
+npx pnpm@11 run build:webos
+ares-install --device lgtv dist-webos/io.github.batatinha.stremio_0.2.0_all.ipk
+```
+O app aparece como **Stremio Fork**. Em Configurações › Streaming, adicione e selecione `http://IP_DO_PC:11470`.
+
+O modo desenvolvedor da LG expira em 50 horas; o app Developer Mode tem um botão para estender.
 
 ## Legal
 
