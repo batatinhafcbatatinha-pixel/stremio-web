@@ -49,9 +49,16 @@ const abLabel = (state) => {
 };
 
 // Next/previous frame: the step is one frame at the source frame rate.
+// The target is the start of that frame plus 1 ms: containers such as MKV
+// store frame times rounded to the millisecond (frame 2377 at 24 fps is
+// 99.042 s, not 99.0417 s), and mpv shows the frame whose interval holds the
+// target, so the exact start would show the same frame again.
+const FRAME_STEP_MARGIN = 1;
 const frameStepTarget = (time, direction, fps) => {
     const rate = typeof fps === 'number' && fps > 0 ? fps : DEFAULT_FPS;
-    return Math.max(0, time + direction * 1000 / rate);
+    const duration = 1000 / rate;
+    const frame = Math.round(time / duration) + direction;
+    return frame <= 0 ? 0 : frame * duration + FRAME_STEP_MARGIN;
 };
 
 const nextSpeed = (speed, direction) => {

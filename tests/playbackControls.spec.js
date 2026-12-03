@@ -23,9 +23,15 @@ describe('playback controls', () => {
     });
 
     it('steps one frame', () => {
-        expect(frameStepTarget(1000, 1, 25)).toBe(1040);
-        expect(frameStepTarget(1000, -1, null)).toBeCloseTo(958.33, 1);
+        expect(frameStepTarget(1000, 1, 25)).toBe(1041);
+        expect(frameStepTarget(1000, -1, null)).toBeCloseTo(959.33, 1);
         expect(frameStepTarget(10, -1, 25)).toBe(0);
+        // 24 fps, MKV times in ms: from 99.000 s the next frame starts at 99.042 s.
+        expect(frameStepTarget(99000, 1, 24)).toBeGreaterThan(99042);
+        expect(frameStepTarget(99000, 1, 24)).toBeLessThan(99083);
+        // From the reported time of that frame (99.042), one more and one back.
+        expect(frameStepTarget(99042, 1, 24)).toBeCloseTo(99084.33, 1);
+        expect(frameStepTarget(99042, -1, 24)).toBe(99001);
     });
 
     it('walks the speed list', () => {
