@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 const { fetchThumbnail, storedThumbnail } = require('./fetchThumbnail') as {
-    fetchThumbnail: (url: string, signal: AbortSignal | undefined, companion: string | null) => Promise<string>,
+    fetchThumbnail: (url: string, signal: AbortSignal | undefined, companion: string | null, grid?: boolean) => Promise<string>,
     storedThumbnail: (url: string) => Promise<string | null>,
 };
 const { companionServiceUrl } = require('../../companionService') as { companionServiceUrl: (streamingServerUrl: string | null) => string | null };
@@ -51,12 +51,15 @@ type Preview = {
 
 const DEBOUNCE_MS = 60;
 const REQUEST_TIMEOUT_MS = 20000;
-const MAX_CACHE_ENTRIES = 300;
+const MAX_CACHE_ENTRIES = 700;
 const MAX_CONSECUTIVE_FAILURES = 3;
-const NEAREST_MAX_DISTANCE_MS = 60000;
+// A stand-in frame farther than this is usually another scene: show none.
+const NEAREST_MAX_DISTANCE_MS = 10000;
 const PREFETCH_AHEAD = 2;
-const WARMUP_FRAMES = 120;
-const WARMUP_FRAMES_TORRENT = 40;
+// One frame every 10 s (warmupBuckets' spacing) up to this many, so a frame
+// of the same scene is there wherever the finger lands.
+const WARMUP_FRAMES = 600;
+const WARMUP_FRAMES_TORRENT = 600;
 const WARMUP_DELAY_MS = 3000;
 const WARMUP_DELAY_TORRENT_MS = 5000;
 // Background frames that fail are skipped; a few in a row stop the grid
@@ -67,6 +70,10 @@ const MAX_WARMUP_FAILURES = 3;
 // pieces at its position, and parallel ones share the same bandwidth.
 const WARMUP_SLOTS = 3;
 const WARMUP_SLOTS_TORRENT = 0;
+// Once a torrent's frames come back fast (its pieces are on disk), it gets
+// the parallel slots too; when they slow down again, it goes back to one.
+const FAST_FRAME_MS = 1500;
+const RECENT_FRAMES = 6;
 
 const isTorrent = (stream: object | null) => stream !== null && typeof (stream as { infoHash?: unknown }).infoHash === 'string';
 
@@ -87,8 +94,19 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     durationRef.current = duration;
     const torrent = useMemo(() => isTorrent(stream), [stream]);
     const warmupMax = torrent ? WARMUP_FRAMES_TORRENT : WARMUP_FRAMES;
-    const warmupSlotsRef = useRef(WARMUP_SLOTS);
-    warmupSlotsRef.current = torrent ? WARMUP_SLOTS_TORRENT : WARMUP_SLOTS;
+    const torrentRef = useRef(torrent);
+    torrentRef.current = torrent;
+    const recentMsRef = useRef<number[]>([]);
+    const slotsFor = () => {
+        if (!torrentRef.current) return WARMUP_SLOTS;
+        const recent = recentMsRef.current;
+        if (recent.length < 3) return WARMUP_SLOTS_TORRENT;
+        const sorted = recent.slice().sort((a, b) => a - b);
+        return sorted[Math.floor(sorted.length / 2)] < FAST_FRAME_MS ? WARMUP_SLOTS : WARMUP_SLOTS_TORRENT;
+    };
+    const noteDuration = (ms: number) => {
+        recentMsRef.current = recentMsRef.current.concat(ms).slice(-RECENT_FRAMES);
+    };
     const warmup = useMemo(() => duration !== null && Number.isFinite(duration) ? warmupBuckets(duration as number, warmupMax) : [], [duration, warmupMax]);
     const [warming, setWarming] = useState(false);
     const warmupRef = useRef<number[]>([]);
@@ -195,13 +213,15 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         const timeout = setTimeout(() => controller?.abort(), REQUEST_TIMEOUT_MS);
         const request = { bucket, prefetch: target.prefetch, abort: () => controller?.abort() };
         inFlightRef.current = request;
+        const started = performance.now();
         const atSeconds = Math.round((bucket + BUCKET_MS / 2) / 1000);
-        fetchThumbnail(build(atSeconds), controller?.signal, companionRef.current)
+        fetchThumbnail(build(atSeconds), controller?.signal, companionRef.current, target.prefetch)
             .then((src) => {
                 if (inFlightRef.current !== request || cacheRef.current.has(bucket)) {
                     URL.revokeObjectURL(src);
                     return;
                 }
+                noteDuration(performance.now() - started);
                 if (request.prefetch) {
                     warmupFailuresRef.current = 0;
                 } else {
@@ -230,6 +250,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
                     inFlightRef.current = null;
                     if (failuresRef.current < MAX_CONSECUTIVE_FAILURES) {
                         pump();
+                        warmPump();
                     }
                 }
             });
@@ -238,7 +259,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     const warmPump = useCallback(() => {
         const build = buildUrlRef.current;
         const slots = warmInFlightRef.current;
-        while (build !== null && slots.size < warmupSlotsRef.current && warmupFailuresRef.current < MAX_WARMUP_FAILURES) {
+        while (build !== null && slots.size < slotsFor() && warmupFailuresRef.current < MAX_WARMUP_FAILURES) {
             const cache = cacheRef.current;
             const busy = inFlightRef.current?.bucket;
             const bucket = warmupRef.current.find((item) => !cache.has(item) && !warmupSkipRef.current.has(item) && !slots.has(item) && item !== busy);
@@ -250,13 +271,15 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             const abort = () => controller?.abort();
             slots.set(bucket, abort);
             const mine = () => slots.get(bucket) === abort;
-            fetchThumbnail(build(Math.round((bucket + BUCKET_MS / 2) / 1000)), controller?.signal, companionRef.current)
+            const started = performance.now();
+            fetchThumbnail(build(Math.round((bucket + BUCKET_MS / 2) / 1000)), controller?.signal, companionRef.current, true)
                 .then((src) => {
                     if (!mine() || cacheRef.current.has(bucket)) {
                         URL.revokeObjectURL(src);
                         return;
                     }
                     warmupFailuresRef.current = 0;
+                    noteDuration(performance.now() - started);
                     store(bucket, src);
                     setVersion((value) => value + 1);
                 })
@@ -281,6 +304,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     useLayoutEffect(() => {
         inFlightRef.current?.abort();
         inFlightRef.current = null;
+        recentMsRef.current = [];
         warmInFlightRef.current.forEach((abort) => abort());
         warmInFlightRef.current.clear();
         wantedRef.current = null;
@@ -355,6 +379,10 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         }
         wantedRef.current = bucket;
         if (bucket === null) {
+            // The finger left the bar: a request cancelled on the way may have
+            // left nothing in flight, so the grid starts again here.
+            pump();
+            warmPump();
             return;
         }
         // Nothing may delay the frame the user is looking at now: neither a
@@ -395,9 +423,8 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             return { src: exactSrc, time, exact: true };
         }
 
-        // While the exact frame loads, show the nearest cached one.
-        // Early on the grid is sparse: accept a farther frame rather than none.
-        const maxDistance = Math.max(NEAREST_MAX_DISTANCE_MS, duration !== null && Number.isFinite(duration) && cache.size > 0 ? (duration as number) / cache.size : 0);
+        // While the exact frame loads, show a cached one from the same scene.
+        const maxDistance = NEAREST_MAX_DISTANCE_MS;
         let nearest: string | null = null;
         let distance = Infinity;
         cache.forEach((src, key) => {

@@ -6,7 +6,8 @@
 
 const PREFIX = 'seek-preview:';
 const INDEX_KEY = 'seekPreview.videos';
-const MAX_VIDEOS = 20;
+// Key frame grids take ~3-5 MB per video.
+const MAX_VIDEOS = 10;
 
 const available = () => typeof globalThis.caches === 'object' && globalThis.caches !== null && typeof globalThis.caches.open === 'function';
 
@@ -74,4 +75,50 @@ const storeThumbnail = async (url, blob) => {
     }
 };
 
-module.exports = { readStoredThumbnail, storeThumbnail, videoKey, cacheName, MAX_VIDEOS };
+// Key frame mode: entries of one video's cache, addressed by `video` (any
+// thumbnail URL of it) and an entry URL.
+const putEntry = async (video, entryUrl, response) => {
+    if (!available()) return;
+    try {
+        const name = cacheName(video);
+        touch(name);
+        const cache = await globalThis.caches.open(name);
+        await cache.put(entryUrl, response);
+    } catch {
+        // quota or unavailable
+    }
+};
+
+const storeKeyframe = (video, entryUrl, blob) => putEntry(video, entryUrl, new Response(blob, { headers: { 'content-type': 'image/jpeg' } }));
+
+const storeJson = (video, entryUrl, value) => putEntry(video, entryUrl, new Response(JSON.stringify(value), { headers: { 'content-type': 'application/json' } }));
+
+const readJson = async (video, entryUrl) => {
+    if (!available()) return null;
+    try {
+        const cache = await globalThis.caches.open(cacheName(video));
+        const response = await cache.match(entryUrl);
+        return response ? await response.json() : null;
+    } catch {
+        return null;
+    }
+};
+
+// Every stored entry whose URL passes `filter`, with its blob.
+const readEntries = async (video, filter) => {
+    if (!available()) return [];
+    try {
+        const cache = await globalThis.caches.open(cacheName(video));
+        const requests = (await cache.keys()).filter((request) => filter(request.url));
+        const entries = await Promise.all(requests.map(async (request) => {
+            const response = await cache.match(request);
+            const blob = response ? await response.blob() : null;
+            return blob && blob.size > 0 ? { url: request.url, blob } : null;
+        }));
+        return entries.filter((entry) => entry !== null);
+    } catch {
+        return [];
+    }
+};
+
+module.exports = { readStoredThumbnail, storeThumbnail, storeKeyframe, storeJson, readJson, readEntries, videoKey, cacheName, MAX_VIDEOS };

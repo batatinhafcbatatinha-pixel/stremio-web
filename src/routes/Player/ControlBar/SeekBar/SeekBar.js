@@ -12,6 +12,7 @@ const { getInterfaceScale, getInterfaceRect } = require('stremio/common/interfac
 const { Button, Slider } = require('stremio/components');
 const formatTime = require('./formatTime');
 const { default: useSeekPreview } = require('./useSeekPreview');
+const { default: useKeyframePreview } = require('./useKeyframePreview');
 
 // Scenes beside the current one are at least this far apart (thumbnails are 5 s buckets).
 const MIN_STRIP_STEP = 10000;
@@ -92,17 +93,32 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
                     null
         :
         null;
-    const { available: seekPreviewAvailable, preview, strip } = useSeekPreview({
+    // Arrows / remote: previous and next scene beside the current one (Netflix style).
+    const stripStep = previewSource !== null && previewSource.large ? Math.max(Number.isFinite(keyboardSeekStep) ? keyboardSeekStep : 0, MIN_STRIP_STEP) : null;
+    const warm = !live && seekable !== false && buffering === false && typeof paused === 'boolean';
+    // Where the app decodes key frames itself (Android), the preview comes
+    // from them; elsewhere, one frame at a time from the streaming server.
+    const keyframes = useKeyframePreview({
         stream,
         streamingServerUrl,
         time: previewSource !== null ? previewSource.time : null,
+        playhead: Number.isFinite(time) ? time : null,
         duration: maximum,
         enabled: previewSource !== null,
-        prefetch: previewSource !== null && previewSource.large,
-        // Arrows / remote: previous and next scene beside the current one (Netflix style).
-        stripStep: previewSource !== null && previewSource.large ? Math.max(Number.isFinite(keyboardSeekStep) ? keyboardSeekStep : 0, MIN_STRIP_STEP) : null,
-        warm: !live && seekable !== false && buffering === false && typeof paused === 'boolean',
+        warm,
+        stripStep,
     });
+    const frames = useSeekPreview({
+        stream,
+        streamingServerUrl,
+        time: previewSource !== null && !keyframes.available ? previewSource.time : null,
+        duration: maximum,
+        enabled: previewSource !== null && !keyframes.available,
+        prefetch: previewSource !== null && previewSource.large,
+        stripStep,
+        warm: warm && !keyframes.available,
+    });
+    const { available: seekPreviewAvailable, preview, strip } = keyframes.available ? keyframes : frames;
     const stripSide = (item) => item === null ? null : { src: item.src, label: formatTime(item.time), loading: !item.exact };
     const previewPosition = React.useMemo(() => {
         if (previewSource === null) {

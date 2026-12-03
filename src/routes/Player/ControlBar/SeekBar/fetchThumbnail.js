@@ -54,12 +54,14 @@ const smallThumbnailUrl = (url, companion) => companion !== null && companionThu
     :
     null;
 
-const fetchThumbnail = async (url, signal, companion = null) => {
+// grid: a background request. The Android app decodes frames itself and keeps
+// its fastest decoder for the frame under the user's finger.
+const fetchThumbnail = async (url, signal, companion = null, grid = false) => {
     const stored = await readStoredThumbnail(url);
     if (stored !== null) {
         return URL.createObjectURL(stored);
     }
-    const blob = await fetchThumbnailBlob(url, signal, companion);
+    const blob = await fetchThumbnailBlob(url, signal, companion, grid);
     storeThumbnail(url, blob);
     return URL.createObjectURL(blob);
 };
@@ -70,7 +72,7 @@ const storedThumbnail = async (url) => {
     return stored !== null ? URL.createObjectURL(stored) : null;
 };
 
-const fetchThumbnailBlob = async (url, signal, companion) => {
+const fetchThumbnailBlob = async (url, signal, companion, grid) => {
     const small = smallThumbnailUrl(url, companion);
     if (small !== null) {
         const own = typeof AbortController === 'function' ? new AbortController() : null;
@@ -94,7 +96,7 @@ const fetchThumbnailBlob = async (url, signal, companion) => {
             signal?.removeEventListener('abort', stop);
         }
     }
-    const response = await fetch(url, { signal });
+    const response = await fetch(grid ? `${url}&grid=1` : url, { signal });
     if (!response.ok) {
         throw new Error(`Thumbnail request failed: ${response.status}`);
     }
