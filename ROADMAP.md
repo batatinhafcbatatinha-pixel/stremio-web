@@ -217,6 +217,20 @@ Casco Kotlin com WebView carregando a mesma interface (dos assets do APK) e play
 (HEVC, ASS, HDR). A ponte entre a interface e o mpv fala o mesmo protocolo do shell desktop, então
 o `ShellVideo` do web funciona sem mudanças. O protocolo fica num crate Rust compartilhado pelos
 dois cascos (JNI no Android). O servidor de streaming é o do PC, como na TV.
+Repositório: [`stremio-mobile`](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile).
+
+- [x] Casco Kotlin + WebView + libmpv (decodificação por hardware) + núcleo Rust por JNI. Testado no
+  S10e (Android 12) e no S26 (Android 17).
+- [x] Streams tocam direto no mpv, sem o conversor HLS do servidor (TV ao vivo: 55 s → 13 s para abrir).
+- [x] Voltar do Android: fecha menus e diálogos, sai do player, volta telas; só fecha o app na tela inicial.
+- [x] Preview de frames na timeline (servidor de streaming do PC; não trava sem o serviço local).
+- [x] Menu rápido pelo toque (engrenagem no menu ⋮): A-B, quadro a quadro, passo do salto, abertura,
+  próxima fonte, assistir juntos.
+- [x] Canais do YouTube em até 1080p (o servidor da TV entrega só a melhor variante do HLS).
+- [x] Desempenho medido (S10e, 9 min de torrent): ~8% de CPU, ~316 MB estáveis, sem travadas.
+- [x] APK de release assinado com chave própria (CI assina com os secrets do repositório).
+- [ ] Servidor de streaming no próprio celular (hoje precisa do PC na rede).
+- [ ] Android TV: testar com controle remoto num aparelho real.
 
 ### Depois
 
