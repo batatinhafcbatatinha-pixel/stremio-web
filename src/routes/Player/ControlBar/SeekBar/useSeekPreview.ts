@@ -357,9 +357,10 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         if (bucket === null) {
             return;
         }
-        // A prefetch must not delay the frame the user is looking at now.
+        // Nothing may delay the frame the user is looking at now: neither a
+        // prefetch nor a frame they already slid past.
         const inFlight = inFlightRef.current;
-        if (inFlight !== null && inFlight.prefetch && inFlight.bucket !== bucket && !cacheRef.current.has(bucket)) {
+        if (inFlight !== null && inFlight.bucket !== bucket && !cacheRef.current.has(bucket)) {
             inFlightRef.current = null;
             inFlight.abort();
         }
