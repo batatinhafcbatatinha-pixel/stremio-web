@@ -59,6 +59,7 @@ const ControlBar = React.forwardRef(({
     keyboardSeekTime,
     keyboardSeekStep,
     overlayHidden,
+    minimal,
     onVideoScaleChanged,
     onToggleStatisticsMenu,
     buttonsMenuOpen,
@@ -168,7 +169,8 @@ const ControlBar = React.forwardRef(({
                 keyboardSeekStep={keyboardSeekStep}
                 overlayHidden={overlayHidden}
             />
-            <div className={styles['control-bar-buttons-container']}>
+            {minimal ? <div className={styles['minimal-spacing']} /> : null}
+            <div className={styles['control-bar-buttons-container']} hidden={minimal}>
                 <Button className={classnames(styles['control-bar-button'], { 'disabled': typeof paused !== 'boolean' })} title={paused ? t('PLAYER_PLAY') : t('PLAYER_PAUSE')} tabIndex={-1} onMouseDown={onPlayPauseButtonMouseDown} onClick={onPlayPauseButtonClick}>
                     <Icon className={styles['icon']} name={typeof paused !== 'boolean' || paused ? 'play' : 'pause'} />
                 </Button>
@@ -281,6 +283,7 @@ ControlBar.propTypes = {
     keyboardSeekTime: PropTypes.number,
     keyboardSeekStep: PropTypes.number,
     overlayHidden: PropTypes.bool,
+    minimal: PropTypes.bool,
     introOutro: PropTypes.shape({
         intro: PropTypes.shape({
             from: PropTypes.number,

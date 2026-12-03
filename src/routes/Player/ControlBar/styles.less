@@ -12,8 +12,17 @@
         height: 2.5rem;
     }
 
+    .minimal-spacing {
+        height: 1.5rem;
+    }
+
     .control-bar-buttons-container {
         display: flex;
+
+        &[hidden] {
+            display: none;
+        }
+
         flex-direction: row;
         align-items: center;
         gap: 0.25rem;

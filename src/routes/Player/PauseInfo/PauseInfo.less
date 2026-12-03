@@ -1,0 +1,94 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+.pause-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 6rem 4rem 9rem 4rem;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.8) 35%, rgba(0, 0, 0, 0.35) 60%, transparent 80%);
+
+    > * {
+        max-width: min(40rem, 50%);
+    }
+    color: var(--primary-foreground-color);
+    animation: pause-info-in 600ms ease-out both;
+
+    .label {
+        font-size: 1rem;
+        opacity: 0.7;
+    }
+
+    .logo {
+        max-width: 24rem;
+        max-height: 8rem;
+        object-fit: contain;
+        object-position: left center;
+    }
+
+    .name {
+        font-size: 2.6rem;
+        font-weight: 600;
+        line-height: 1.15;
+    }
+
+    .episode {
+        font-size: 1.4rem;
+        font-weight: 500;
+    }
+
+    .facts {
+        font-size: 1.05rem;
+        opacity: 0.85;
+    }
+
+    .description {
+        font-size: 1.1rem;
+        line-height: 1.5;
+        max-height: 7.5em;
+        overflow: hidden;
+        opacity: 0.9;
+    }
+
+    .people {
+        font-size: 1rem;
+        opacity: 0.85;
+
+        .people-label {
+            opacity: 0.6;
+            margin-right: 0.5rem;
+        }
+    }
+}
+
+@keyframes pause-info-in {
+    from {
+        opacity: 0;
+        transform: translateX(-1.5rem);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media only screen and (max-width: 800px) {
+    .pause-info {
+        padding: 5rem 1.5rem 8rem 1.5rem;
+        background: rgba(0, 0, 0, 0.75);
+
+        > * {
+            max-width: 100%;
+        }
+
+        .name {
+            font-size: 1.8rem;
+        }
+
+        .description {
+            max-height: 4.5em;
+        }
+    }
+}

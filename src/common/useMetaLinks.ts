@@ -74,8 +74,7 @@ const useMetaLinks = (links: Link[] | null | undefined): MetaLinks => {
         });
 
         return {
-            groups: Array.from(groups, ([category, links]) => ({ category, links }))
-                .filter(({ category }) => category !== CONSTANTS.WRITERS_LINK_CATEGORY),
+            groups: Array.from(groups, ([category, links]) => ({ category, links })),
             imdb,
             share,
         };

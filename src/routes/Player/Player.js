@@ -36,6 +36,7 @@ const { loadHdrMode, mpvHdrProps } = require('stremio/common/hdrMode');
 const { CHANGED_EVENT: ANIME4K_CHANGED, loadAnime4kMode } = require('stremio/common/anime4k');
 const { default: SideDrawerButton } = require('./SideDrawerButton');
 const { default: SideDrawer } = require('./SideDrawer');
+const { default: PauseInfo } = require('./PauseInfo');
 const usePlayer = require('./usePlayer');
 const { default: usePlayOnDevice } = require('./usePlayOnDevice');
 const { default: useCastDevice } = require('./useCastDevice');
@@ -67,6 +68,8 @@ const GAMEPAD_HANDLER_ID = 'player';
 
 const CAST_DEVICES_REFRESH_INTERVAL = 5000;
 const TORRENT_METADATA_TIMEOUT_MS = 5000;
+const CINEMA_MODE_KEY = 'player.cinema';
+const PAUSE_INFO_DELAY_MS = 2500;
 
 const Player = () => {
     const { stream, streamTransportUrl, metaTransportUrl, type, id, videoId } = useParams();
@@ -197,6 +200,25 @@ const Player = () => {
     const [sideDrawerOpen, , closeSideDrawer, toggleSideDrawer] = useBinaryState(false);
     const [buttonsMenuOpen, , closeButtonsMenu, toggleButtonsMenu] = useBinaryState(false);
     const [quickMenuOpen, openQuickMenu, closeQuickMenu] = useBinaryState(false);
+    // Cinema mode: only the timeline when the controls show (Z / quick menu).
+    const [cinemaMode, setCinemaMode] = React.useState(() => {
+        try {
+            return globalThis.localStorage?.getItem(CINEMA_MODE_KEY) === '1';
+        } catch {
+            return false;
+        }
+    });
+    const toggleCinemaMode = React.useCallback(() => {
+        setCinemaMode((on) => {
+            const next = !on;
+            try {
+                globalThis.localStorage?.setItem(CINEMA_MODE_KEY, next ? '1' : '0');
+            } catch {
+                // storage unavailable
+            }
+            return next;
+        });
+    }, []);
 
     const menusOpen = React.useMemo(() => {
         return optionsMenuOpen || subtitlesMenuOpen || liveSyncMenuOpen || audioMenuOpen || speedMenuOpen || statisticsMenuOpen || castDevicesMenuOpen || sideDrawerOpen || buttonsMenuOpen || quickMenuOpen || nextVideoPopupOpen;
@@ -1078,6 +1100,7 @@ const Player = () => {
         });
     }, [abRepeatAvailable, abRepeat, video.state.time, t, toast]);
     useShortcut('abRepeat', onAbRepeatRequested, !menusOpen);
+    useShortcut('cinemaMode', toggleCinemaMode, !menusOpen);
 
     // Frame by frame (pauses first). AVPlay seeks to key frames, so it is web/desktop only.
     const frameStepAvailable = canSeek && !livePlayback && !globalThis.webapis?.avplay;
@@ -1170,7 +1193,8 @@ const Player = () => {
         watchPartyAvailable: video.state.stream !== null && canSeek,
         watchPartyLabel: partyRoom === null ? null : `${partyRoom} · ${watchParty.status === 'on' ? watchParty.members.length : '…'}`,
         watchPartyError: watchParty.status === 'error',
-    }), [partyRoom, watchParty.status, watchParty.members, sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat, frameStepAvailable, video.state.time]);
+        cinemaMode,
+    }), [cinemaMode, partyRoom, watchParty.status, watchParty.members, sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat, frameStepAvailable, video.state.time]);
 
     const onQuickMenuAction = React.useCallback(({ type, payload }) => {
         switch (type) {
@@ -1214,6 +1238,9 @@ const Player = () => {
             case 'watchParty':
                 onWatchPartyToggle();
                 break;
+            case 'cinemaMode':
+                toggleCinemaMode();
+                break;
             case 'openMenu':
                 closeMenus();
                 if (payload === 'subtitles') toggleSubtitlesMenu();
@@ -1222,7 +1249,7 @@ const Player = () => {
                 if (payload === 'statistics') openStatisticsMenu();
                 break;
         }
-    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onFrameStepRequested, onMarkIntroRequested, switchToNextSource, onWatchPartyToggle, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
+    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onFrameStepRequested, onMarkIntroRequested, switchToNextSource, onWatchPartyToggle, toggleCinemaMode, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
 
     const toggleQuickMenu = React.useCallback(() => {
         const wasOpen = quickMenuOpen;
@@ -1403,6 +1430,19 @@ const Player = () => {
         };
     }, []);
 
+    // Title info over the video after a few seconds paused.
+    const pauseInfoEligible = video.state.paused === true && video.state.loaded === true && error === null &&
+        !menusOpen && keyboardSeekTime === null && metaItemContent !== null && !isEpg && !casting;
+    const [pauseInfoVisible, setPauseInfoVisible] = React.useState(false);
+    React.useEffect(() => {
+        if (!pauseInfoEligible) {
+            setPauseInfoVisible(false);
+            return undefined;
+        }
+        const timer = setTimeout(() => setPauseInfoVisible(true), PAUSE_INFO_DELAY_MS);
+        return () => clearTimeout(timer);
+    }, [pauseInfoEligible]);
+
     React.useLayoutEffect(() => {
         return () => {
             clearTimeout(detailsHold.current?.timer);
@@ -1413,7 +1453,7 @@ const Player = () => {
     }, []);
 
     return (
-        <div ref={playerRef} className={classnames(styles['player-container'], { [styles['overlayHidden']]: overlayHidden })}
+        <div ref={playerRef} className={classnames(styles['player-container'], { [styles['overlayHidden']]: overlayHidden, [styles['cinema']]: cinemaMode })}
             onMouseDown={onContainerMouseDown}
             onMouseMove={onContainerMouseMove}
             onMouseOver={onContainerMouseMove}
@@ -1472,6 +1512,16 @@ const Player = () => {
                     :
                     null
             }
+            {
+                pauseInfoVisible ?
+                    <PauseInfo
+                        className={classnames(styles['layer'], styles['pause-info-layer'])}
+                        metaItem={metaItemContent}
+                        videoId={player.selected?.streamRequest?.path?.id ?? null}
+                    />
+                    :
+                    null
+            }
             <ContextMenu on={[video.containerRef, bufferingRef, errorRef]} autoClose>
                 <OptionsMenu
                     className={classnames(styles['layer'], styles['menu-layer'])}
@@ -1516,6 +1566,7 @@ const Player = () => {
                 keyboardSeekTime={keyboardSeekTime}
                 keyboardSeekStep={settings.seekTimeDuration}
                 overlayHidden={overlayHidden}
+                minimal={cinemaMode}
                 introOutro={introOutro}
                 statisticsAvailable={statisticsMenuAvailable}
                 onPlayRequested={onPlayRequested}

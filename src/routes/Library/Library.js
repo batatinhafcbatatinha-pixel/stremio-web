@@ -13,9 +13,11 @@ const { DelayedRenderer, Chips, Image, MainNavBars, LibItem, MultiselectMenu } =
 const { default: Placeholder } = require('./Placeholder');
 const useLibrary = require('./useLibrary');
 const useSelectableInputs = require('./useSelectableInputs');
+const { useLibraryGenres, genreOptions } = require('./useLibraryGenres');
 const styles = require('./styles');
 
 const SCROLL_TO_BOTTOM_TRESHOLD = 400;
+const GENRE_MIN_ITEMS = 20;
 
 function withModel(Library) {
     const LibraryWithModel = () => {
@@ -46,7 +48,7 @@ const Library = ({ model }) => {
     const urlParams = React.useMemo(() => ({
         type
     }), [type]);
-    const [queryParams] = useSearchParams();
+    const [queryParams, setQueryParams] = useSearchParams();
     const navigate = useNavigate();
     const { t } = useTranslation();
     const profile = useProfile();
@@ -60,6 +62,28 @@ const Library = ({ model }) => {
         }
     }, [hasNextPage, loadNextPage]);
     const onScroll = useOnScrollToBottom(onScrollToBottom, SCROLL_TO_BOTTOM_TRESHOLD);
+    // Lists by genre: the library split by the genres Cinemeta gives each title.
+    const genre = model === 'library' ? queryParams.get('genre') : null;
+    const genresById = useLibraryGenres(library.catalog, model === 'library');
+    const genres = React.useMemo(() => genreOptions(library.catalog, genresById), [library.catalog, genresById]);
+    const catalog = React.useMemo(() => genre === null ? library.catalog : library.catalog.filter((item) => (genresById[item._id] ?? []).includes(genre)), [library.catalog, genresById, genre]);
+    const genreSelect = React.useMemo(() => ({
+        options: [{ value: '', label: t('LIBRARY_ALL_GENRES') }]
+            .concat(genres.map(({ genre: name, count }) => ({ value: name, label: `${t(name)} (${count})` }))),
+        value: genre ?? '',
+        onSelect: (value) => {
+            setQueryParams((params) => {
+                const next = new URLSearchParams(params);
+                if (value) next.set('genre', value); else next.delete('genre');
+                return next;
+            }, { replace: true });
+        },
+    }), [genres, genre, t, setQueryParams]);
+    React.useEffect(() => {
+        if (genre !== null && hasNextPage && catalog.length < GENRE_MIN_ITEMS) {
+            loadNextPage();
+        }
+    }, [genre, hasNextPage, catalog.length, loadNextPage]);
     React.useLayoutEffect(() => {
         if (scrollContainerRef.current !== null && library.selected && library.selected.request.page === 1 && library.catalog.length !== 0) {
             scrollContainerRef.current.scrollTop = 0;
@@ -77,6 +101,12 @@ const Library = ({ model }) => {
                     <div className={styles['library-content']}>
                         <div className={styles['selectable-inputs-container']}>
                             <MultiselectMenu {...typeSelect} className={styles['select-input-container']} />
+                            {
+                                model === 'library' && (genres.length > 0 || genre !== null) ?
+                                    <MultiselectMenu {...genreSelect} className={styles['select-input-container']} />
+                                    :
+                                    null
+                            }
                             <Chips type={'chip'} {...sortChips} className={styles['select-input-container']} />
                         </div>
                         {
@@ -92,19 +122,19 @@ const Library = ({ model }) => {
                                     </div>
                                 </DelayedRenderer>
                                 :
-                                library.catalog.length === 0 ?
+                                catalog.length === 0 && (genre === null || !hasNextPage) ?
                                     <div className={styles['message-container']}>
                                         <Image
                                             className={styles['image']}
                                             src={require('/assets/images/empty.png')}
                                             alt={' '}
                                         />
-                                        <div className={styles['message-label']}>{model === 'library' ? t('LIBRARY_EMPTY') : t('BOARD_CONTINUE_WATCHING_EMPTY')}</div>
+                                        <div className={styles['message-label']}>{genre !== null && library.catalog.length > 0 ? t('LIBRARY_GENRE_EMPTY') : model === 'library' ? t('LIBRARY_EMPTY') : t('BOARD_CONTINUE_WATCHING_EMPTY')}</div>
                                     </div>
                                     :
                                     <div ref={scrollContainerRef} className={classnames(styles['meta-items-container'], 'animation-fade-in')} onScroll={onScroll}>
                                         {
-                                            library.catalog.map((libItem, index) => (
+                                            catalog.map((libItem, index) => (
                                                 <LibItem
                                                     {...libItem}
                                                     key={index}

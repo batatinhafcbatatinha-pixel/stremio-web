@@ -61,4 +61,13 @@ describe('quick menu', () => {
         expect(activateRow(row)).toEqual({ type: 'frameStep', payload: 1 });
         expect(buildRows(base).some((r) => r.id === 'frameStep')).toBe(false);
     });
+
+    it('toggles cinema mode', () => {
+        const row = buildRows({ ...base, cinemaMode: false }).find((r) => r.id === 'cinemaMode');
+        expect(row).toMatchObject({ value: 'OFF', translateValue: true });
+        expect(buildRows({ ...base, cinemaMode: true }).find((r) => r.id === 'cinemaMode').value).toBe('ON');
+        expect(changeRow(row, 1, base)).toEqual({ type: 'cinemaMode', payload: null });
+        expect(activateRow(row)).toEqual({ type: 'cinemaMode', payload: null });
+        expect(buildRows(base).some((r) => r.id === 'cinemaMode')).toBe(false);
+    });
 });

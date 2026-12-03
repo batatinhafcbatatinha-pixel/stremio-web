@@ -108,8 +108,8 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 ### 12. Interface cinematográfica para TV
 - [ ] **[TV]** Posters grandes, navegação horizontal, animações leves (performance Tizen). *(feito: sem desfoque de fundo na TV, o efeito mais pesado para a GPU)*
 - [x] **[TV]** Backdrop dinâmico ao focar um título na tela inicial (controle/teclado). *(sinopse/elenco/nota ficam na página de detalhes)*
-- [ ] **[ALL]** Modo cinema: interface minimalista.
-- [ ] **[ALL]** Multi-view: informações do título durante a reprodução.
+- [x] **[ALL]** Modo cinema: no player, só a barra de tempo (tecla Z ou menu rápido › Modo cinema; lembrado no aparelho). Testado no app de Windows.
+- [x] **[ALL]** Multi-view: informações do título durante a reprodução. Pausado por 2,5 s, o player mostra logo, episódio, ano, duração, IMDb, gêneros, sinopse (do episódio, se houver), direção e elenco; a gaveta lateral continua com episódios e links. Testado com vídeo real no app de Windows.
 
 ### 13. Busca
 - [x] **[TV]** Voz (Samsung voice API, TVs 2021+): "procurar ..." abre a busca; play, pausa, parar, avançar, voltar, próximo e anterior. *(testado só com a API simulada)*
@@ -122,14 +122,14 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 
 ### 15. Página de detalhes aprimorada
 - [x] **[ALL]** Filmografia do diretor ("Mais de <diretor>"); elenco: clicar no nome já busca a filmografia.
-- [ ] **[ALL]** Roteiristas.
+- [x] **[ALL]** Roteiristas (o Cinemeta já mandava; a interface escondia).
 - [x] **[ALL]** Títulos semelhantes ("Semelhantes"): mesmo tipo, por gêneros, diretores e elenco em comum + nota IMDb.
 - [ ] **[ALL]** Curiosidades, trilha sonora.
 - [ ] **[ALL]** Notas IMDb, TMDB e Rotten Tomatoes.
 
 ### 16. Listas inteligentes
 - [x] **[ALL]** Favoritos, Assistir novamente, Abandonei (botão ♥ nos detalhes; linhas na tela inicial; abandonados saem de "Continuar assistindo" e das recomendações). "Quero assistir" = biblioteca do Stremio.
-- [ ] **[ALL]** Listas por gênero.
+- [x] **[ALL]** Listas por gênero: filtro de gênero na Biblioteca, com a contagem por gênero (gêneros do Cinemeta, em cache).
 - [ ] **[ALL]** Sincronização entre dispositivos.
 
 ### 17. Calendário e coleções
@@ -211,7 +211,9 @@ oficial já é Rust (WebView2 + mpv desenhando direto na janela).
 - [x] Anime4K pelo mpv (shaders oficiais, modos A/B/C e rápidos), em Configurações › Aparelho.
 - [x] Convive com o Stremio oficial (pipe e AppId próprios, atualizador oficial desligado); janela mínima 400×260.
 - [x] Zip portátil (`scripts/fork-assets.ps1 -Package`). Testado: abre, carrega o catálogo e fala com o servidor.
-- [ ] Testar reprodução e Anime4K com um vídeo real; publicar o zip em Releases; instalador (Inno Setup).
+- [x] Reprodução e Anime4K com vídeo real (filme de domínio público, 1080p): toca no mpv; o Anime4K liga e desliga durante o vídeo (GPU do app: 5% desligado, 89% em A rápido, 93–96% em A, num notebook).
+- [x] Instalador (Inno Setup, `setup/Stremio.iss`): instala por usuário em `%LOCALAPPDATA%\Programs\Stremio Fork`, com associações próprias (`StremioFork.*`), sem tomar `stremio://` ou `magnet:` de outro app e sem abrir a página da Stremio ao desinstalar. Testado aqui: instala em silêncio, abre e entra na conta.
+- [ ] Publicar o zip e o instalador em Releases.
 
 ### Celular (Android)
 

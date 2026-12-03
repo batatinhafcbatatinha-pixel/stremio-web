@@ -89,6 +89,9 @@ const buildRows = (state) => {
             translateValue: state.watchPartyError || !state.watchPartyLabel,
         });
     }
+    if (typeof state.cinemaMode === 'boolean') {
+        rows.push({ id: 'cinemaMode', label: 'QUICK_MENU_CINEMA_MODE', value: state.cinemaMode ? 'ON' : 'OFF', translateValue: true });
+    }
     if (state.statisticsAvailable) {
         rows.push({ id: 'statistics', label: 'QUICK_MENU_STATISTICS', value: '' });
     }
@@ -128,6 +131,8 @@ const changeRow = (row, direction, state, fast = false) => {
             return { type: 'markIntro', payload: null };
         case 'watchParty':
             return { type: 'watchParty', payload: null };
+        case 'cinemaMode':
+            return { type: 'cinemaMode', payload: null };
         default:
             return null;
     }
@@ -157,6 +162,8 @@ const activateRow = (row) => {
             return { type: 'markIntro', payload: null };
         case 'watchParty':
             return { type: 'watchParty', payload: null };
+        case 'cinemaMode':
+            return { type: 'cinemaMode', payload: null };
         default:
             return null;
     }

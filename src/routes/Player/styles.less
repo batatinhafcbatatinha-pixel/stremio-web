@@ -8,6 +8,12 @@
 
 @background-color: rgba(0, 0, 0, 1);
 
+.player-container.cinema {
+    .nav-bar-layer, .side-drawer-button-layer {
+        display: none;
+    }
+}
+
 html:not(.active-slider-within) {
     .player-container.overlayHidden {
         cursor: none;
@@ -36,6 +42,10 @@ html:not(.active-slider-within) {
 
         &.buffering-layer, &.error-layer {
             background: transparent;
+        }
+
+        &.pause-info-layer {
+            pointer-events: none;
         }
 
         &.background-layer {

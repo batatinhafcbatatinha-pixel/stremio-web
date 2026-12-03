@@ -10,7 +10,7 @@ const { abandonedIds } = require('./customLists');
 
 const CINEMETA = 'https://v3-cinemeta.strem.io';
 const META_CACHE_KEY = 'taste.meta';
-const META_CACHE_MAX = 400;
+const META_CACHE_MAX = 1000;
 const META_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_SEEDS = 40;
 const TOP_GENRES = 3;

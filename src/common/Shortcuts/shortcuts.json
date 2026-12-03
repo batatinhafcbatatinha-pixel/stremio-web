@@ -125,6 +125,11 @@
                 "combos": [["R"]]
             },
             {
+                "name": "cinemaMode",
+                "label": "SETTINGS_SHORTCUT_CINEMA_MODE",
+                "combos": [["Z"]]
+            },
+            {
                 "name": "quickMenu",
                 "label": "SETTINGS_SHORTCUT_MENU_QUICK",
                 "combos": [["Q"]]
