@@ -20,6 +20,7 @@ const { default: GamepadModal } = require('./GamepadModal');
 const { default: ProfileSessionGate } = require('./ProfileSessionGate');
 const { default: useInterfaceScale } = require('./useInterfaceScale');
 const { TIZEN_REMOTE_KEYS, isRemoteBack } = require('stremio/common/Shortcuts/keyboard');
+const isModalOpen = require('stremio/common/isModalOpen');
 const { isTV } = require('stremio/common/Platform/device');
 
 // Tizen only delivers media, color and number keys to apps that register them.
@@ -118,7 +119,7 @@ const App = () => {
     React.useEffect(() => {
         if (inPlayer) return undefined;
         const onKeyDown = (event) => {
-            if (isRemoteBack(event) && !event.defaultPrevented && !document.querySelector('[class*="modal"]')) {
+            if (isRemoteBack(event) && !event.defaultPrevented && !isModalOpen()) {
                 event.preventDefault();
                 goBack();
             }
