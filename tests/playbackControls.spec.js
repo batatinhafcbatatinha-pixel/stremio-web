@@ -49,3 +49,12 @@ describe('playback controls', () => {
         expect(activateRow(ab)).toEqual({ type: 'abRepeat', payload: null });
     });
 });
+
+describe('precise clock', () => {
+    const { formatClock } = require('../src/routes/Player/playbackControls');
+    it('shows milliseconds only when asked', () => {
+        expect(formatClock(62042)).toBe('1:02');
+        expect(formatClock(62042, true)).toBe('1:02.042');
+        expect(formatClock(3723005, true)).toBe('1:02:03.005');
+    });
+});

@@ -63,6 +63,7 @@ const ControlBar = React.forwardRef(({
     onToggleStatisticsMenu,
     buttonsMenuOpen,
     onToggleButtonsMenu,
+    onToggleQuickMenu,
     onTouchEnd,
     ...props
 }, ref) => {
@@ -89,6 +90,9 @@ const ControlBar = React.forwardRef(({
     }, []);
     const onCastDevicesButtonMouseDown = React.useCallback((event) => {
         event.nativeEvent.castDevicesMenuClosePrevented = true;
+    }, []);
+    const onQuickMenuButtonMouseDown = React.useCallback((event) => {
+        event.nativeEvent.quickMenuClosePrevented = true;
     }, []);
     const onPlayPauseButtonMouseDown = React.useCallback((event) => {
         event.nativeEvent.liveSyncMenuClosePrevented = true;
@@ -236,6 +240,15 @@ const ControlBar = React.forwardRef(({
                     <Button className={classnames(styles['control-bar-button'], { 'disabled': !stream })} tabIndex={-1} onMouseDown={onOptionsButtonMouseDown} onClick={onToggleOptionsMenu}>
                         <Icon className={styles['icon']} name={'more-horizontal'} />
                     </Button>
+                    {
+                        // A-B, frame by frame, jump step, intro marks…: on a phone there is no Q key or OK button.
+                        typeof onToggleQuickMenu === 'function' ?
+                            <Button className={styles['control-bar-button']} title={t('QUICK_MENU_TITLE_BUTTON')} tabIndex={-1} onMouseDown={onQuickMenuButtonMouseDown} onClick={onToggleQuickMenu}>
+                                <Icon className={styles['icon']} name={'settings'} />
+                            </Button>
+                            :
+                            null
+                    }
                 </div>
             </div>
         </div>
@@ -293,6 +306,7 @@ ControlBar.propTypes = {
     onToggleStatisticsMenu: PropTypes.func,
     buttonsMenuOpen: PropTypes.bool,
     onToggleButtonsMenu: PropTypes.func,
+    onToggleQuickMenu: PropTypes.func,
     onMouseOver: PropTypes.func,
     onMouseMove: PropTypes.func,
     onTouchEnd: PropTypes.func,

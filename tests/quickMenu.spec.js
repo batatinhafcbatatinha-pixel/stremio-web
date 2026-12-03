@@ -51,4 +51,14 @@ describe('quick menu', () => {
         expect(activateRow(rows[0])).toEqual({ type: 'openMenu', payload: 'subtitles' });
         expect(activateRow(rows[5])).toEqual({ type: 'openMenu', payload: 'statistics' });
     });
+
+    it('steps frame by frame with ‹ › (touch) and ← → (remote)', () => {
+        const state = { ...base, frameStepAvailable: true, frameStepLabel: '1:02.042' };
+        const row = buildRows(state).find((r) => r.id === 'frameStep');
+        expect(row.value).toBe('1:02.042');
+        expect(changeRow(row, -1, state)).toEqual({ type: 'frameStep', payload: -1 });
+        expect(changeRow(row, 1, state)).toEqual({ type: 'frameStep', payload: 1 });
+        expect(activateRow(row)).toEqual({ type: 'frameStep', payload: 1 });
+        expect(buildRows(base).some((r) => r.id === 'frameStep')).toBe(false);
+    });
 });

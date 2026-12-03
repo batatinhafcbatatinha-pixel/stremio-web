@@ -33,12 +33,14 @@ const abLoopTarget = (state, time) => {
     return time >= state.b || time < state.a - 2000 ? state.a : null;
 };
 
-const formatClock = (time) => {
+// precise: with milliseconds (frame stepping).
+const formatClock = (time, precise = false) => {
     const total = Math.max(0, Math.floor(time / 1000));
     const hours = Math.floor(total / 3600);
     const minutes = Math.floor(total / 60) % 60;
     const seconds = String(total % 60).padStart(2, '0');
-    return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
+    const clock = hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
+    return precise ? `${clock}.${String(Math.floor(Math.max(0, time) % 1000)).padStart(3, '0')}` : clock;
 };
 
 const abLabel = (state) => {

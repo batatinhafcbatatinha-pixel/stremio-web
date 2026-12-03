@@ -5,13 +5,18 @@ const PropTypes = require('prop-types');
 const classnames = require('classnames');
 const { useTranslation } = require('react-i18next');
 const { getKeyboardShortcutKey } = require('stremio/common/Shortcuts/keyboard');
+const { usePlatform } = require('stremio/common');
 const { buildRows, changeRow, activateRow } = require('./quickMenuModel');
 const styles = require('./styles');
+
+// Rows that only open or run something: no ‹ › to change them.
+const NO_ARROWS = ['statistics', 'nextSource'];
 
 // Remote-first menu over the video: ↑/↓ pick a row, ←/→ change it,
 // OK opens the full menu for that row, Back closes (handled by the player).
 const QuickMenu = React.forwardRef(({ className, state, onAction, onClose }, ref) => {
     const { t } = useTranslation();
+    const platform = usePlatform();
     const rows = React.useMemo(() => buildRows(state), [state]);
     const [focused, setFocused] = React.useState(0);
     const focusedIndex = Math.min(focused, Math.max(0, rows.length - 1));
@@ -81,14 +86,14 @@ const QuickMenu = React.forwardRef(({ className, state, onAction, onClose }, ref
                     >
                         <div className={styles['label']}>{t(row.label)}</div>
                         <div className={styles['value-container']}>
-                            {row.id !== 'statistics' && row.id !== 'nextSource' ? <span className={styles['arrow']} data-index={index} data-direction={-1} onClick={onArrowClick}>‹</span> : null}
+                            {!NO_ARROWS.includes(row.id) ? <span className={styles['arrow']} data-index={index} data-direction={-1} onClick={onArrowClick}>‹</span> : null}
                             <span className={styles['value']}>{row.translateValue ? t(row.value) : row.value}</span>
-                            {row.id !== 'statistics' && row.id !== 'nextSource' ? <span className={styles['arrow']} data-index={index} data-direction={1} onClick={onArrowClick}>›</span> : <span className={styles['arrow']}>›</span>}
+                            {!NO_ARROWS.includes(row.id) ? <span className={styles['arrow']} data-index={index} data-direction={1} onClick={onArrowClick}>›</span> : <span className={styles['arrow']}>›</span>}
                         </div>
                     </div>
                 ))
             }
-            <div className={styles['hint']}>{t('QUICK_MENU_HINT')}</div>
+            <div className={styles['hint']}>{t(platform.isMobile ? 'QUICK_MENU_HINT_TOUCH' : 'QUICK_MENU_HINT')}</div>
         </div>
     );
 });

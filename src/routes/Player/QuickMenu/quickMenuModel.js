@@ -64,6 +64,9 @@ const buildRows = (state) => {
     if (state.abRepeatAvailable) {
         rows.push({ id: 'abRepeat', label: 'QUICK_MENU_AB_REPEAT', value: state.abRepeatLabel ?? 'QUICK_MENU_AB_OFF', translateValue: !state.abRepeatLabel });
     }
+    if (state.frameStepAvailable) {
+        rows.push({ id: 'frameStep', label: 'QUICK_MENU_FRAME_STEP', value: state.frameStepLabel ?? '' });
+    }
     if (state.introMarkAvailable) {
         rows.push({
             id: 'markIntro',
@@ -119,6 +122,8 @@ const changeRow = (row, direction, state, fast = false) => {
         }
         case 'abRepeat':
             return { type: 'abRepeat', payload: null };
+        case 'frameStep':
+            return { type: 'frameStep', payload: direction };
         case 'markIntro':
             return { type: 'markIntro', payload: null };
         case 'watchParty':
@@ -146,6 +151,8 @@ const activateRow = (row) => {
             return { type: 'scale', payload: null };
         case 'abRepeat':
             return { type: 'abRepeat', payload: null };
+        case 'frameStep':
+            return { type: 'frameStep', payload: 1 };
         case 'markIntro':
             return { type: 'markIntro', payload: null };
         case 'watchParty':

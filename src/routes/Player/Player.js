@@ -1080,13 +1080,16 @@ const Player = () => {
 
     // Frame by frame (pauses first). AVPlay seeks to key frames, so it is web/desktop only.
     const frameStepAvailable = canSeek && !livePlayback && !globalThis.webapis?.avplay;
-    useShortcut('frameStep', React.useCallback((combo) => {
+    const onFrameStepRequested = React.useCallback((direction) => {
         if (!frameStepAvailable) return;
         if (!video.state.paused) {
             onPauseRequested();
         }
-        commitSeek(frameStepTarget(video.state.time, combo === 0 ? -1 : 1, mediaInfo.info?.video?.fps));
-    }, [frameStepAvailable, video.state.paused, video.state.time, mediaInfo.info, onPauseRequested, commitSeek]), !menusOpen);
+        commitSeek(frameStepTarget(video.state.time, direction, mediaInfo.info?.video?.fps));
+    }, [frameStepAvailable, video.state.paused, video.state.time, mediaInfo.info, onPauseRequested, commitSeek]);
+    useShortcut('frameStep', React.useCallback((combo) => {
+        onFrameStepRequested(combo === 0 ? -1 : 1);
+    }, [onFrameStepRequested]), !menusOpen);
 
     // Manual intro marks (quick menu): OK marks the start, OK again the end; OK on a saved mark clears it.
     const [introMarkStart, setIntroMarkStart] = React.useState(null);
@@ -1151,13 +1154,15 @@ const Player = () => {
         seekTimeDuration: canSeek ? settings.seekTimeDuration : null,
         abRepeatAvailable,
         abRepeatLabel: abLabel(abRepeat),
+        frameStepAvailable,
+        frameStepLabel: Number.isFinite(video.state.time) ? formatClock(video.state.time, true) : null,
         introMarkAvailable: skipSegments.available && canSeek,
         nextSourceAvailable: loadSourceQueue(sourceQueueId).length > 0,
         introMarkLabel,
         watchPartyAvailable: video.state.stream !== null && canSeek,
         watchPartyLabel: partyRoom === null ? null : `${partyRoom} · ${watchParty.status === 'on' ? watchParty.members.length : '…'}`,
         watchPartyError: watchParty.status === 'error',
-    }), [partyRoom, watchParty.status, watchParty.members, sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat]);
+    }), [partyRoom, watchParty.status, watchParty.members, sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat, frameStepAvailable, video.state.time]);
 
     const onQuickMenuAction = React.useCallback(({ type, payload }) => {
         switch (type) {
@@ -1189,6 +1194,9 @@ const Player = () => {
             case 'abRepeat':
                 onAbRepeatRequested();
                 break;
+            case 'frameStep':
+                onFrameStepRequested(payload);
+                break;
             case 'markIntro':
                 onMarkIntroRequested();
                 break;
@@ -1206,13 +1214,14 @@ const Player = () => {
                 if (payload === 'statistics') openStatisticsMenu();
                 break;
         }
-    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onMarkIntroRequested, switchToNextSource, onWatchPartyToggle, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
+    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onFrameStepRequested, onMarkIntroRequested, switchToNextSource, onWatchPartyToggle, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
 
-    useShortcut('quickMenu', React.useCallback(() => {
+    const toggleQuickMenu = React.useCallback(() => {
         const wasOpen = quickMenuOpen;
         closeMenus();
         if (!wasOpen) openQuickMenu();
-    }, [quickMenuOpen, closeMenus, openQuickMenu]), routeFocused);
+    }, [quickMenuOpen, closeMenus, openQuickMenu]);
+    useShortcut('quickMenu', toggleQuickMenu, routeFocused);
 
     React.useEffect(() => {
         if (!routeFocused) return undefined;
@@ -1525,6 +1534,7 @@ const Player = () => {
                 onToggleSideDrawer={toggleSideDrawer}
                 buttonsMenuOpen={buttonsMenuOpen}
                 onToggleButtonsMenu={toggleButtonsMenu}
+                onToggleQuickMenu={toggleQuickMenu}
                 onMouseDown={onBarMouseDown}
                 onTouchEnd={onContainerMouseLeave}
             />
