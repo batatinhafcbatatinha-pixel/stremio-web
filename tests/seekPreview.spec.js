@@ -1,6 +1,6 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
-const { buildThumbnailUrlFactory, toBucket } = require('../src/routes/Player/ControlBar/SeekBar/seekPreviewUrl');
+const { buildThumbnailUrlFactory, toBucket, warmupBuckets, BUCKET_MS } = require('../src/routes/Player/ControlBar/SeekBar/seekPreviewUrl');
 
 const SERVER = 'http://127.0.0.1:11470/';
 const HASH = 'ABCDEF0123456789ABCDEF0123456789ABCDEF01';
@@ -39,5 +39,36 @@ describe('seek preview thumbnail url', () => {
         expect(toBucket(4999)).toBe(0);
         expect(toBucket(5000)).toBe(5000);
         expect(toBucket(-10)).toBe(0);
+    });
+});
+
+describe('seek preview warm-up grid', () => {
+    it('covers the whole video coarse to fine', () => {
+        const duration = 100 * 60 * 1000;
+        const buckets = warmupBuckets(duration, 120);
+        expect(buckets.length).toBe(120);
+        expect(new Set(buckets).size).toBe(buckets.length);
+        buckets.forEach((bucket) => {
+            expect(bucket % BUCKET_MS).toBe(0);
+            expect(bucket).toBeGreaterThanOrEqual(0);
+            expect(bucket).toBeLessThan(duration);
+        });
+        // The middle first, then the quarters.
+        expect(Math.abs(buckets[0] - duration / 2)).toBeLessThan(duration / 100);
+        expect(Math.abs(buckets[1] - duration / 4)).toBeLessThan(duration / 100);
+        expect(Math.abs(buckets[2] - duration * 3 / 4)).toBeLessThan(duration / 100);
+        // Every part of the timeline has a frame near it.
+        const sorted = [...buckets].sort((a, b) => a - b);
+        for (let i = 1; i < sorted.length; i++) {
+            expect(sorted[i] - sorted[i - 1]).toBeLessThanOrEqual(duration / 120 + BUCKET_MS);
+        }
+    });
+
+    it('keeps frames at least 10 s apart and handles bad input', () => {
+        expect(warmupBuckets(60000, 120).length).toBe(6);
+        expect(warmupBuckets(3000, 120).length).toBe(1);
+        expect(warmupBuckets(NaN, 120)).toEqual([]);
+        expect(warmupBuckets(0, 120)).toEqual([]);
+        expect(warmupBuckets(60000, 0)).toEqual([]);
     });
 });

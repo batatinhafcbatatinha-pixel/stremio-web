@@ -34,7 +34,8 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** Fallback: sem servidor/stream incompatível/falhas repetidas → só o tempo.
 - [x] **[TV]** Setas: tira estilo Netflix com cena anterior, atual e próxima (passo do salto, mín. 10 s); mouse/arrasto mantém um quadro só. Testado com vídeo de contador.
 - [ ] **[TV]** Testar na Samsung: o app Tizen só tem servidor de streaming se apontar para um PC/servidor na rede.
-- [ ] **[ALL]** Pré-geração em sprite sheet + WebVTT (servidor próprio) para preview instantâneo; hoje cada frame leva ~0,3–2 s e, em torrent, baixa pedaços daquela posição.
+- [x] **[ALL]** Preview instantâneo: com o vídeo tocando, o player carrega em segundo plano uma grade de miniaturas da duração inteira (do meio para as pontas, cada vez mais densa; 120 quadros, ou 60 em torrent depois de 10 s). Ao passar o mouse, a mais próxima aparece na hora e o quadro exato vem por cima. Medido no app de Windows com torrent: imagem em 16–33 ms (antes ~1–3 s), quadro exato em ~1–2 s.
+  - [ ] Sprite sheet + WebVTT gerado de uma vez (servidor próprio), para não depender de um pedido por quadro.
 - [x] **[ALL]** Miniaturas reduzidas no serviço local (`/thumb` do `stremio-subgen`): 21 KB → 7 KB no vídeo de teste; sem o serviço, usa o quadro do servidor como antes.
 
 ### 2. Navegação por controle remoto (D-pad)

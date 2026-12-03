@@ -42,4 +42,44 @@ const buildThumbnailUrlFactory = (stream, streamingServerUrl) => {
 
 const toBucket = (time) => Math.max(0, Math.floor(time / BUCKET_MS) * BUCKET_MS);
 
-module.exports = { buildThumbnailUrlFactory, toBucket, BUCKET_MS };
+// Frames loaded in the background so hovering shows one at once: an even grid
+// over the whole video, coarse to fine (middle, quarters, eighths...), so the
+// timeline is covered early and gets denser while it plays.
+const WARMUP_MIN_SPACING_MS = 10000;
+
+const warmupBuckets = (durationMs, maxCount) => {
+    if (!Number.isFinite(durationMs) || durationMs <= 0 || !(maxCount > 0)) {
+        return [];
+    }
+    const count = Math.max(1, Math.min(maxCount, Math.floor(durationMs / WARMUP_MIN_SPACING_MS)));
+    const spacing = durationMs / count;
+    const order = [];
+    const seen = new Set();
+    // Breadth-first halving of [0, count): 1/2, 1/4, 3/4, 1/8, 3/8...
+    for (let parts = 1; order.length < count && parts <= count * 2; parts *= 2) {
+        for (let k = 1; k < parts * 2; k += 2) {
+            const index = Math.min(count - 1, Math.floor(k * count / (parts * 2)));
+            if (!seen.has(index)) {
+                seen.add(index);
+                order.push(index);
+            }
+        }
+    }
+    for (let index = 0; index < count; index++) {
+        if (!seen.has(index)) {
+            order.push(index);
+        }
+    }
+    const buckets = [];
+    const bucketSet = new Set();
+    order.forEach((index) => {
+        const bucket = toBucket((index + 0.5) * spacing);
+        if (!bucketSet.has(bucket)) {
+            bucketSet.add(bucket);
+            buckets.push(bucket);
+        }
+    });
+    return buckets;
+};
+
+module.exports = { buildThumbnailUrlFactory, toBucket, warmupBuckets, BUCKET_MS };

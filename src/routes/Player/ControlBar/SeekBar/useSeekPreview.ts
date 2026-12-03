@@ -4,9 +4,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 const { fetchThumbnail } = require('./fetchThumbnail') as { fetchThumbnail: (url: string, signal: AbortSignal | undefined, companion: string | null) => Promise<string> };
 const { companionServiceUrl } = require('../../companionService') as { companionServiceUrl: (streamingServerUrl: string | null) => string | null };
-const { buildThumbnailUrlFactory, toBucket, BUCKET_MS } = require('./seekPreviewUrl') as {
+const { buildThumbnailUrlFactory, toBucket, warmupBuckets, BUCKET_MS } = require('./seekPreviewUrl') as {
     buildThumbnailUrlFactory: (stream: object | null, streamingServerUrl: string | null) => ((seconds: number) => string) | null,
     toBucket: (time: number) => number,
+    warmupBuckets: (durationMs: number, maxCount: number) => number[],
     BUCKET_MS: number,
 };
 
@@ -15,9 +16,11 @@ const { buildThumbnailUrlFactory, toBucket, BUCKET_MS } = require('./seekPreview
 // Frames are extracted on demand by the streaming server endpoint
 // `GET /thumb.jpg?from=<mediaURL>&at=<seconds>` (ffmpeg, one frame), or the
 // path form `GET /<infoHash>/<fileIdx>/thumb.jpg?at=<seconds>` for torrents.
-// Nothing is pre-generated: for torrents every thumbnail forces the engine to
-// download pieces at that position, so requests are debounced, serialized
-// (one in flight, latest wins) and cached.
+// While the video plays, a grid of frames over the whole timeline loads in the
+// background (warm-up), so hovering shows the nearest one at once while the
+// exact frame loads. Torrents get a smaller grid, later: every frame makes the
+// engine download pieces at that position. Requests are debounced, serialized
+// (one in flight, the frame under the pointer first) and cached.
 //
 // The server returns full resolution JPEGs (up to 4K). They are downscaled to
 // 384 px before caching (fetchThumbnail.js), so the cache stays small on TVs.
@@ -33,6 +36,8 @@ type Props = {
     // Keyboard / remote: also load the scenes one step before and after
     // (milliseconds), shown beside the current one.
     stripStep?: number | null,
+    // The video is playing smoothly: load the background grid.
+    warm?: boolean,
 };
 
 type Preview = {
@@ -41,14 +46,23 @@ type Preview = {
     exact: boolean,
 };
 
-const DEBOUNCE_MS = 120;
+const DEBOUNCE_MS = 60;
 const REQUEST_TIMEOUT_MS = 20000;
-const MAX_CACHE_ENTRIES = 150;
+const MAX_CACHE_ENTRIES = 300;
 const MAX_CONSECUTIVE_FAILURES = 3;
 const NEAREST_MAX_DISTANCE_MS = 60000;
 const PREFETCH_AHEAD = 2;
+const WARMUP_FRAMES = 120;
+const WARMUP_FRAMES_TORRENT = 60;
+const WARMUP_DELAY_MS = 3000;
+const WARMUP_DELAY_TORRENT_MS = 10000;
+// Background frames that fail are skipped; a few in a row stop the grid
+// without turning off the preview under the pointer.
+const MAX_WARMUP_FAILURES = 3;
 
-const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, enabled, prefetch = false, stripStep = null }: Props) => {
+const isTorrent = (stream: object | null) => stream !== null && typeof (stream as { infoHash?: unknown }).infoHash === 'string';
+
+const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, enabled, prefetch = false, stripStep = null, warm = false }: Props) => {
     const buildUrl = useMemo(() => buildThumbnailUrlFactory(stream, streamingServerUrl), [stream, streamingServerUrl]);
     const [failed, setFailed] = useState(false);
     const [version, setVersion] = useState(0);
@@ -63,6 +77,17 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     stripStepRef.current = stripStep;
     const durationRef = useRef(duration);
     durationRef.current = duration;
+    const torrent = useMemo(() => isTorrent(stream), [stream]);
+    const warmupMax = torrent ? WARMUP_FRAMES_TORRENT : WARMUP_FRAMES;
+    const warmup = useMemo(() => duration !== null && Number.isFinite(duration) ? warmupBuckets(duration as number, warmupMax) : [], [duration, warmupMax]);
+    const [warming, setWarming] = useState(false);
+    const warmupRef = useRef<number[]>([]);
+    warmupRef.current = warming ? warmup : [];
+    // Grid buckets stay cached: hover frames are evicted first.
+    const warmupSetRef = useRef(new Set<number>());
+    warmupSetRef.current = new Set(warmup);
+    const warmupSkipRef = useRef(new Set<number>());
+    const warmupFailuresRef = useRef(0);
     const failuresRef = useRef(0);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const buildUrlRef = useRef(buildUrl);
@@ -79,7 +104,16 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         const cache = cacheRef.current;
         cache.set(bucket, src);
         while (cache.size > MAX_CACHE_ENTRIES) {
-            const oldest = cache.keys().next().value as number;
+            let oldest: number | undefined;
+            for (const key of cache.keys()) {
+                if (!warmupSetRef.current.has(key)) {
+                    oldest = key;
+                    break;
+                }
+            }
+            if (oldest === undefined) {
+                oldest = cache.keys().next().value as number;
+            }
             const oldestSrc = cache.get(oldest);
             if (typeof oldestSrc === 'string') {
                 URL.revokeObjectURL(oldestSrc);
@@ -91,8 +125,15 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     const nextTarget = useCallback((): { bucket: number, prefetch: boolean } | null => {
         const wanted = wantedRef.current;
         const cache = cacheRef.current;
+        const nextWarmup = () => {
+            if (warmupFailuresRef.current >= MAX_WARMUP_FAILURES) {
+                return null;
+            }
+            const bucket = warmupRef.current.find((item) => !cache.has(item) && !warmupSkipRef.current.has(item));
+            return bucket === undefined ? null : { bucket, prefetch: true };
+        };
         if (wanted === null) {
-            return null;
+            return nextWarmup();
         }
         if (!cache.has(wanted)) {
             return { bucket: wanted, prefetch: false };
@@ -112,20 +153,19 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
                 }
             }
         }
-        if (!prefetchRef.current || time === null || delta === 0) {
-            return null;
-        }
-        for (let step = 1; step <= PREFETCH_AHEAD; step++) {
-            const target = time + step * delta;
-            if (target < 0 || duration !== null && Number.isFinite(duration) && target >= duration) {
-                break;
+        if (prefetchRef.current && time !== null && delta !== 0) {
+            for (let step = 1; step <= PREFETCH_AHEAD; step++) {
+                const target = time + step * delta;
+                if (target < 0 || duration !== null && Number.isFinite(duration) && target >= duration) {
+                    break;
+                }
+                const bucket = toBucket(target);
+                if (!cache.has(bucket)) {
+                    return { bucket, prefetch: true };
+                }
             }
-            const bucket = toBucket(target);
-            if (!cache.has(bucket)) {
-                return { bucket, prefetch: true };
-            }
         }
-        return null;
+        return nextWarmup();
     }, []);
 
     const pump = useCallback(() => {
@@ -150,12 +190,21 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
                     URL.revokeObjectURL(src);
                     return;
                 }
-                failuresRef.current = 0;
+                if (request.prefetch) {
+                    warmupFailuresRef.current = 0;
+                } else {
+                    failuresRef.current = 0;
+                }
                 store(bucket, src);
                 setVersion((value) => value + 1);
             })
             .catch(() => {
                 if (inFlightRef.current !== request) {
+                    return;
+                }
+                if (request.prefetch) {
+                    warmupSkipRef.current.add(bucket);
+                    warmupFailuresRef.current += 1;
                     return;
                 }
                 failuresRef.current += 1;
@@ -180,10 +229,30 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         inFlightRef.current = null;
         wantedRef.current = null;
         failuresRef.current = 0;
+        warmupFailuresRef.current = 0;
+        warmupSkipRef.current.clear();
         clearCache();
         setFailed(false);
         setVersion((value) => value + 1);
     }, [buildUrl]);
+
+    // Background grid: starts a moment after smooth playback, pauses while buffering.
+    useEffect(() => {
+        if (!warm || failed || buildUrl === null || warmup.length === 0) {
+            setWarming(false);
+            return undefined;
+        }
+        const timer = setTimeout(() => {
+            setWarming(true);
+        }, torrent ? WARMUP_DELAY_TORRENT_MS : WARMUP_DELAY_MS);
+        return () => clearTimeout(timer);
+    }, [warm, failed, buildUrl, warmup.length, torrent]);
+
+    useEffect(() => {
+        if (warming) {
+            pump();
+        }
+    }, [warming, warmup]);
 
     const active = enabled && !failed && buildUrl !== null && time !== null && Number.isFinite(time);
     const bucket = active ? toBucket(time as number) : null;
@@ -244,17 +313,18 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         }
 
         // While the exact frame loads, show the nearest cached one.
+        const maxDistance = Math.max(NEAREST_MAX_DISTANCE_MS, duration !== null && Number.isFinite(duration) && warmup.length > 0 ? (duration as number) / warmup.length : 0);
         let nearest: string | null = null;
         let distance = Infinity;
         cache.forEach((src, key) => {
             const current = Math.abs(key - bucket);
-            if (current < distance && current <= NEAREST_MAX_DISTANCE_MS) {
+            if (current < distance && current <= maxDistance) {
                 distance = current;
                 nearest = src;
             }
         });
         return { src: nearest, time, exact: false };
-    }, [bucket, time, version]);
+    }, [bucket, time, version, duration, warmup.length]);
 
     // Scenes before and after the current one (exact frames only).
     const strip = useMemo<(Preview | null)[] | null>(() => {

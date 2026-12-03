@@ -101,6 +101,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         prefetch: previewSource !== null && previewSource.large,
         // Arrows / remote: previous and next scene beside the current one (Netflix style).
         stripStep: previewSource !== null && previewSource.large ? Math.max(Number.isFinite(keyboardSeekStep) ? keyboardSeekStep : 0, MIN_STRIP_STEP) : null,
+        warm: !live && seekable !== false && buffering === false && typeof paused === 'boolean',
     });
     const stripSide = (item) => item === null ? null : { src: item.src, label: formatTime(item.time), loading: !item.exact };
     const previewPosition = React.useMemo(() => {
