@@ -1,13 +1,15 @@
-# Roadmap do fork Stremio — foco Samsung TV (Tizen)
+# Roadmap do fork Stremio — TVs (Samsung, LG), Windows e Android
 
 Origem: `C:/Users/dudua/Downloads/stremio.txt`.
 
 Repositórios (forks em `batatinhafcbatatinha-pixel`):
 - `stremio-web/` — UI (React) usada no app web, no app Tizen e no app de Windows.
-- `stremio-video/` — camada de player; `src/TizenVideo/TizenVideo.js` usa `webapis.avplay` (AVPlay). Correções entram no web pelo patch do pnpm.
+- `stremio-video/` — camada de player; `src/TizenVideo/TizenVideo.js` usa `webapis.avplay` (AVPlay), `src/WebOsVideo/` o serviço de mídia da LG, `src/ShellVideo/` o mpv (Windows e Android). Correções entram no web pelo patch do pnpm e também ficam commitadas no fork.
 - `stremio-shell-ng/` — app de Windows em Rust (WebView2 + mpv) com a interface do fork.
 - [`stremio-subgen`](https://github.com/batatinhafcbatatinha-pixel/stremio-subgen) — serviço local (legendas por IA, pular abertura, `/probe`, assistir juntos, `/thumb`).
 - [`stremio-livetv`](https://github.com/batatinhafcbatatinha-pixel/stremio-livetv) — addon de TV ao vivo com fontes oficiais.
+- `stremio-mobile/` — app Android (Kotlin + WebView + libmpv + núcleo Rust). *Ainda só local: falta criar o repositório no GitHub.*
+- `tv-2008-2016/` (branch `stremio-addon`) — addon com canais de programação de 2008–2016.
 
 Regras: nunca abrir PR no upstream (`upstream` está com push desativado; `gh` aponta para o fork).
 
@@ -75,10 +77,10 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 
 ### 7. Controles avançados *(existe parcial: `SpeedMenu`, `useKeyboardSeek.ts`, `usePlaybackSpeedHold.ts`)*
 > Branch `feat/advanced-controls`.
-- [x] **[ALL]** Velocidade 0.25x–3x (menu, menu rápido, teclas [ ]). *(AVPlay: verificar na TV se aceita velocidades fracionárias)*
+- [x] **[ALL]** Velocidade 0.25x–3x (menu, menu rápido, teclas [ ]). *(LG: medido 2,00x real pelo serviço de mídia; AVPlay: verificar na Samsung se aceita velocidades fracionárias)*
 - [x] **[ALL]** Saltos de 1, 3, 5, 10, 15, 20 e 30 s (configurações e menu rápido › Salto).
 - [x] **[ALL]** Repetição A-B (tecla B ou menu rápido).
-- [x] **[ALL]** Frame a frame com , e . (pausa antes; desativado no AVPlay).
+- [x] **[ALL]** Frame a frame com , e . (pausa antes; desativado no AVPlay). No mpv (Windows/Android) usa `frame-step`/`frame-back-step`: exato mesmo com tempos de quadro irregulares. Na LG anda por busca (testado: 29,167 → 29,209 s).
 - [x] **[ALL]** Atalhos/teclas personalizáveis (Configurações › Atalhos; por aparelho).
 
 ## P2 — Fontes e compatibilidade
@@ -229,17 +231,36 @@ Repositório: [`stremio-mobile`](https://github.com/batatinhafcbatatinha-pixel/s
 - [x] Canais do YouTube em até 1080p (o servidor da TV entrega só a melhor variante do HLS).
 - [x] Desempenho medido (S10e, 9 min de torrent): ~8% de CPU, ~316 MB estáveis, sem travadas.
 - [x] APK de release assinado com chave própria (CI assina com os secrets do repositório).
+- [x] Quadro a quadro exato pelo mpv (`frame-step`), testado no S26: 21,833 → 21,875 → 21,917 s e de volta.
+- [ ] Publicar o repositório no GitHub (privado ou público) e cadastrar os secrets da chave de assinatura.
+- [ ] Trocar a instalação do S26 para o APK de release (a chave difere da debug: precisa desinstalar e entrar de novo).
 - [ ] Servidor de streaming no próprio celular (hoje precisa do PC na rede).
 - [ ] Android TV: testar com controle remoto num aparelho real.
+
+### LG TV (webOS)
+
+Pacote `.ipk` (`pnpm run build:webos`), passo a passo no README. Testado numa LG 32LR600BPSA (webOS 8.5, Chrome 94).
+
+- [x] App abre: o núcleo é recompilado sem WebAssembly reference types (`scripts/build-core-legacy.js`,
+  só para as TVs) e o `.wasm` é lido por XHR, porque o `fetch` não lê `file://`.
+- [x] Player próprio da TV (`WebOsVideo`), com o serviço de mídia ligado pelo `webOS.js`. O nome da
+  plataforma ia em minúsculas e as TVs (LG e Samsung) caíam no player genérico; corrigido.
+- [x] Faixas de áudio/legenda pedidas ao servidor do PC, não à própria TV (LG e Samsung).
+- [x] Testado pelo controle: setas, OK, Voltar (menu → player → canal → início), menu rápido,
+  velocidade 2x real, quadro a quadro, preview da timeline (0,4–2 s), torrent 720p (4 s) e TV ao vivo (6 s).
+- [ ] Abrir com `?streamingServerUrl=` não aplica o servidor na TV (precisa ir em Configurações › Streaming).
+- [ ] Testar HDR, áudio multicanal e legendas internas num arquivo real.
+
+### Samsung (o que a LG ensinou)
+
+- [ ] Usar no `build:tizen` o mesmo núcleo sem reference types e a leitura por XHR: as Samsung até 2022
+  têm navegador anterior ao Chrome 96 e o app também roda de `file://`.
+- [ ] Testar numa Samsung real (pacote pronto, nunca instalado).
 
 ### Depois
 
 - [ ] Anime4K no navegador (WebGL/WebGPU sobre o `<video>`).
 - [ ] Linux e macOS nativos (o shell é só de Windows).
-- [x] LG webOS: pacote `.ipk` (`pnpm run build:webos`), testado numa LG 32LR600BPSA (webOS 8.5, Chrome 94):
-  núcleo recompilado sem WebAssembly reference types, `.wasm` lido por XHR (o `fetch` não lê `file://`),
-  player da TV (WebOsVideo) de verdade, faixas pelo servidor do PC, velocidade, quadro a quadro, menu rápido
-  e Voltar pelo controle, preview da timeline, torrent em 720p e TV ao vivo.
 
 ## Notas técnicas
 
