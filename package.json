@@ -11,6 +11,7 @@
         "start-prod": "webpack serve --mode production",
         "build": "webpack --mode production",
         "build:tizen": "node scripts/build-tizen.js",
+        "build:webos": "node scripts/build-webos.js",
         "test": "jest",
         "lint": "eslint src --max-warnings 333",
         "scan-translations": "pnpx jest ./tests/i18nScan.test.js"

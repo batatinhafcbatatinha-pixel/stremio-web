@@ -1,0 +1,13 @@
+{
+    "id": "io.github.batatinha.stremio",
+    "version": "0.2.0",
+    "vendor": "batatinha",
+    "type": "web",
+    "main": "index.html",
+    "title": "Stremio Fork",
+    "icon": "icon.png",
+    "largeIcon": "largeIcon.png",
+    "resolution": "1920x1080",
+    "disableBackHistoryAPI": true,
+    "requiredPermissions": ["media.operation"]
+}

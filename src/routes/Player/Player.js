@@ -29,6 +29,7 @@ const { default: LiveSyncSubtitlesModal } = require('./SubtitlesMenu/LiveSync/Li
 const { default: AudioMenu } = require('./AudioMenu');
 const SpeedMenu = require('./SpeedMenu');
 const QuickMenu = require('./QuickMenu');
+const videoPlatform = require('./videoPlatform');
 const { getRemoteAction } = require('stremio/common/Shortcuts/keyboard');
 const { channelHref } = require('./channelSwitch');
 const { loadHdrMode, mpvHdrProps } = require('stremio/common/hdrMode');
@@ -722,7 +723,7 @@ const Player = () => {
                 assSubtitlesStyling: settings.assSubtitlesStyling,
                 gpuVideoProcessing: settings.gpuVideoProcessing && platform.shell.capabilities.gpuVideoProcessing,
                 videoMode: settings.videoMode,
-                platform: platform.name,
+                platform: videoPlatform(platform.name),
                 streamingServerURL: streamingServer.baseUrl ?
                     casting ?
                         streamingServer.baseUrl
