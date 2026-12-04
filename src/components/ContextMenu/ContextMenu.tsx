@@ -1,6 +1,6 @@
 import React, { memo, RefObject, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { getInterfaceRect, getInterfaceScale } from 'stremio/common/interfaceScale';
+import { getInterfaceRect, getInterfaceScale, getRectScale } from 'stremio/common/interfaceScale';
 import Transition from '../Transition';
 import styles from './ContextMenu.less';
 
@@ -94,7 +94,7 @@ const ContextMenu = ({ children, on, autoClose, lock }: Props) => {
             const target = event.currentTarget as HTMLElement;
             setTriggerRect(getInterfaceRect(target));
         } else {
-            setPosition([event.clientX / getInterfaceScale(), event.clientY / getInterfaceScale()]);
+            setPosition([event.clientX / getRectScale(), event.clientY / getRectScale()]);
         }
         setActive(true);
     }, [lock]);
@@ -108,7 +108,7 @@ const ContextMenu = ({ children, on, autoClose, lock }: Props) => {
 
         event.preventDefault();
         if (!lock && event.target === event.currentTarget) {
-            setPosition([event.clientX / getInterfaceScale(), event.clientY / getInterfaceScale()]);
+            setPosition([event.clientX / getRectScale(), event.clientY / getRectScale()]);
         }
     }, [lock]);
 

@@ -1,6 +1,7 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { STRIP_OFFSETS } from './stripOffsets';
 
 const { buildThumbnailUrlFactory } = require('./seekPreviewUrl') as {
     buildThumbnailUrlFactory: (stream: object | null, streamingServerUrl: string | null) => ((seconds: number) => string) | null,
@@ -354,7 +355,7 @@ const useKeyframePreview = ({ stream, streamingServerUrl, time, playhead, durati
 
     const strip = useMemo<(Preview | null)[] | null>(() => {
         if (target === null || mode !== 'on' || stripStep === null || !(stripStep > 0)) return null;
-        return [target - stripStep, target + stripStep].map((t) => {
+        return STRIP_OFFSETS.map((offset) => target + offset * stripStep).map((t) => {
             if (t < 0 || duration !== null && Number.isFinite(duration) && t >= (duration as number)) return null;
             return frameFor(t);
         });

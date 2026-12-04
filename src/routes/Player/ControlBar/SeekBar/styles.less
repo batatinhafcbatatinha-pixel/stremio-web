@@ -179,41 +179,57 @@
         width: 100%;
     }
 
-    // Keyboard / remote: previous · current · next scene. The neighbours are
-    // dimmed (not see-through) and sit on the same baseline as the current one.
+    // Keyboard / remote, Netflix style: one row of scenes edge to edge above
+    // the bar, the current one in the middle of the screen with a white frame,
+    // two before and two after it at the same size, darkened until the arrow
+    // moves to them, the outer ones cut by the screen edges. No times on the
+    // scenes: the bar shows where the seek goes.
     &.strip {
         flex-direction: row;
-        align-items: flex-end;
-        gap: 1.25rem;
+        align-items: stretch;
+        gap: 0.3rem;
         width: auto;
+        transform: translate(-50%, calc(-100% - 1rem));
+
+        .seek-preview-current,
+        .seek-preview-side {
+            flex: none;
+            width: 17rem;
+        }
+
+        .seek-preview-frame {
+            border: none;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        .seek-preview-image {
+            object-fit: cover;
+        }
 
         .seek-preview-current {
-            width: 24rem;
+            position: relative;
+            z-index: 1;
+
+            .seek-preview-frame {
+                outline: 0.2rem solid #fff;
+                outline-offset: 0;
+                box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.8);
+            }
         }
 
         .seek-preview-side {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 17rem;
-
             &.empty {
                 visibility: hidden;
             }
 
-            .seek-preview-frame {
-                border-color: transparent;
-                box-shadow: 0 0.3rem 0.9rem rgba(0, 0, 0, 0.5);
-
-                .seek-preview-image {
-                    filter: brightness(0.55) saturate(0.85);
-                }
+            .seek-preview-image {
+                filter: brightness(0.45) saturate(0.7);
             }
 
-            .seek-preview-label {
-                font-size: 1rem;
-                font-weight: 500;
-                opacity: 0.8;
+            // No loading bar on the darkened scenes: it pulled the eye there.
+            .seek-preview-frame.loading:after {
+                display: none;
             }
         }
     }

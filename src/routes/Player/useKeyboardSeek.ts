@@ -14,6 +14,9 @@ type Props = {
     minimum?: number | null,
     onSeek: (time: number) => void,
     setSeeking: (seeking: boolean) => void,
+    // TV remote: the target stays on screen until OK (confirm) or Back
+    // (cancel) instead of seeking when the arrow is released.
+    manual?: boolean,
 };
 
 const debounce = require('lodash.debounce') as (callback: () => void, wait: number) => DebouncedCallback;
@@ -22,7 +25,7 @@ const PREVIEW_TIME = 1500;
 const HOLD_ACCELERATION = 1.05;
 const MAX_HOLD_STEP = 0.1;
 
-const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking }: Props) => {
+const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking, manual = false }: Props) => {
     const [target, setTarget] = useState<number | null>(null);
     const targetRef = useRef<number | null>(null);
     const pendingRef = useRef(false);
@@ -32,6 +35,7 @@ const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking }: Pr
     const minimumRef = useLiveRef(minimum ?? 0);
     const onSeekRef = useLiveRef(onSeek);
     const setSeekingRef = useLiveRef(setSeeking);
+    const manualRef = useLiveRef(manual);
 
     const stopHold = useCallback(() => {
         holdStepRef.current = null;
@@ -86,10 +90,24 @@ const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking }: Pr
     }, []);
     const release = useCallback(() => {
         stopHold();
-        if (pendingRef.current) {
+        if (pendingRef.current && !manualRef.current) {
             commit();
             requestAnimationFrame(commit.flush);
         }
+    }, []);
+    // Seeks to the target now and closes the preview; false when there was none.
+    const confirm = useCallback(() => {
+        stopHold();
+        commit.cancel();
+        reset.cancel();
+        const target = pendingRef.current ? targetRef.current : null;
+        targetRef.current = null;
+        pendingRef.current = false;
+        setTarget(null);
+        if (target === null) return false;
+        onSeekRef.current(target);
+        setSeekingRef.current(false);
+        return true;
     }, []);
     const seekTo = useCallback((time: number) => {
         cancel();
@@ -128,6 +146,7 @@ const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking }: Pr
         seekBy,
         seekTo,
         cancel,
+        confirm,
         flush,
         release,
     };

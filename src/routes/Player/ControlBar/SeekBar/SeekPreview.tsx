@@ -1,6 +1,6 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import classnames from 'classnames';
 import { getInterfaceScale } from 'stremio/common/interfaceScale';
@@ -10,56 +10,77 @@ type Props = {
     x: number,
     y: number,
     label: string,
+    time: number,
     src: string | null,
     loading: boolean,
     large?: boolean,
-    // Scenes one step before and after (keyboard / remote seeking).
-    before?: Side | null,
-    after?: Side | null,
+    // Keyboard / remote seeking: scenes before (farthest first) and after
+    // (nearest first) the current one.
+    before?: (Side | null)[],
+    after?: (Side | null)[],
 };
 
 type Side = {
     src: string | null,
-    label: string,
     loading: boolean,
 };
 
 const VIEWPORT_MARGIN = 8;
+// Strip: how long the row takes to slide one scene over.
+const SLIDE_TIME = 180;
 
-const SeekPreview = ({ x, y, label, src, loading, large, before, after }: Props) => {
+const Frame = ({ src, loading }: { src: string | null, loading: boolean }) => (
+    <div className={classnames(styles['seek-preview-frame'], { [styles['loading']]: loading })}>
+        {src !== null ? <img className={styles['seek-preview-image']} src={src} alt={''} /> : null}
+    </div>
+);
+
+const SeekPreview = ({ x, y, label, time, src, loading, large, before, after }: Props) => {
     const ref = useRef<HTMLDivElement>(null);
+    const previousTimeRef = useRef(time);
     const [width, setWidth] = useState(0);
+    const strip = before !== undefined || after !== undefined;
 
     useLayoutEffect(() => {
         if (ref.current !== null) {
             setWidth(ref.current.offsetWidth);
         }
-    }, [large, before === undefined, after === undefined]);
+    }, [large, strip]);
 
-    const side = (item: Side | null | undefined, key: string) => (
-        item === undefined ? null :
-            <div key={key} className={classnames(styles['seek-preview-side'], { [styles['empty']]: item === null })}>
-                {
-                    item !== null ?
-                        <React.Fragment>
-                            <div className={classnames(styles['seek-preview-frame'], { [styles['loading']]: item.loading })}>
-                                {item.src !== null ? <img className={styles['seek-preview-image']} src={item.src} alt={''} /> : null}
-                            </div>
-                            <div className={styles['seek-preview-label']}>{item.label}</div>
-                        </React.Fragment>
-                        :
-                        null
-                }
-            </div>
-    );
-    const strip = before !== undefined || after !== undefined;
+    // Netflix style: each arrow slides the row one scene over, so the scene
+    // that was beside the current one moves into the middle.
+    useEffect(() => {
+        const previous = previousTimeRef.current;
+        previousTimeRef.current = time;
+        const element = ref.current;
+        if (!strip || element === null || previous === time || typeof element.animate !== 'function') return;
+        const current = element.querySelector<HTMLElement>('[data-scene="0"]');
+        const next = element.querySelector<HTMLElement>('[data-scene="1"]');
+        // Centre to centre: one scene plus the gap.
+        const distance = current !== null && next !== null ? next.offsetLeft - current.offsetLeft : 0;
+        const from = time > previous ? distance : -distance;
+        element.animate([
+            { transform: `translate(calc(-50% + ${from}px), calc(-100% - 1rem))` },
+            { transform: 'translate(-50%, calc(-100% - 1rem))' },
+        ], { duration: SLIDE_TIME, easing: 'ease-out' });
+    }, [time, strip]);
 
     const viewportWidth = window.innerWidth / getInterfaceScale();
     const half = width / 2;
-    const left = width > 0 ?
-        Math.min(Math.max(x, half + VIEWPORT_MARGIN), viewportWidth - half - VIEWPORT_MARGIN)
+    // The strip stays in the middle of the screen; a single frame follows the bar.
+    const left = strip ?
+        viewportWidth / 2
         :
-        x;
+        width > 0 ?
+            Math.min(Math.max(x, half + VIEWPORT_MARGIN), viewportWidth - half - VIEWPORT_MARGIN)
+            :
+            x;
+
+    const side = (item: Side | null, scene: number) => (
+        <div key={scene} data-scene={scene} className={classnames(styles['seek-preview-side'], { [styles['empty']]: item === null })}>
+            {item !== null ? <Frame src={item.src} loading={item.loading} /> : null}
+        </div>
+    );
 
     return createPortal(
         <div
@@ -67,19 +88,12 @@ const SeekPreview = ({ x, y, label, src, loading, large, before, after }: Props)
             className={classnames(styles['seek-preview'], { [styles['large']]: large, [styles['strip']]: strip })}
             style={{ left: `${left}px`, top: `${y}px` }}
         >
-            {side(before, 'before')}
-            <div className={styles['seek-preview-current']}>
-                <div className={classnames(styles['seek-preview-frame'], { [styles['loading']]: loading })}>
-                    {
-                        src !== null ?
-                            <img className={styles['seek-preview-image']} src={src} alt={''} />
-                            :
-                            null
-                    }
-                </div>
-                <div className={styles['seek-preview-label']}>{label}</div>
+            {(before ?? []).map((item, index, list) => side(item, index - list.length))}
+            <div data-scene={0} className={styles['seek-preview-current']}>
+                <Frame src={src} loading={loading} />
+                {!strip ? <div className={styles['seek-preview-label']}>{label}</div> : null}
             </div>
-            {side(after, 'after')}
+            {(after ?? []).map((item, index) => side(item, index + 1))}
         </div>,
         document.body
     );

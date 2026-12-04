@@ -8,7 +8,7 @@ const debounce = require('lodash.debounce');
 const { useTranslation } = require('react-i18next');
 const { default: useRouteFocused } = require('stremio/common/useRouteFocused');
 const { useBinaryState } = require('stremio/common');
-const { getInterfaceScale, getInterfaceRect } = require('stremio/common/interfaceScale');
+const { getRectScale, getInterfaceRect } = require('stremio/common/interfaceScale');
 const { Button, Slider } = require('stremio/components');
 const formatTime = require('./formatTime');
 const { default: useSeekPreview } = require('./useSeekPreview');
@@ -52,7 +52,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
 
         const { x, y, width } = sliderRef.current.getBoundingClientRect();
         const position = Math.min(Math.max((event.clientX - x) / width, 0), 1);
-        const scale = getInterfaceScale();
+        const scale = getRectScale();
         setHover({ time: minimum + position * (maximum - minimum), x: (x + position * width) / scale, y: y / scale });
     }, [disabled, minimum, maximum]);
     const onMouseLeave = React.useCallback(() => {
@@ -119,7 +119,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         warm: warm && !keyframes.available,
     });
     const { available: seekPreviewAvailable, preview, strip } = keyframes.available ? keyframes : frames;
-    const stripSide = (item) => item === null ? null : { src: item.src, label: formatTime(item.time), loading: !item.exact };
+    const stripSide = (item) => item === null ? null : { src: item.src, loading: !item.exact };
     const previewPosition = React.useMemo(() => {
         if (previewSource === null) {
             return null;
@@ -183,11 +183,12 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
                             x={previewPosition.x}
                             y={previewPosition.y}
                             label={formatTime(preview.time)}
+                            time={preview.time}
                             src={preview.src}
                             loading={!preview.exact}
                             large={previewSource.large}
-                            before={strip !== null ? stripSide(strip[0]) : undefined}
-                            after={strip !== null ? stripSide(strip[1]) : undefined}
+                            before={strip !== null ? strip.slice(0, strip.length / 2).map(stripSide) : undefined}
+                            after={strip !== null ? strip.slice(strip.length / 2).map(stripSide) : undefined}
                         />
                         :
                         null

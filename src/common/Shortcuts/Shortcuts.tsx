@@ -32,10 +32,14 @@ const ZOOM_KEY_ALIASES: Record<string, string[]> = {
     '0': ['Digit0', 'Numpad0'],
 };
 
+// Inputs that take typed keys; file, checkbox, range… do not.
+const NON_TEXT_INPUTS = ['file', 'checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'image', 'hidden'];
+
 const isInputFocused = () => {
     const inputElements = ['INPUT', 'TEXTAREA', 'SELECT'];
     const activeElement = document.activeElement;
 
+    if (activeElement instanceof HTMLInputElement && NON_TEXT_INPUTS.includes(activeElement.type)) return false;
     return activeElement instanceof HTMLElement &&
         (inputElements.includes(activeElement.tagName) || activeElement.isContentEditable);
 };

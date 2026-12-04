@@ -112,7 +112,10 @@ const FileDropProvider = ({ children }: Props) => {
         <FileDropContext.Provider value={value}>
             { children }
             <div className={classNames(styles['file-drop-container'], { 'active': active })}>
-                <input type={'file'} className={styles['file-input']} tabIndex={-1} aria-hidden={true} onChange={onChange} />
+                {/* Disabled until a file is dragged in: the TV remote's spatial
+                    navigation could focus it, and a focused input turns the
+                    player's arrow shortcuts off. */}
+                <input type={'file'} className={styles['file-input']} tabIndex={-1} aria-hidden={true} disabled={!active} onChange={onChange} />
             </div>
         </FileDropContext.Provider>
     );

@@ -1,6 +1,7 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { STRIP_OFFSETS, STRIP_PREFETCH_OFFSETS } from './stripOffsets';
 
 const { fetchThumbnail, storedThumbnail } = require('./fetchThumbnail') as {
     fetchThumbnail: (url: string, signal: AbortSignal | undefined, companion: string | null, grid?: boolean) => Promise<string>,
@@ -173,7 +174,8 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         const duration = durationRef.current;
         const step = stripStepRef.current;
         if (time !== null && step !== null && step > 0) {
-            for (const target of [time - step, time + step]) {
+            // Nearest scenes first: one step each side, then two.
+            for (const target of STRIP_PREFETCH_OFFSETS.map((offset) => time + offset * step)) {
                 if (target < 0 || duration !== null && Number.isFinite(duration) && target >= duration) {
                     continue;
                 }
@@ -412,42 +414,43 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         };
     }, []);
 
-    const preview = useMemo<Preview | null>(() => {
-        if (bucket === null || time === null) {
-            return null;
-        }
-
+    // The exact frame, or while it loads a cached one from the same scene.
+    const frameAt = useCallback((target: number): Preview => {
         const cache = cacheRef.current;
-        const exactSrc = cache.get(bucket);
+        const wanted = toBucket(target);
+        const exactSrc = cache.get(wanted);
         if (typeof exactSrc === 'string') {
-            return { src: exactSrc, time, exact: true };
+            return { src: exactSrc, time: target, exact: true };
         }
-
-        // While the exact frame loads, show a cached one from the same scene.
-        const maxDistance = NEAREST_MAX_DISTANCE_MS;
         let nearest: string | null = null;
         let distance = Infinity;
         cache.forEach((src, key) => {
-            const current = Math.abs(key - bucket);
-            if (current < distance && current <= maxDistance) {
+            const current = Math.abs(key - wanted);
+            if (typeof src === 'string' && current < distance && current <= NEAREST_MAX_DISTANCE_MS) {
                 distance = current;
                 nearest = src;
             }
         });
-        return { src: nearest, time, exact: false };
+        return { src: nearest, time: target, exact: false };
+    }, []);
+
+    const preview = useMemo<Preview | null>(() => {
+        if (bucket === null || time === null) {
+            return null;
+        }
+        return frameAt(time);
     }, [bucket, time, version, duration]);
 
-    // Scenes before and after the current one (exact frames only).
+    // Two scenes before and two after the current one (STRIP_OFFSETS order).
     const strip = useMemo<(Preview | null)[] | null>(() => {
         if (bucket === null || time === null || stripStep === null || !(stripStep > 0)) {
             return null;
         }
-        return [time - stripStep, time + stripStep].map((target) => {
+        return STRIP_OFFSETS.map((offset) => time + offset * stripStep).map((target) => {
             if (target < 0 || duration !== null && Number.isFinite(duration) && target >= (duration as number)) {
                 return null;
             }
-            const src = cacheRef.current.get(toBucket(target));
-            return { src: typeof src === 'string' ? src : null, time: target, exact: typeof src === 'string' };
+            return frameAt(target);
         });
     }, [bucket, time, stripStep, duration, version]);
 

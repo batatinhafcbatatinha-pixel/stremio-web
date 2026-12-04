@@ -9,12 +9,32 @@ const normalizeInterfaceScale = (value: number) => (
     INTERFACE_SCALES.includes(value) ? value : 100
 );
 
+let rectScale: number | null = null;
+
 const getInterfaceScale = () => cssScale;
 
-// Pointer coordinates include CSS zoom; positioned UI uses unzoomed CSS pixels.
+// What getBoundingClientRect and pointer coordinates are multiplied by. With
+// standardized CSS zoom (Chrome 128+) they include the zoom; older engines
+// (Chrome 94 on LG webOS, Tizen) already report unzoomed CSS pixels, and
+// dividing again put the seek preview near the top of the screen.
+const getRectScale = () => {
+    if (rectScale === null) {
+        if (cssScale === 1 || document.body === null) return cssScale;
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:1px;visibility:hidden;pointer-events:none';
+        document.body.appendChild(probe);
+        const { width } = probe.getBoundingClientRect();
+        probe.remove();
+        rectScale = Math.abs(width - 100) < 1 ? 1 : cssScale;
+    }
+    return rectScale;
+};
+
+// Positioned UI uses unzoomed CSS pixels.
 const getInterfaceRect = (element: Element) => {
     const { x, y, width, height } = element.getBoundingClientRect();
-    return new DOMRect(x / cssScale, y / cssScale, width / cssScale, height / cssScale);
+    const scale = getRectScale();
+    return new DOMRect(x / scale, y / scale, width / scale, height / scale);
 };
 
 const scaleMediaQuery = (query: string, scale = cssScale) => query.replace(
@@ -47,8 +67,9 @@ const setInterfaceScale = (scale: number) => {
     });
 
     cssScale = scale;
+    rectScale = null;
     document.documentElement.style.setProperty('--interface-scale', String(scale));
     window.dispatchEvent(new Event('resize'));
 };
 
-export { normalizeInterfaceScale, getInterfaceScale, getInterfaceRect, scaleMediaQuery, setInterfaceScale };
+export { normalizeInterfaceScale, getInterfaceScale, getRectScale, getInterfaceRect, scaleMediaQuery, setInterfaceScale };

@@ -30,7 +30,7 @@ const { default: AudioMenu } = require('./AudioMenu');
 const SpeedMenu = require('./SpeedMenu');
 const QuickMenu = require('./QuickMenu');
 const videoPlatform = require('./videoPlatform');
-const { getRemoteAction } = require('stremio/common/Shortcuts/keyboard');
+const { getRemoteAction, isRemoteBack } = require('stremio/common/Shortcuts/keyboard');
 const { channelHref } = require('./channelSwitch');
 const { loadHdrMode, mpvHdrProps } = require('stremio/common/hdrMode');
 const { CHANGED_EVENT: ANIME4K_CHANGED, loadAnime4kMode } = require('stremio/common/anime4k');
@@ -41,6 +41,7 @@ const usePlayer = require('./usePlayer');
 const { default: usePlayOnDevice } = require('./usePlayOnDevice');
 const { default: useCastDevice } = require('./useCastDevice');
 const { default: useKeyboardSeek } = require('./useKeyboardSeek');
+const { isTV } = require('stremio/common/Platform/device');
 const { default: useSubtitleSync } = require('./useSubtitleSync');
 const { default: useSubtitleGeneration } = require('./useSubtitleGeneration');
 const { default: usePlaybackSpeedHold } = require('./usePlaybackSpeedHold');
@@ -463,6 +464,7 @@ const Player = () => {
         seekBy: seekByKeyboard,
         seekTo: onSeekRequested,
         cancel: cancelKeyboardSeek,
+        confirm: confirmKeyboardSeek,
         flush: flushKeyboardSeek,
         release: releaseKeyboardSeek,
     } = useKeyboardSeek({
@@ -471,15 +473,47 @@ const Player = () => {
         minimum: seekStart,
         onSeek: commitSeek,
         setSeeking,
+        manual: isTV,
     });
+    // TV remote: the arrows pause and move the preview strip; OK seeks there,
+    // Back returns to where it was. Playback resumes if it was playing.
+    const resumeAfterScrubRef = React.useRef(false);
     const onKeyboardSeekRequested = React.useCallback((offset) => {
         if (!canSeek) {
             return;
         }
         setImmersedDebounced.cancel();
         setImmersed(false);
+        if (isTV && keyboardSeekTime === null) {
+            resumeAfterScrubRef.current = video.state.paused === false;
+            if (resumeAfterScrubRef.current) onPauseRequested();
+        }
         seekByKeyboard(offset);
-    }, [canSeek, seekByKeyboard]);
+    }, [canSeek, seekByKeyboard, keyboardSeekTime, video.state.paused, onPauseRequested]);
+    React.useEffect(() => {
+        if (!isTV || keyboardSeekTime === null) return undefined;
+        const finish = (seek) => {
+            if (seek) confirmKeyboardSeek(); else cancelKeyboardSeek();
+            if (resumeAfterScrubRef.current) {
+                resumeAfterScrubRef.current = false;
+                onPlayRequested();
+            }
+        };
+        const onKeyDown = (event) => {
+            const action = getRemoteAction(event);
+            const ok = event.key === 'Enter' || event.keyCode === 13;
+            const back = isRemoteBack(event);
+            if (!ok && !back && action !== 'play' && action !== 'pause') return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (event.repeat) return;
+            if (action === 'play') resumeAfterScrubRef.current = true;
+            if (action === 'pause') resumeAfterScrubRef.current = false;
+            finish(!back);
+        };
+        window.addEventListener('keydown', onKeyDown, true);
+        return () => window.removeEventListener('keydown', onKeyDown, true);
+    }, [keyboardSeekTime === null, confirmKeyboardSeek, cancelKeyboardSeek, onPlayRequested]);
     const overlayHidden = React.useMemo(() => {
         return keyboardSeekTime === null && immersed && !casting && video.state.paused !== null && !video.state.paused && !menusOpen;
     }, [keyboardSeekTime, immersed, casting, video.state.paused, menusOpen]);

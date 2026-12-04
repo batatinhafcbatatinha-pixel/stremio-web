@@ -5,6 +5,12 @@ import { useCore } from 'stremio/core';
 import { usePlatform } from 'stremio/common/Platform';
 import { INTERFACE_SCALES } from 'stremio/common/CONSTANTS';
 import { normalizeInterfaceScale, setInterfaceScale } from 'stremio/common/interfaceScale';
+import { isTV } from 'stremio/common/Platform/device';
+
+// 10-foot UI: TVs lay the page out at 1920x1080 and are read from the couch
+// (an HD LG scales that down to 1366x768), so 100% on a TV is 1.75x the
+// desktop size, the size picked on a 32" LG. The zoom setting still applies on top of it.
+const TV_INTERFACE_SCALE = 1.75;
 
 type ScaleAction = 'decrease' | 'increase' | 'reset';
 
@@ -43,7 +49,7 @@ const useInterfaceScale = (profile: Profile) => {
             setInterfaceScale(1);
             shell.send('win-set-interface-scale', { scale });
         } else {
-            setInterfaceScale(scale / 100);
+            setInterfaceScale(scale / 100 * (isTV ? TV_INTERFACE_SCALE : 1));
         }
     }, [scale, shell]);
 
