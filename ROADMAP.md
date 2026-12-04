@@ -33,12 +33,14 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** Miniaturas agrupadas em blocos de 5 s.
 - [x] **[ALL]** Fallback: sem servidor/stream incompatível/falhas repetidas → só o tempo.
 - [x] **[TV]** Setas: tira estilo Netflix com cena anterior, atual e próxima (passo do salto, mín. 10 s); mouse/arrasto mantém um quadro só. Testado com vídeo de contador.
+  - [x] Visual da Netflix (fotos da TV como referência): uma fileira de 5 cenas coladas, de ponta a ponta acima da barra; a atual fixa no meio da tela com contorno branco, duas antes e duas depois do mesmo tamanho, escurecidas, as das pontas cortadas pela tela; sem tempo nas cenas (o tempo vai na barra). Cada seta desliza a fileira uma cena. As vizinhas mostram na hora a miniatura mais próxima da grade e o quadro exato chega por cima. Testado na LG.
 - [ ] **[TV]** Testar na Samsung: o app Tizen só tem servidor de streaming se apontar para um PC/servidor na rede.
 - [x] **[ALL]** Preview instantâneo: com o vídeo tocando, o player carrega em segundo plano uma grade de miniaturas da duração inteira (do meio para as pontas, cada vez mais densa; 120 quadros, ou 60 em torrent depois de 10 s). Ao passar o mouse, a mais próxima aparece na hora e o quadro exato vem por cima. Medido no app de Windows com torrent: imagem em 16–33 ms (antes ~1–3 s), quadro exato em ~1–2 s.
   - [ ] Sprite sheet + WebVTT gerado de uma vez (servidor próprio), para não depender de um pedido por quadro.
 - [x] **[ALL]** Miniaturas reduzidas no serviço local (`/thumb` do `stremio-subgen`): 21 KB → 7 KB no vídeo de teste; sem o serviço, usa o quadro do servidor como antes.
 
 ### 2. Navegação por controle remoto (D-pad)
+- [ ] **[ALL]** Controlar o app todo com controle de videogame (Xbox, PlayStation, genéricos): navegar, abrir, voltar, player (play/pausa, seek com a tira, menu rápido, volume nos gatilhos). *(existe parcial: `services/GamepadContext/GamepadProvider.tsx` e o modal de ajuda do controle; falta cobrir o player e testar na TV e no Android TV)*
 - [x] **[TV]** Foco visível e consistente em todas as telas (spatial navigation): foco inicial em cada tela, setas alcançam itens fora da tela, anel de foco em campos de texto. Auditado com setas em 10 telas no navegador (modo TV); falta TV real.
 - [x] **[TV]** Teclas do controle: Back, Play/Pause, FF/RW, cores (A/B/C/D) e numéricas mapeadas. *(branch `feat/tv-player-controls`; registro das teclas no Tizen via `tvinputdevice`; testado com eventos simulados no navegador, falta TV real)*
 - [x] **[TV]** Menu rápido sobreposto no player: áudio, legenda, sincronia, velocidade, qualidade — sem sair do vídeo. *(OK/amarelo/Q; qualidade fica para quando houver troca de fonte no player)*
@@ -107,6 +109,8 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 ## P3 — Interface e descoberta
 
 ### 12. Interface cinematográfica para TV
+- [ ] **[ALL]** Pesquisar o design dos apps de streaming (Netflix, HBO Max, Prime Video, Disney+, Apple TV, Globoplay) e tirar ideias, principalmente de tamanho (texto, pôsteres, espaçamento, foco a 3 m da TV), sem mudar muito o design atual do app. Mudanças grandes ficam para os temas.
+- [ ] **[ALL]** Temas personalizados como no Spotifast/Pestana: vários temas (cores, fontes, fundos, formato dos cartões), sincronizados em todos os aparelhos pela conta. README explicando como criar um tema. Já vir com alguns prontos, incluindo 1 ou 2 no estilo de um filme ou série (ex.: Naruto). *(existe parcial: só claro/escuro em Configurações › Interface)*
 - [ ] **[TV]** Posters grandes, navegação horizontal, animações leves (performance Tizen). *(feito: sem desfoque de fundo na TV, o efeito mais pesado para a GPU)*
 - [x] **[TV]** Backdrop dinâmico ao focar um título na tela inicial (controle/teclado). *(sinopse/elenco/nota ficam na página de detalhes)*
 - [x] **[ALL]** Modo cinema: no player, só a barra de tempo (tecla Z ou menu rápido › Modo cinema; lembrado no aparelho). Testado no app de Windows.
@@ -193,6 +197,14 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 ## P5 — Ecossistema
 
 - [x] **[ALL]** Watch Party: menu rápido › Assistir juntos cria uma sala no serviço local (WebSocket) e copia o link `?party=CODE`; play, pausa e posição sincronizados. Testado com dois players.
+  - [ ] Visual estilo Xbox 360 (Xbox Live Party / Video Marketplace, 2009) como opção do usuário; sem ela, a Watch Party segue como hoje. Referência (capturas guardadas fora do repositório):
+    - Sala de cinema virtual: fundo escuro, cortinas vermelhas nas laterais, o vídeo numa tela grande no centro-alto.
+    - Embaixo, uma fileira de poltronas vermelhas vistas de trás, com o avatar de cada participante sentado (até 8), só cabeça e ombros aparecendo.
+    - Reações: um botão abre uma roda de emotes (engraçado, triste, bravo, surpreso…) com o nome da reação no meio; o avatar de quem reagiu anima (levanta os braços, vira para o lado, ri).
+    - Dica de botão discreta no canto ("Y Emotes" / "Y Menu"); nada de barra de controles por cima do filme.
+    - Aqui: avatares próprios (iniciais, ícone ou imagem do perfil), sem usar arte da Microsoft; poltronas e cortinas podem variar conforme o tema (ver temas personalizados).
+- [ ] **[ALL]** Transmitir do celular para a TV com um botão no player e na página do título (escolher a TV da rede e continuar do mesmo ponto). *(existe parcial: `PlayOnDevice` do núcleo; o servidor de streaming já descobre as TVs da rede)*
+- [ ] **[ALL]** Suportar o servidor de streaming oficial do Stremio em todos os forks (web, Windows, Android, TVs), além do nosso: detectar qual está rodando e desligar só o que depender de recurso nosso (ex.: miniaturas reduzidas do `stremio-subgen`).
 - [ ] **[ALL]** Sincronização geral entre dispositivos (progresso, listas, preferências).
 - [ ] **[ALL]** Manter compatibilidade total com o ecossistema de addons do Stremio.
 
@@ -252,6 +264,19 @@ Pacote `.ipk` (`pnpm run build:webos`), passo a passo no README. Testado numa LG
 - [x] Faixas de áudio/legenda pedidas ao servidor do PC, não à própria TV (LG e Samsung).
 - [x] Testado pelo controle: setas, OK, Voltar (menu → player → canal → início), menu rápido,
   velocidade 2x real, quadro a quadro, preview da timeline (0,4–2 s), torrent 720p (4 s) e TV ao vivo (6 s).
+- [x] Interface maior: a TV desenha a página em 1920×1080 e o painel HD reduz para 1366×768, então
+  100% na TV vale 1,75× (o zoom de Configurações › Interface vale por cima). Sem zoom extra no player.
+- [x] Seek pelo controle: ←/→ pausa e mostra a tira estilo Netflix (5 cenas, a atual no meio); cada seta
+  anda um passo; OK pula e volta a tocar, Voltar cancela. Antes a tira sumia sozinha 0,3 s depois de soltar a seta.
+- [x] Tira logo acima da barra de progresso: o Chrome 94 já mede sem o zoom da página e o código dividia de
+  novo pela escala (a tira ia para o topo). `getRectScale()` detecta o motor.
+- [x] Setas mortas no player: a navegação por setas focava o `<input type="file">` invisível do arrastar
+  arquivo e os atalhos se desligavam. O input fica desabilitado sem arrasto e só campo de texto bloqueia atalho.
+- [ ] Demora para carregar os quadros da tira (torrent 1080p, servidor no PC): num trecho novo, a cena
+  atual aparece aproximada em 0,6 s e exata em 2,6 s, a anterior em 3,9 s e a próxima em 5,8 s, uma depois
+  da outra. Num trecho já visto, as três em ~0,9 s. Ideias: pedir as três ao mesmo tempo, pré-carregar o
+  passo seguinte na direção da seta, usar a grade de miniaturas na hora enquanto o quadro exato não chega
+  (sprite sheet do servidor, ver P1 › 1).
 - [ ] Abrir com `?streamingServerUrl=` não aplica o servidor na TV (precisa ir em Configurações › Streaming).
 - [ ] Testar HDR, áudio multicanal e legendas internas num arquivo real.
 
