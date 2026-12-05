@@ -42,6 +42,10 @@ type Props = {
     stripStep?: number | null,
     // The video is playing smoothly: load the background grid.
     warm?: boolean,
+    // Playback position and arrow step (milliseconds): the grid loads the
+    // scenes the remote reaches first, around the playhead, before the rest.
+    playhead?: number | null,
+    nearStep?: number | null,
 };
 
 type Preview = {
@@ -75,10 +79,17 @@ const WARMUP_SLOTS_TORRENT = 0;
 // the parallel slots too; when they slow down again, it goes back to one.
 const FAST_FRAME_MS = 1500;
 const RECENT_FRAMES = 6;
+// Remote strip: once the current scene is in, its neighbours load in
+// parallel, torrents included. One by one, a torrent took ~12 s to fill the
+// strip on a Samsung TV (each frame ~1.5-2 s, mostly fixed cost per request).
+const STRIP_SLOTS = 2;
+// Arrow steps around the playhead loaded before the grid: ahead, then behind.
+const NEAR_AHEAD = 12;
+const NEAR_BEHIND = 6;
 
 const isTorrent = (stream: object | null) => stream !== null && typeof (stream as { infoHash?: unknown }).infoHash === 'string';
 
-const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, enabled, prefetch = false, stripStep = null, warm = false }: Props) => {
+const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, enabled, prefetch = false, stripStep = null, warm = false, playhead = null, nearStep = null }: Props) => {
     const buildUrl = useMemo(() => buildThumbnailUrlFactory(stream, streamingServerUrl), [stream, streamingServerUrl]);
     const [failed, setFailed] = useState(false);
     const [version, setVersion] = useState(0);
@@ -93,6 +104,10 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     stripStepRef.current = stripStep;
     const durationRef = useRef(duration);
     durationRef.current = duration;
+    const playheadRef = useRef(playhead);
+    playheadRef.current = playhead;
+    const nearStepRef = useRef(nearStep);
+    nearStepRef.current = nearStep;
     const torrent = useMemo(() => isTorrent(stream), [stream]);
     const warmupMax = torrent ? WARMUP_FRAMES_TORRENT : WARMUP_FRAMES;
     const torrentRef = useRef(torrent);
@@ -119,6 +134,8 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     const warmupFailuresRef = useRef(0);
     // Request slots just for the grid, beside the one for the frame under the pointer.
     const warmInFlightRef = useRef(new Map<number, () => void>());
+    // Which of those slots hold a strip neighbour (not a grid frame).
+    const stripInFlightRef = useRef(new Set<number>());
     const failuresRef = useRef(0);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const buildUrlRef = useRef(buildUrl);
@@ -153,6 +170,28 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         }
     }, []);
 
+    // Scenes the remote reaches first, on a grid of the arrow step (so the
+    // set barely changes while the video plays): ahead first, then behind.
+    const nearPlayhead = (): number[] => {
+        const head = playheadRef.current;
+        const step = nearStepRef.current;
+        const duration = durationRef.current;
+        if (head === null || !Number.isFinite(head) || step === null || !(step > 0)) {
+            return [];
+        }
+        const anchor = Math.round(head / step) * step;
+        const buckets: number[] = [];
+        for (let k = 1; k <= NEAR_AHEAD; k++) {
+            const targets = k <= NEAR_BEHIND ? [anchor + k * step, anchor - k * step] : [anchor + k * step];
+            targets
+                .filter((target) => target >= 0 && (duration === null || !Number.isFinite(duration) || target < duration))
+                .forEach((target) => buckets.push(toBucket(target)));
+        }
+        return buckets;
+    };
+    // Background candidates in order: near the playhead, then the grid.
+    const gridCandidates = (): number[] => warmupRef.current.length > 0 ? nearPlayhead().concat(warmupRef.current) : [];
+
     const nextTarget = useCallback((): { bucket: number, prefetch: boolean } | null => {
         const wanted = wantedRef.current;
         const cache = cacheRef.current;
@@ -160,7 +199,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             if (warmupFailuresRef.current >= MAX_WARMUP_FAILURES) {
                 return null;
             }
-            const bucket = warmupRef.current.find((item) => !cache.has(item) && !warmupSkipRef.current.has(item) && !warmInFlightRef.current.has(item));
+            const bucket = gridCandidates().find((item) => !cache.has(item) && !warmupSkipRef.current.has(item) && !warmInFlightRef.current.has(item));
             return bucket === undefined ? null : { bucket, prefetch: true };
         };
         if (wanted === null) {
@@ -180,7 +219,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
                     continue;
                 }
                 const bucket = toBucket(target);
-                if (!cache.has(bucket)) {
+                if (!cache.has(bucket) && !warmInFlightRef.current.has(bucket)) {
                     return { bucket, prefetch: true };
                 }
             }
@@ -258,13 +297,34 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             });
     }, []);
 
+    // Strip neighbours still missing, nearest first; none until the current
+    // scene is in, so it never shares the server with them.
+    const stripNeighbours = (): number[] => {
+        const wanted = wantedRef.current;
+        const time = timeRef.current;
+        const step = stripStepRef.current;
+        const duration = durationRef.current;
+        const cache = cacheRef.current;
+        if (wanted === null || !cache.has(wanted) || time === null || step === null || !(step > 0)) {
+            return [];
+        }
+        return STRIP_PREFETCH_OFFSETS
+            .map((offset) => time + offset * step)
+            .filter((target) => target >= 0 && (duration === null || !Number.isFinite(duration) || target < duration))
+            .map(toBucket)
+            .filter((bucket) => !cache.has(bucket));
+    };
+
     const warmPump = useCallback(() => {
         const build = buildUrlRef.current;
         const slots = warmInFlightRef.current;
-        while (build !== null && slots.size < slotsFor() && warmupFailuresRef.current < MAX_WARMUP_FAILURES) {
+        const limit = () => stripNeighbours().length > 0 ? Math.max(slotsFor(), STRIP_SLOTS) : slotsFor();
+        while (build !== null && slots.size < limit() && warmupFailuresRef.current < MAX_WARMUP_FAILURES) {
             const cache = cacheRef.current;
             const busy = inFlightRef.current?.bucket;
-            const bucket = warmupRef.current.find((item) => !cache.has(item) && !warmupSkipRef.current.has(item) && !slots.has(item) && item !== busy);
+            const free = (item: number) => !slots.has(item) && item !== busy;
+            const stripBucket = stripNeighbours().find(free);
+            const bucket = stripBucket ?? gridCandidates().find((item) => !cache.has(item) && !warmupSkipRef.current.has(item) && free(item));
             if (bucket === undefined) {
                 return;
             }
@@ -272,6 +332,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             const timeout = setTimeout(() => controller?.abort(), REQUEST_TIMEOUT_MS);
             const abort = () => controller?.abort();
             slots.set(bucket, abort);
+            if (stripBucket !== undefined) stripInFlightRef.current.add(bucket);
             const mine = () => slots.get(bucket) === abort;
             const started = performance.now();
             fetchThumbnail(build(Math.round((bucket + BUCKET_MS / 2) / 1000)), controller?.signal, companionRef.current, true)
@@ -296,6 +357,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
                     clearTimeout(timeout);
                     if (mine()) {
                         slots.delete(bucket);
+                        stripInFlightRef.current.delete(bucket);
                         warmPump();
                     }
                 });
@@ -309,6 +371,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         recentMsRef.current = [];
         warmInFlightRef.current.forEach((abort) => abort());
         warmInFlightRef.current.clear();
+        stripInFlightRef.current.clear();
         wantedRef.current = null;
         failuresRef.current = 0;
         warmupFailuresRef.current = 0;
@@ -360,6 +423,15 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         }
     }, [warming, warmup]);
 
+    // The playhead moved one arrow step: new scenes near it to load.
+    const nearAnchor = playhead !== null && Number.isFinite(playhead) && nearStep !== null && nearStep > 0 ? Math.round(playhead / nearStep) : null;
+    useEffect(() => {
+        if (warming && nearAnchor !== null) {
+            pump();
+            warmPump();
+        }
+    }, [warming, nearAnchor]);
+
     const active = enabled && !failed && buildUrl !== null && time !== null && Number.isFinite(time);
     const bucket = active ? toBucket(time as number) : null;
 
@@ -394,10 +466,21 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             inFlightRef.current = null;
             inFlight.abort();
         }
+        // Neighbours of the scene the user left: dropped (out of the slots
+        // first, so the abort is not counted as a failure).
+        if (!cacheRef.current.has(bucket)) {
+            stripInFlightRef.current.forEach((item) => {
+                const abort = warmInFlightRef.current.get(item);
+                warmInFlightRef.current.delete(item);
+                abort?.();
+            });
+            stripInFlightRef.current.clear();
+        }
 
         debounceRef.current = setTimeout(() => {
             debounceRef.current = null;
             pump();
+            warmPump();
         }, DEBOUNCE_MS);
     }, [bucket]);
 
@@ -410,6 +493,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             inFlightRef.current = null;
             warmInFlightRef.current.forEach((abort) => abort());
             warmInFlightRef.current.clear();
+            stripInFlightRef.current.clear();
             clearCache();
         };
     }, []);

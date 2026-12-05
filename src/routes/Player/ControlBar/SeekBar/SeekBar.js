@@ -117,6 +117,8 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         prefetch: previewSource !== null && previewSource.large,
         stripStep,
         warm: warm && !keyframes.available,
+        playhead: Number.isFinite(time) ? time : null,
+        nearStep: Math.max(Number.isFinite(keyboardSeekStep) ? keyboardSeekStep : 0, MIN_STRIP_STEP),
     });
     const { available: seekPreviewAvailable, preview, strip } = keyframes.available ? keyframes : frames;
     const stripSide = (item) => item === null ? null : { src: item.src, loading: !item.exact };
