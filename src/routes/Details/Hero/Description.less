@@ -1,17 +1,20 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 @import (reference) '../variables.less';
+@import (reference) '~stremio/common/tv.less';
 
 .description {
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     max-width: 37.5rem;
-    font-size: 0.9375rem;
-    line-height: 1.85;
+    // ~15px on desktop and 14px on phones: the synopsis size of the big streaming apps (docs/estudo-design-tv.md).
+    font-size: 1.0625rem;
+    line-height: 1.7;
     font-weight: 400;
     color: @text-secondary;
     transition: color 0.2s @ease;
+    .tv-text(1.15rem, 1.5);
 
     &.expandable {
         cursor: pointer;
@@ -28,7 +31,7 @@
 
 @media @desktop-short {
     .description {
-        font-size: 0.875rem;
+        font-size: 1rem;
         line-height: 1.6;
     }
 }
@@ -36,7 +39,7 @@
 @media @mobile {
     .description {
         max-width: none;
-        font-size: 0.875rem;
-        line-height: 1.75;
+        font-size: 1rem;
+        line-height: 1.65;
     }
 }

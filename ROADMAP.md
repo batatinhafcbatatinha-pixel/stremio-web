@@ -117,7 +117,17 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 ## P3 — Interface e descoberta
 
 ### 12. Interface cinematográfica para TV
-- [ ] **[ALL]** Pesquisar o design dos apps de streaming (Netflix, HBO Max, Prime Video, Disney+, Apple TV, Globoplay) e tirar ideias, principalmente de tamanho (texto, pôsteres, espaçamento, foco a 3 m da TV), sem mudar muito o design atual do app. Mudanças grandes ficam para os temas.
+- [x] **[ALL]** Pesquisar o design dos apps de streaming (Netflix, HBO Max, Prime Video, Disney+, Apple TV, Globoplay) e tirar ideias, principalmente de tamanho (texto, pôsteres, espaçamento, foco a 3 m da TV), sem mudar muito o design atual do app. Mudanças grandes ficam para os temas. *(estudo em `docs/estudo-design-tv.md`, com 51 telas de TV de Netflix, HBO Max, Disney+, Apple TV e Prime Video: pôsteres e títulos já no padrão; ficavam atrás os textos abaixo de 24 px e o foco)*
+  - [x] **[TV]** Piso de 24 px para qualquer texto. *(feito em Detalhes e no Discover, `src/common/tv.less`; medido no Chrome em modo TV, falta a TV)*
+  - [x] **[TV]** Sinopse de Detalhes em 28 px com altura de linha 1,5. *(a do painel do Discover já tinha 24,5 e ficou)*
+  - [x] **[TV]** Títulos de seção em Detalhes maiores ("MORE LIKE THIS" 21 → ~32, o tamanho que os apps usam).
+  - [x] **[TV]** Pôster focado cresce 6% (só `transform`). *(falta medir na Samsung se a seta continua sem travar)*
+  - [x] **[TV]** Botão focado branco com texto escuro, como nos 5 apps (Play, Trailer, listas, pills, botões do Discover). *(antes era só contorno: o `color-mix` do foco não funciona no Chromium das TVs)*
+  - [ ] **[TV]** Margens de segurança: barra de cima fora da faixa de overscan (hoje começa em 28 px) e 80 px à direita das linhas.
+  - [ ] **[TV]** Foco inicial do Board no primeiro pôster (no PC abriu em "See All"; conferir na TV).
+  - [x] **[WEB/MOBILE]** Mesmo estudo com 67 telas de desktop, web e celular (~15 serviços): sinopse 13 → 15 px no desktop e 12 → 14 px no celular; título das linhas do Board no celular 22 → 18 px seminegrito. O resto do que todos fazem o app já fazia (abas embaixo, 3 pôsteres e meio, botão principal cheio).
+  - [ ] **[MOBILE]** Filtros em pílula no topo da Home do celular (Tudo / Filmes / Séries), como Prime, Hulu, Tubi e Peacock. *(mudança de função, não só de tamanho)*
+  - [ ] **[ALL]** Destaque grande no topo da Home (banner com título, sinopse curta e botão), que quase todos os serviços têm. *(mudança grande: junto com os temas)*
 - [ ] **[ALL]** Temas personalizados como no Spotifast/Pestana: vários temas (cores, fontes, fundos, formato dos cartões), sincronizados em todos os aparelhos pela conta. README explicando como criar um tema. Já vir com alguns prontos, incluindo 1 ou 2 no estilo de um filme ou série (ex.: Naruto). *(existe parcial: só claro/escuro em Configurações › Interface)*
 - [ ] **[TV]** Posters grandes, navegação horizontal, animações leves (performance Tizen). *(feito: sem desfoque de fundo na TV, o efeito mais pesado para a GPU)*
 - [x] **[TV]** Backdrop dinâmico ao focar um título na tela inicial (controle/teclado). *(sinopse/elenco/nota ficam na página de detalhes)*

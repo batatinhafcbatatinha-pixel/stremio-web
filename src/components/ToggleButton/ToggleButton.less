@@ -1,6 +1,7 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 @import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '~stremio/common/tv.less';
 
 @ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 @ease-spring: cubic-bezier(0.33, 1, 0.68, 1);
@@ -36,6 +37,8 @@
     &:focus {
         outline-offset: -0.25rem;
     }
+
+    .tv-focus-fill();
 
     .glyph {
         position: relative;

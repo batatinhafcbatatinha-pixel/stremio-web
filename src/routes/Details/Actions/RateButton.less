@@ -1,6 +1,7 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 @import (reference) '../variables.less';
+@import (reference) '~stremio/common/tv.less';
 
 .rate-button {
     position: relative;
@@ -17,6 +18,8 @@
     &:focus {
         outline-offset: -0.25rem;
     }
+
+    .tv-focus-fill();
 
     .glyph {
         position: relative;

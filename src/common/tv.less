@@ -1,0 +1,25 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+// 10-foot rules, active only on TVs (html.tv). Taken from what Netflix,
+// HBO Max, Disney+, Apple TV and Prime Video all do on TV
+// (docs/estudo-design-tv.md).
+
+// Smallest readable text from the couch: 1rem is ~24px on a 1080p TV at the
+// default zoom. Line height grows with it so fixed line boxes do not clip.
+.tv-text(@size: 1rem, @line-height: 1.35) {
+    :global(html.tv) & {
+        font-size: @size;
+        line-height: @line-height;
+    }
+}
+
+// Focused button fills with the text colour and the text goes dark, as in
+// every streaming app's TV UI. Plain colours only: color-mix(), used for the
+// hover tint, is not supported by the TV browsers (Chromium 85-94).
+.tv-focus-fill() {
+    :global(html.tv) &:focus {
+        outline-style: none;
+        background-color: var(--foreground-color-primary);
+        color: var(--background-color-primary);
+    }
+}

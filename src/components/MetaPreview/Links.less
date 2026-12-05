@@ -1,6 +1,7 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 @import (reference) './variables.less';
+@import (reference) '~stremio/common/tv.less';
 
 .links {
     overflow: visible;
@@ -8,6 +9,7 @@
     .label {
         margin-bottom: 0.75rem;
         font-size: 0.95rem;
+        .tv-text();
         font-weight: 700;
         text-transform: uppercase;
         opacity: 0.3;
@@ -39,5 +41,7 @@
         &:hover, &:focus {
             background-color: @overlay-hover;
         }
+
+        .tv-focus-fill();
     }
 }

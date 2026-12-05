@@ -1,6 +1,7 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 @import (reference) '~stremio/common/content-variables.less';
+@import (reference) '~stremio/common/tv.less';
 
 .links {
     display: grid;
@@ -18,6 +19,7 @@
         letter-spacing: 0.04em;
         text-transform: uppercase;
         color: @text-tertiary;
+        .tv-text();
     }
 
     .pills {
@@ -47,6 +49,9 @@
         &:hover, &:focus {
             background-color: @overlay-hover;
         }
+
+        .tv-text();
+        .tv-focus-fill();
     }
 
     &.centered {

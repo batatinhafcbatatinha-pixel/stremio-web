@@ -2,6 +2,7 @@
 
 @import (reference) '~stremio/common/content-variables.less';
 @import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '~stremio/common/tv.less';
 
 @thumbnail-width: 9rem;
 
@@ -108,6 +109,7 @@
                 font-weight: 500;
                 color: var(--foreground-color-primary);
                 transition: color 0.15s @ease;
+                .tv-text();
             }
 
             .meta {
@@ -123,6 +125,7 @@
                 > span {
                     font-size: 0.78rem;
                     white-space: nowrap;
+                    .tv-text();
                 }
 
                 .time-left {

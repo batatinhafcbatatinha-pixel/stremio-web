@@ -1,6 +1,7 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 @import (reference) '../variables.less';
+@import (reference) '~stremio/common/tv.less';
 
 .stream {
     display: grid;
@@ -60,6 +61,7 @@
         font-weight: 600;
         color: var(--foreground-color-primary);
         overflow-wrap: anywhere;
+        .tv-text();
     }
 
     .flag {
@@ -105,6 +107,7 @@
     .description {
         font-size: 0.8125rem;
         line-height: 1.25rem;
+        .tv-text();
         color: @text-secondary;
         white-space: pre-line;
         overflow-wrap: anywhere;
