@@ -18,6 +18,11 @@
     background-color: var(--modal-background-color);
     box-shadow: var(--outer-glow);
     cursor: auto;
+    // Remote arrows search inside the open menu. Without this, a menu that
+    // fits without scrolling is not a spatial-navigation container: the
+    // search picks something behind it and the focus lock pulls focus back,
+    // so the first item looks stuck.
+    --spatial-navigation-contain: contain;
 }
 
 .label-container {
