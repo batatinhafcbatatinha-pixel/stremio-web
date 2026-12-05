@@ -19,7 +19,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 
 ## P0 — Base Tizen (pré-requisitos)
 
-- [x] **[TV]** Ambiente de build/sideload Tizen: `pnpm run build:tizen` gera e assina o `StremioFork.wgt`; passo a passo no README. *(pacote carregado no navegador; falta instalar na TV)*
+- [x] **[TV]** Ambiente de build/sideload Tizen: `pnpm run build:tizen` gera e assina o `StremioFork.wgt`; passo a passo no README. Instalado e testado na Samsung UN55DU7700 (Tizen 9, Chrome 120, 1920x1080) em 04/12/2026. O script usa o `tz` do Tizen Studio 6 (o CLI `tizen` antigo continua aceito). O certificado precisa ser **Samsung** (Certificate Manager, conta Samsung, DUID da TV): com o distribuidor público do Tizen a TV recusa com "Invalid certificate chain".
 - [x] **[TV]** Mapear o que o `TizenVideo` (AVPlay) expõe hoje (ver [Mapeamento do player da Samsung](#mapeamento-do-player-da-samsung)). Achado: o `onerror` do AVPlay não era tratado, então erro no meio do vídeo não aparecia nem trocava de fonte; corrigido.
 - [ ] **[TV]** Levantar modelo/ano da TV alvo e matriz de codecs/HDR/áudio suportados.
 - [ ] **[TV]** Validar se é possível ler frames decodificados do AVPlay (define viabilidade de preview gerado na TV e shaders).
@@ -34,7 +34,11 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** Fallback: sem servidor/stream incompatível/falhas repetidas → só o tempo.
 - [x] **[TV]** Setas: tira estilo Netflix com cena anterior, atual e próxima (passo do salto, mín. 10 s); mouse/arrasto mantém um quadro só. Testado com vídeo de contador.
   - [x] Visual da Netflix (fotos da TV como referência): uma fileira de 5 cenas coladas, de ponta a ponta acima da barra; a atual fixa no meio da tela com contorno branco, duas antes e duas depois do mesmo tamanho, escurecidas, as das pontas cortadas pela tela; sem tempo nas cenas (o tempo vai na barra). Cada seta desliza a fileira uma cena. As vizinhas mostram na hora a miniatura mais próxima da grade e o quadro exato chega por cima. Testado na LG.
-- [ ] **[TV]** Testar na Samsung: o app Tizen só tem servidor de streaming se apontar para um PC/servidor na rede.
+- [x] **[TV]** Testado na Samsung (04/12/2026, servidor de streaming no PC da rede): seta pausa e abre a fileira de 5 cenas acima da barra; OK salta e volta a tocar; Back cancela, volta ao ponto e continua tocando, sem sair do player. Com o vídeo na rede local as cenas aparecem em menos de 0,7 s (grade já carregada), contra 2,6–5,8 s na LG.
+  - Achado e corrigido: a Samsung bloqueava toda imagem `blob:`/`data:` (o `*` da política de segurança padrão dos apps Tizen não cobre esses esquemas), então as cenas ficavam vazias e, depois de 3 falhas, a prévia sumia. Agora o `tizen/config.xml` declara `<tizen:content-security-policy>` com `data:` e `blob:`.
+  - [ ] O AVPlay salta para o quadro-chave seguinte: alvo 0:49 caiu em 0:56. Avaliar seek exato ou mostrar na barra onde o vídeo vai cair.
+  - [ ] Fonte lenta (ex.: HTTPS fora do país, ~9 s por quadro) estoura o limite de 20 s e 3 falhas seguidas desligam a prévia até trocar de vídeo. Tratar tempo esgotado como "ainda carregando" em vez de falha.
+  - Reinstalar o app (`tz install` desinstala antes) apaga as configurações locais: o endereço do servidor de streaming volta a `127.0.0.1` e precisa ser posto de novo.
 - [x] **[ALL]** Preview instantâneo: com o vídeo tocando, o player carrega em segundo plano uma grade de miniaturas da duração inteira (do meio para as pontas, cada vez mais densa; 120 quadros, ou 60 em torrent depois de 10 s). Ao passar o mouse, a mais próxima aparece na hora e o quadro exato vem por cima. Medido no app de Windows com torrent: imagem em 16–33 ms (antes ~1–3 s), quadro exato em ~1–2 s.
   - [ ] Sprite sheet + WebVTT gerado de uma vez (servidor próprio), para não depender de um pedido por quadro.
 - [x] **[ALL]** Miniaturas reduzidas no serviço local (`/thumb` do `stremio-subgen`): 21 KB → 7 KB no vídeo de teste; sem o serviço, usa o quadro do servidor como antes.

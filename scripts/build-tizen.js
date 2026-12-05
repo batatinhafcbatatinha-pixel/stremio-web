@@ -23,14 +23,42 @@ const skipBuild = args.includes('--skip-build');
 const profileIndex = args.indexOf('--profile');
 const profile = profileIndex !== -1 ? args[profileIndex + 1] : process.env.TIZEN_PROFILE;
 
-const run = (command) => execSync(command, { cwd: ROOT, stdio: 'inherit' });
+const run = (command, cwd = ROOT) => execSync(command, { cwd, stdio: 'inherit' });
 
-const hasTizenCli = () => {
+const works = (command) => {
     try {
-        execSync('tizen version', { stdio: 'ignore' });
+        execSync(command, { stdio: 'ignore' });
         return true;
     } catch {
         return false;
+    }
+};
+
+// Tizen Studio 6 ships `tz` (tools/tizen-core) instead of the old `tizen` CLI.
+const findTz = () => {
+    const exe = process.platform === 'win32' ? 'tz.exe' : 'tz';
+    const candidates = [
+        process.env.TIZEN_STUDIO && path.join(process.env.TIZEN_STUDIO, 'tools', 'tizen-core', exe),
+        process.platform === 'win32' ? 'C:\\tizen-studio\\tools\\tizen-core\\tz.exe' : path.join(require('os').homedir(), 'tizen-studio', 'tools', 'tizen-core', 'tz'),
+    ].filter(Boolean);
+    const found = candidates.find((candidate) => fs.existsSync(candidate));
+    if (found) return `"${found}"`;
+    return works('tz --version') ? 'tz' : null;
+};
+
+// Zip of the app folder with the files at the root (what `tz pack` re-signs).
+const zipApp = (target) => {
+    fs.rmSync(target, { force: true });
+    const entries = fs.readdirSync(APP).map((entry) => `"${entry}"`).join(' ');
+    if (process.platform === 'linux') {
+        run(`zip -qr "${target}" ${entries}`, APP);
+    } else {
+        // bsdtar (Windows 10+, macOS) picks the zip format from the extension with -a.
+        // On Windows, by full path: Git Bash's GNU tar may come first in PATH.
+        const tar = process.platform === 'win32' ? `"${path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe')}"` : 'tar';
+        const zip = `${target}.zip`;
+        run(`${tar} -a -c -f "${zip}" ${entries}`, APP);
+        fs.renameSync(zip, target);
     }
 };
 
@@ -56,15 +84,23 @@ const main = () => {
     fs.copyFileSync(path.join(ROOT, 'assets', 'images', 'icon_512x512.png'), path.join(APP, 'icon.png'));
     console.log(`Tizen app ready in ${path.relative(ROOT, APP)}`);
 
-    if (!hasTizenCli()) {
+    const signed = path.join(OUT, 'StremioFork.wgt');
+    const tz = findTz();
+    if (tz !== null) {
+        const unsigned = path.join(OUT, 'unsigned.wgt');
+        zipApp(unsigned);
+        run(`${tz} pack -t wgt ${profile ? `-s "${profile}" ` : ''}-b "${unsigned}" -o "${signed}"`);
+        fs.rmSync(unsigned, { force: true });
+    } else if (works('tizen version')) {
+        run(`tizen package -t wgt ${profile ? `-s "${profile}" ` : ''}-o "${OUT}" -- "${APP}"`);
+        // Named after the app (with a space); a fixed name is easier to install.
+        const built = fs.readdirSync(OUT).find((file) => file.endsWith('.wgt'));
+        if (built && built !== 'StremioFork.wgt') fs.renameSync(path.join(OUT, built), signed);
+    } else {
         console.log('Tizen CLI not found: install Tizen Studio (see README) and run again to get the .wgt.');
         return;
     }
-    run(`tizen package -t wgt ${profile ? `-s "${profile}" ` : ''}-o "${OUT}" -- "${APP}"`);
-    // Named after the app (with a space); a fixed name is easier to install.
-    const built = fs.readdirSync(OUT).find((file) => file.endsWith('.wgt'));
-    if (built && built !== 'StremioFork.wgt') fs.renameSync(path.join(OUT, built), path.join(OUT, 'StremioFork.wgt'));
-    console.log(`Package: ${path.relative(ROOT, OUT)}/StremioFork.wgt`);
+    console.log(`Package: ${path.relative(ROOT, signed)}`);
 };
 
 if (require.main === module) {

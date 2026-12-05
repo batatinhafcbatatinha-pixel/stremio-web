@@ -79,7 +79,7 @@ A Samsung só instala apps fora da loja com o **modo desenvolvedor** ligado e o 
 **2. Instale o Tizen Studio no PC**
 1. Baixe o [Tizen Studio](https://developer.tizen.org/development/tizen-studio/download) (versão com CLI).
 2. No **Package Manager**, aba *Extension SDK*: instale **TV Extensions** e **Samsung Certificate Extension**.
-3. Coloque a pasta `tizen-studio/tools` e `tizen-studio/tools/ide/bin` no PATH (para os comandos `sdb` e `tizen`).
+3. Coloque a pasta `tizen-studio/tools` e `tizen-studio/tools/tizen-core` no PATH (para os comandos `sdb` e `tz`). O build acha o `tz` sozinho em `C:	izen-studio`; versões antigas do Tizen Studio usam `tizen-studio/tools/ide/bin` e o comando `tizen`, que também funciona.
 
 **3. Conecte o PC à TV**
 ```
@@ -92,6 +92,7 @@ Anote o nome do aparelho que aparece em `sdb devices`.
 1. No Tizen Studio: **Tools › Certificate Manager › +** › **Samsung**, tipo **TV**.
 2. Dê um nome ao perfil (ex.: `stremio-fork`) e entre com sua conta Samsung.
 3. No certificado de distribuidor, escolha privilégio **Public** e confira se o **DUID da TV** está na lista (com a TV conectada pelo passo 3 ele aparece sozinho).
+4. Tem que ser certificado **Samsung**: com o certificado público do Tizen a TV recusa a instalação ("Invalid certificate chain").
 
 **5. Gere o pacote**
 ```
@@ -102,8 +103,9 @@ O `.wgt` assinado fica em `dist-tizen/`.
 
 **6. Instale**
 ```
-tizen install -n dist-tizen/StremioFork.wgt -t NOME_DO_APARELHO
+tz install -p dist-tizen/StremioFork.wgt -e IP_DA_TV:26101
 ```
+(Tizen Studio antigo: `tizen install -n dist-tizen/StremioFork.wgt -t NOME_DO_APARELHO`.) Reinstalar apaga as configurações do app na TV: ponha de novo o endereço do servidor de streaming.
 O app aparece em Apps como **Stremio Fork**.
 
 **Servidor de streaming:** a TV não roda o servidor de streaming (torrents, conversão de formatos e miniaturas do preview). Deixe o Stremio aberto no PC e, no app da TV, vá em Configurações › Streaming e coloque `http://IP_DO_PC:11470`. O serviço local opcional (`stremio-subgen`: legendas por IA, detecção de abertura, assistir juntos) é achado sozinho no mesmo PC, na porta 7861.
