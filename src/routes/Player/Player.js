@@ -1802,6 +1802,8 @@ const Player = () => {
                         className={classnames(styles['layer'], styles['pause-info-layer'])}
                         metaItem={metaItemContent}
                         videoId={player.selected?.streamRequest?.path?.id ?? null}
+                        subtitlesUrl={(extraSubtitleTracks || []).find((track) => track.id === selectedExtraSubtitleTrackId)?.url ?? null}
+                        timeMs={Number.isFinite(video.state.time) ? video.state.time : null}
                     />
                     :
                     null

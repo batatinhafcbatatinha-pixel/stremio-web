@@ -45,7 +45,8 @@ const pauseInfo = (meta, videoId) => {
         episode: isEpisode ? { season: video.season, episode: video.episode, title: episodeTitle } : null,
         facts,
         genres: namesIn(meta.links, 'Genres').slice(0, MAX_GENRES),
-        description: (isEpisode ? text(video.overview) : null) ?? text(meta.description),
+        // "Walter Jr.." (an abbreviation ending the sentence): one period.
+        description: ((isEpisode ? text(video.overview) : null) ?? text(meta.description))?.replace(/([^.])\.\.$/, '$1.') ?? null,
         directors: namesIn(meta.links, 'Directors').slice(0, MAX_PEOPLE),
         cast: namesIn(meta.links, 'Cast').slice(0, MAX_PEOPLE),
     };

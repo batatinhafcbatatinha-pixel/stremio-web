@@ -8,7 +8,9 @@
     gap: 0.75rem;
     padding: 6rem 4rem 9rem 4rem;
     pointer-events: none;
-    background: linear-gradient(90deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.8) 35%, rgba(0, 0, 0, 0.35) 60%, transparent 80%);
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.85) 40%, rgba(0, 0, 0, 0.45) 62%, transparent 82%);
+    max-height: 100vh;
+    overflow: hidden;
 
     > * {
         max-width: min(40rem, 50%);
@@ -52,6 +54,86 @@
         opacity: 0.9;
     }
 
+    .xray {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        margin-top: 0.5rem;
+        max-width: min(66rem, 70%);
+        animation: xray-in 300ms ease-out both;
+
+        .xray-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .xray-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .cast-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            max-height: 13rem; // one row: no wrapping into a second
+            overflow: hidden;
+        }
+
+        .cast-card {
+            width: 7rem;
+            align-items: center;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .cast-photo {
+            width: 6.5rem;
+            height: 6.5rem;
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center 20%;
+            background-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 0 0.125rem rgba(255, 255, 255, 0.14), 0 0.25rem 0.75rem rgba(0, 0, 0, 0.4);
+            margin-bottom: 0.25rem;
+        }
+
+        .cast-initials {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            font-weight: 600;
+            opacity: 0.8;
+        }
+
+        .cast-actor, .cast-character {
+            text-align: center;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            line-height: 1.25;
+            overflow-wrap: anywhere;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        }
+
+        .cast-actor {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .cast-character {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.75);
+        }
+    }
+
     .people {
         font-size: 1rem;
         opacity: 0.85;
@@ -59,6 +141,39 @@
         .people-label {
             opacity: 0.6;
             margin-right: 0.5rem;
+        }
+    }
+}
+
+@keyframes xray-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+// Short screens (720p TVs, small windows): smaller cards, shorter synopsis.
+@media only screen and (max-height: 800px) {
+    .pause-info {
+        .description {
+            max-height: 3em;
+        }
+
+        .xray {
+            .cast-row {
+                max-height: 10.5rem;
+            }
+
+            .cast-card {
+                width: 5.5rem;
+            }
+
+            .cast-photo {
+                width: 5rem;
+                height: 5rem;
+            }
         }
     }
 }
@@ -89,6 +204,22 @@
 
         .description {
             max-height: 4.5em;
+        }
+
+        .xray {
+            max-width: 100%;
+
+            .cast-row {
+                max-height: 11rem;
+            }
+
+            .cast-card, .cast-photo {
+                width: 4.75rem;
+            }
+
+            .cast-photo {
+                height: 4.75rem;
+            }
         }
     }
 }
