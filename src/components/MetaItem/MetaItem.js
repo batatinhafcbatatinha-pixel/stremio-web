@@ -18,6 +18,9 @@ const { default: getMetaDetailsHref } = require('stremio/common/getMetaDetailsHr
 const { ICON_FOR_TYPE } = require('stremio/common/CONSTANTS');
 const styles = require('./styles');
 
+const { sized } = require('stremio/common/tvImageSize');
+const { isTV } = require('stremio/common/Platform/device');
+
 const MetaItem = React.memo(({ className, type, name, poster, posterShape, posterChangeCursor, progress, newVideos, options, actionMenu, deepLinks, href: customHref, dataset, optionOnSelect, onDismissClick, onPlayClick, watched, live, ...props }) => {
     const { t } = useTranslation();
     const artwork = poster && typeof poster === 'object' ? poster : { src: poster, shape: posterShape, changeCursor: posterChangeCursor };
@@ -88,7 +91,7 @@ const MetaItem = React.memo(({ className, type, name, poster, posterShape, poste
     }, [hasOptions]);
     return (
         <div {...hoverProps} className={classnames(className, styles['meta-item-container'], styles['poster-shape-poster'], styles[`poster-shape-${artwork.shape}`], { 'active': menuOpen, 'hovered': isHovered })}>
-            <Button title={name} href={href} {...filterInvalidDOMProps(props)} className={styles['meta-item-link']} onClick={metaItemOnClick} onContextMenu={onContextMenu}>
+            <Button title={name} href={href} {...filterInvalidDOMProps(props)} className={styles['meta-item-link']} data-tv-item={true} onClick={metaItemOnClick} onContextMenu={onContextMenu}>
                 <div className={classnames(styles['poster-container'], { 'poster-change-cursor': artwork.changeCursor })}>
                     {
                         onDismissClick ?
@@ -108,7 +111,7 @@ const MetaItem = React.memo(({ className, type, name, poster, posterShape, poste
                     <div className={styles['poster-image-layer']}>
                         <Image
                             className={styles['poster-image']}
-                            src={artwork.src}
+                            src={sized(artwork.src, 'poster', isTV)}
                             alt={' '}
                             renderFallback={renderPosterFallback}
                         />

@@ -14,6 +14,9 @@ import Slide from './Slide';
 import Pager from './Pager';
 import styles from './Spotlight.less';
 
+const { sized } = require('stremio/common/tvImageSize');
+const { loadAnimations } = require('stremio/common/animations');
+
 type Props = {
     className?: string,
     items: MetaItemPreviewCatalogsWithExtra[],
@@ -35,13 +38,15 @@ const Spotlight = ({ className, items, sentinelRef, artHidden = false }: Props) 
     const id = useId();
     const routeActive = useRouteActive();
     const isMobile = useMediaQuery(MOBILE_QUERY);
-    const [reducedMotion] = useState(() => window.matchMedia(REDUCED_MOTION_QUERY).matches);
+    const [reducedMotion] = useState(() => window.matchMedia(REDUCED_MOTION_QUERY).matches || !loadAnimations(isTV));
     const ids = useMemo(() => items.map((item) => item.id), [items]);
     const { index, paused, shown, go, pause, togglePaused } = useCarousel(ids, reducedMotion);
     const swipeStart = useRef<number | null>(null);
     const sectionRef = useRef<HTMLElement>(null);
     const [inRows, setInRows] = useState(false);
-    const stopped = paused || isMobile || !routeActive;
+    // TV: no slide changes while browsing the rows: each one cross-faded and
+    // zoomed a full-screen picture under the arrow presses.
+    const stopped = paused || isMobile || !routeActive || inRows;
 
     // TV: once the rows are scrolled into view the highlight's text and
     // buttons fade out and its picture stays as the background (as on
@@ -147,7 +152,7 @@ const Spotlight = ({ className, items, sentinelRef, artHidden = false }: Props) 
                     items.map((item, slide) => (
                         shown.has(item.id) ?
                             <div key={item.id} className={classNames(styles['backdrop'], { [styles['on']]: slide === index })}>
-                                <Image className={styles['image']} src={item.background ?? undefined} alt={''} renderFallback={renderNothing} />
+                                <Image className={styles['image']} src={sized(item.background ?? undefined, 'background', isTV)} alt={''} renderFallback={renderNothing} />
                             </div>
                             :
                             null

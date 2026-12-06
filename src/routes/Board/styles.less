@@ -52,6 +52,17 @@
         &.visible {
             opacity: 0.35;
         }
+
+        // TV: the mask is drawn on its own surface in software on the Samsung
+        // (~1 s of raster per three arrow presses); the fade is a gradient over
+        // the picture instead (Board.js), and a lower opacity for the top.
+        :global(html.tv) & {
+            mask-image: none;
+
+            &.visible {
+                opacity: 0.28;
+            }
+        }
     }
 
     .board-content-container {
@@ -80,8 +91,16 @@
 
             // TV: the focused title's picture behind the rows met the bar in a
             // straight line; the bar fades into it instead.
-            :global(html.tv) &.scrolled::after {
+            // TV: only as tall as the bar and its fade, without clip-path. A
+            // full-screen layer (or a clipped one) was redrawn in software on
+            // every scroll: ~1 s of raster per three arrow presses.
+            :global(html.tv) &::after {
+                bottom: auto;
+                height: calc(var(--horizontal-nav-bar-size) + var(--safe-area-inset-top) + 2.5rem);
                 clip-path: none;
+            }
+
+            :global(html.tv) &.scrolled::after {
                 background: linear-gradient(180deg, var(--background-color-primary) 0, var(--background-color-primary) calc(var(--horizontal-nav-bar-size) + var(--safe-area-inset-top)), transparent calc(var(--horizontal-nav-bar-size) + var(--safe-area-inset-top) + 2.5rem));
             }
 

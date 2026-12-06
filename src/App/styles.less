@@ -421,3 +421,23 @@ html {
         --bottom-overlay-size: 6rem;
     }
 }
+
+// Settings › Interface › Animations off (default on the TVs, common/animations.js):
+// changes happen at once. Keyframe animations whose end drives the app (the
+// highlight's progress bar, the next episode popup) keep running.
+:global(html.no-animations) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0s !important;
+        transition-delay: 0s !important;
+    }
+
+    :global(.animation-fade-in),
+    :global(.animation-slide-up),
+    :global(.animation-slide-down),
+    :global(.animation-slide-left),
+    :global(.animation-slide-right) {
+        animation: none !important;
+    }
+}

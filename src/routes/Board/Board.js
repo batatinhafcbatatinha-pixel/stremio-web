@@ -1,6 +1,10 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
 const React = require('react');
+const PropTypes = require('prop-types');
+const { isTV } = require('stremio/common/Platform/device');
+const { sized } = require('stremio/common/tvImageSize');
+const { loadBoardBackdrop, onBoardBackdropChange } = require('stremio/common/boardBackdrop');
 const classnames = require('classnames');
 const useTranslate = require('stremio/common/useTranslate');
 const { default: useVisibleCatalogs } = require('stremio/common/useVisibleCatalogs');
@@ -25,6 +29,24 @@ const SPOTLIGHT_FALLBACK_ITEMS = 6;
 const FILTERS = [{ id: 'all', label: 'BOARD_FILTER_ALL' }, { id: 'movie', label: 'BOARD_FILTER_MOVIES' }, { id: 'series', label: 'BOARD_FILTER_SERIES' }];
 const byType = (filter) => (item) => filter === 'all' || item?.type === filter;
 const filterCatalog = (catalog, filter) => (filter === 'all' ? catalog : { ...catalog, items: catalog.items.filter(byType(filter)) });
+
+// TV: the fade to the page drawn over the picture (no mask, see styles.less).
+const BACKDROP_FADE = 'linear-gradient(180deg, transparent 0%, transparent 20%, var(--background-color-primary) 100%), ';
+
+const BoardBackdrop = React.memo(({ setterRef }) => {
+    const [backdrop, setBackdrop] = React.useState(null);
+    React.useLayoutEffect(() => {
+        setterRef.current = setBackdrop;
+        return () => {
+            setterRef.current = null;
+        };
+    }, [setterRef]);
+    return (
+        <div className={classnames(styles['board-backdrop'], { [styles['visible']]: backdrop !== null })} style={backdrop !== null ? { backgroundImage: `${isTV ? BACKDROP_FADE : ''}url("${backdrop.replace(/"/g, '%22')}")` } : undefined} />
+    );
+});
+BoardBackdrop.displayName = 'BoardBackdrop';
+BoardBackdrop.propTypes = { setterRef: PropTypes.object.isRequired };
 
 const Board = () => {
     const t = useTranslate();
@@ -88,7 +110,7 @@ const Board = () => {
     const backgroundByHref = React.useMemo(() => {
         const map = new Map();
         const add = (item) => {
-            const background = item && typeof item.background === 'string' ? item.background : null;
+            const background = item && typeof item.background === 'string' ? sized(item.background, 'background', isTV) : null;
             if (background === null || !item.deepLinks) return;
             [item.deepLinks.metaDetailsVideos, item.deepLinks.metaDetailsStreams].forEach((href) => {
                 if (typeof href === 'string') map.set(href, background);
@@ -100,8 +122,19 @@ const Board = () => {
         recommendations.items.forEach(add);
         return map;
     }, [board.catalogs, recommendations.items]);
-    const [backdrop, setBackdrop] = React.useState(null);
+    // The picture lives in its own component: a state here re-rendered the
+    // whole Home (every row) on each arrow press. Board only follows whether
+    // there is one, for the highlight's picture.
+    const backdropRef = React.useRef(null);
+    const [hasBackdrop, setHasBackdrop] = React.useState(false);
+    const [backdropEnabled, setBackdropEnabled] = React.useState(() => loadBoardBackdrop(isTV));
+    React.useEffect(() => onBoardBackdropChange(setBackdropEnabled), []);
+    const setBackdrop = React.useCallback((url) => {
+        backdropRef.current?.(url);
+        setHasBackdrop(url !== null);
+    }, []);
     const onFocusCapture = React.useCallback((event) => {
+        if (!backdropEnabled) return;
         // The highlight shows its own picture: the focused title's backdrop
         // under it made two pictures (three with a drawn theme) blend.
         if (event.target instanceof Element && event.target.closest(`.${styles['board-spotlight']}`)) {
@@ -113,10 +146,10 @@ const Board = () => {
         // A title without a backdrop (Continue watching) clears the previous
         // title's: the highlight's picture shows again instead of a stale one.
         setBackdrop(backgroundByHref.get(link.getAttribute('href')) ?? null);
-    }, [backgroundByHref]);
+    }, [backgroundByHref, setBackdrop, backdropEnabled]);
     return (
         <div className={styles['board-container']} onFocusCapture={onFocusCapture}>
-            <div className={classnames(styles['board-backdrop'], { [styles['visible']]: backdrop !== null })} style={backdrop !== null ? { backgroundImage: `url("${backdrop.replace(/"/g, '%22')}")` } : undefined} />
+            {backdropEnabled ? <BoardBackdrop setterRef={backdropRef} /> : null}
             <EventModal />
             <RemoteNotification catalogs={board.catalogs} watching={continueWatchingPreview.items} />
             <MainNavBars className={classnames(styles['board-content-container'], { [styles['with-spotlight']]: spotlightVisible, [styles['scrolled']]: scrolledPastSpotlight })} route={'board'}>
@@ -142,7 +175,7 @@ const Board = () => {
                                 key={spotlightItems[0].id}
                                 className={styles['board-spotlight']}
                                 items={spotlightItems}
-                                artHidden={backdrop !== null}
+                                artHidden={backdropEnabled && hasBackdrop}
                                 sentinelRef={spotlightSentinelRef}
                             />
                             :

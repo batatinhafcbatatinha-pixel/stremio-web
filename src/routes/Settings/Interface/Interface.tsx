@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Scale, MultiselectMenu, Toggle } from 'stremio/components';
 import { Group, Row } from '../components';
@@ -6,6 +6,10 @@ import useInterfaceOptions from './useInterfaceOptions';
 import SpotlightSettings, { type SpotlightState } from './SpotlightSettings';
 import Appearance from '../Appearance';
 import ThemeLink from './ThemeLink/ThemeLink';
+
+const { isTV } = require('stremio/common/Platform/device');
+const { loadBoardBackdrop, saveBoardBackdrop } = require('stremio/common/boardBackdrop');
+const { loadAnimations, saveAnimations } = require('stremio/common/animations');
 
 type Props = {
     profile: Profile,
@@ -24,6 +28,22 @@ const Interface = ({ profile, spotlight }: Props) => {
         gamepadSupportToggle,
     } = useInterfaceOptions(profile);
 
+    const [animations, setAnimations] = useState<boolean>(() => loadAnimations(isTV));
+    const toggleAnimations = useCallback(() => {
+        setAnimations((enabled) => {
+            saveAnimations(!enabled);
+            return !enabled;
+        });
+    }, []);
+
+    const [boardBackdrop, setBoardBackdrop] = useState<boolean>(() => loadBoardBackdrop(isTV));
+    const toggleBoardBackdrop = useCallback(() => {
+        setBoardBackdrop((enabled) => {
+            saveBoardBackdrop(!enabled);
+            return !enabled;
+        });
+    }, []);
+
     return (
         <React.Fragment>
             <Group title={t('SETTINGS_GROUP_LANGUAGE_DISPLAY')}>
@@ -40,6 +60,9 @@ const Interface = ({ profile, spotlight }: Props) => {
                 <Row rowId={'zoom'} label={t('SETTINGS_UI_ZOOM')} control={'scale'} stackOnPhone={true}>
                     <Scale {...interfaceSize} />
                 </Row>
+                <Row rowId={'animations'} label={t('SETTINGS_ANIMATIONS')} description={t('SETTINGS_ANIMATIONS_DESCRIPTION')}>
+                    <Toggle aria-label={t('SETTINGS_ANIMATIONS')} checked={animations} onClick={toggleAnimations} />
+                </Row>
             </Group>
             {
                 profile.hasPremium &&
@@ -47,6 +70,9 @@ const Interface = ({ profile, spotlight }: Props) => {
             }
             <Group title={t('SETTINGS_SECTION_BOARD')}>
                 <SpotlightSettings profile={profile} spotlight={spotlight} />
+                <Row rowId={'boardBackdrop'} label={t('SETTINGS_BOARD_BACKDROP')} description={t('SETTINGS_BOARD_BACKDROP_DESCRIPTION')}>
+                    <Toggle aria-label={t('SETTINGS_BOARD_BACKDROP')} checked={boardBackdrop} onClick={toggleBoardBackdrop} />
+                </Row>
             </Group>
             <Group title={t('SETTINGS_GROUP_BEHAVIOR')}>
                 <Row rowId={'blur'} label={t('SETTINGS_BLUR_UNWATCHED_IMAGE')}>

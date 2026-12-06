@@ -54,6 +54,7 @@
                 flex: 1;
                 height: 0.3rem;
                 border-radius: 0.3rem;
+                overflow: hidden;
                 background-color: color-mix(in srgb, @media-ink 30%, transparent);
                 transition: background-color 0.15s @ease;
 
@@ -62,8 +63,12 @@
                     top: 0;
                     bottom: 0;
                     left: 0;
-                    width: 0;
-                    border-radius: inherit;
+                    width: 100%;
+                    // Scale, not width: a width animation laid out and painted
+                    // the whole Home every frame for 8 s (a stall per arrow press
+                    // on the TVs). The end event still cycles the slides.
+                    transform: scaleX(0);
+                    transform-origin: left center;
                     background-color: @media-ink;
                 }
             }
@@ -95,16 +100,16 @@
 
 .pager.stopped .segments .segment.on .fill {
     animation: none;
-    width: 100%;
+    transform: none;
 }
 
 @keyframes fill {
     from {
-        width: 0;
+        transform: scaleX(0);
     }
 
     to {
-        width: 100%;
+        transform: scaleX(1);
     }
 }
 

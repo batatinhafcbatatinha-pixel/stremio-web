@@ -2,6 +2,8 @@
 
 require('spatial-navigation-polyfill');
 const { focusInitial } = require('stremio/common/tvFocus');
+const { installTvRowNav } = require('stremio/common/tvRowNav');
+const { loadAnimations, applyAnimations } = require('stremio/common/animations');
 const { registerVoice } = require('stremio/common/tvVoice');
 const React = require('react');
 const { useTranslation } = require('react-i18next');
@@ -108,6 +110,8 @@ const App = () => {
         registerVoice();
         // 10-foot UI: styles read this class to grow text and focus rings.
         document.documentElement.classList.toggle('tv', isTV);
+        applyAnimations(loadAnimations(isTV));
+        return isTV ? installTvRowNav() : undefined;
     }, []);
 
     // A watch party invite opened on a title page: the next video joins the room.
