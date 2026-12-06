@@ -6,6 +6,7 @@ import Image from 'stremio/components/Image';
 import ContentRating from 'stremio/components/ContentRating';
 import useMetaLinks from 'stremio/common/useMetaLinks';
 import getReleaseYear from 'stremio/common/getReleaseYear';
+import { isTV } from 'stremio/common/Platform/device';
 import Facts from './Facts';
 import Links from './Links';
 import Actions from './Actions';
@@ -36,6 +37,34 @@ type Props = {
 
 const renderNothing = () => null;
 
+// TV: the remote cannot scroll the panel, so a synopsis longer than the room
+// left was cut through a line (two lines at 125%). It keeps as many whole
+// lines as fit and ends in "…".
+const useFittedDescription = (description?: string | null) => {
+    const bodyRef = React.useRef<HTMLDivElement>(null);
+    const descriptionRef = React.useRef<HTMLParagraphElement>(null);
+    React.useLayoutEffect(() => {
+        const body = bodyRef.current;
+        const paragraph = descriptionRef.current;
+        if (!isTV || !body || !paragraph) return undefined;
+        const fit = () => {
+            paragraph.style.removeProperty('-webkit-line-clamp');
+            paragraph.classList.remove(styles['clamped']);
+            const overflow = body.scrollHeight - body.clientHeight;
+            if (overflow <= 0) return;
+            const lineHeight = parseFloat(getComputedStyle(paragraph).lineHeight) || 1;
+            const lines = Math.max(2, Math.floor((paragraph.clientHeight - overflow) / lineHeight));
+            paragraph.classList.add(styles['clamped']);
+            paragraph.style.setProperty('-webkit-line-clamp', String(lines));
+        };
+        fit();
+        const observer = new ResizeObserver(fit);
+        observer.observe(body);
+        return () => observer.disconnect();
+    }, [description]);
+    return { bodyRef, descriptionRef };
+};
+
 const MetaPreview = ({
     className,
     name,
@@ -60,6 +89,7 @@ const MetaPreview = ({
     const { groups, imdb } = useMetaLinks(links);
     const contentRatings = ratings?.filter((rating) => rating.value.trim().length > 0) ?? [];
     const toggles = typeof onToggleLibrary === 'function' && typeof onToggleWatched === 'function';
+    const { bodyRef, descriptionRef } = useFittedDescription(description);
 
     return (
         <div className={classNames(className, styles['meta-preview'])}>
@@ -71,7 +101,7 @@ const MetaPreview = ({
                     :
                     null
             }
-            <div className={styles['body']}>
+            <div ref={bodyRef} className={styles['body']}>
                 <Image
                     className={styles['logo']}
                     src={logo ?? undefined}
@@ -96,7 +126,7 @@ const MetaPreview = ({
                 {metadata}
                 {
                     typeof description === 'string' && description.length > 0 ?
-                        <p className={styles['description']}>{description}</p>
+                        <p ref={descriptionRef} className={styles['description']}>{description}</p>
                         :
                         null
                 }

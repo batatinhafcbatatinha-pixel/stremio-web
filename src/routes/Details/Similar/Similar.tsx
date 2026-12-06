@@ -27,7 +27,14 @@ const Row = ({ title, items }: { title: string, items: Item[] }) => (
             {
                 items.map((item) => (
                     <Button key={item.id} className={styles['item']} href={item.deepLinks.metaDetailsStreams ?? item.deepLinks.metaDetailsVideos} title={item.name}>
-                        <Image className={styles['poster']} src={item.poster ?? ''} alt={' '} />
+                        <Image
+                            className={styles['poster']}
+                            src={item.poster ?? ''}
+                            alt={' '}
+                            // A poster that does not load showed the browser's
+                            // broken-image icon: the title's name instead.
+                            renderFallback={() => <div className={styles['poster-fallback']}>{item.name}</div>}
+                        />
                         {item.watched ? <div className={styles['watched']}><Icon className={styles['watched-icon']} name={'checkmark'} /></div> : null}
                     </Button>
                 ))

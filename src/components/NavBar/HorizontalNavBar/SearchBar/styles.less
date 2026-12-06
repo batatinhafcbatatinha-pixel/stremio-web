@@ -119,3 +119,21 @@
         }
     }
 }
+
+// TV, dark themes: 5% white was see-through over the highlight's picture or a
+// drawn theme, and the hint at 60% got lost on bright frames. A dark backing
+// under the same surface, and a stronger hint and icon.
+:global(html.tv:not([data-color-scheme="light"])) .search-bar-container {
+    background-color: rgba(0, 0, 0, 0.45);
+    background-image: linear-gradient(var(--surface-background-color), var(--surface-background-color));
+
+    .search-input {
+        &::placeholder, .placeholder-label {
+            opacity: 0.8;
+        }
+    }
+
+    .submit-button-container .icon {
+        opacity: 0.85;
+    }
+}

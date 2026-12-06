@@ -64,6 +64,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
   - [ ] Avaliar modelos de tradução maiores/melhores que caibam em 8 GB; glossário por série (nomes, pratos).
   - [x] Gerar já ao abrir o episódio seguinte (pré-processamento em fila). *(feito: quando a legenda do episódio atual fica pronta, a do próximo entra na fila do serviço)*
   - [x] Serviço como app de bandeja no Windows (iniciar com o sistema). *(feito: `start-subgen-tray.bat` / `pythonw -m subgen.tray`, ícone com menu e opção Iniciar com o Windows)*
+- [ ] **[ALL]** **Addon de legendas próprio, já instalado** (sem IA): busca em fontes oficiais e legendas feitas por pessoas (OpenSubtitles, Subdl, Podnapisi, Addic7ed etc.), no mínimo inglês e português para tudo, e alinhada a cada torrent do começo ao fim (casar pelo hash/nome do lançamento e, se não casar, sincronizar pelo áudio). Teste de referência: *Anthony Bourdain: No Reservations* com todos os torrents da conta.
 
 ### 4. Retomar reprodução (Smart Resume)
 - [x] **[ALL]** Retomar do ponto exato, inclusive trocando de fonte. *(o core já guarda o progresso por episódio, não por fonte; a troca automática de fonte mantém a posição)*

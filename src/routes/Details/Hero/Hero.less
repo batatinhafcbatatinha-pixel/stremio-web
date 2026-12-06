@@ -126,6 +126,17 @@
     }
 }
 
+// TV: on a series the episode picture pushed the buttons onto the bottom
+// edge (10 px at 100%); a smaller picture and a margin line them up with the
+// sources panel.
+:global(html.tv) .hero {
+    padding-bottom: 1.75rem;
+
+    .still {
+        width: 15rem;
+    }
+}
+
 @media @desktop and (max-height: 700px) {
     .hero .still {
         display: none;

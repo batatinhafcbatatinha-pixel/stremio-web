@@ -65,8 +65,11 @@ const useMetaLinks = (links: Link[] | null | undefined): MetaLinks => {
             } else if (link.category === CONSTANTS.SHARE_LINK_CATEGORY) {
                 share = { label: link.name, href: link.url };
             } else if (url.protocol === CONSTANTS.PROTOCOL) {
-                if (ALLOWED_REDIRECTS.some((regexp) => regexp.test(url.pathname))) {
-                    push(link.category, { label: link.name, href: `#${url.pathname}${url.search}` });
+                // Chrome before 130 (the TVs) reads stremio:///search as the
+                // path "///search": genres, cast and directors were dropped.
+                const pathname = url.pathname.replace(/^\/{2,}/, '/');
+                if (ALLOWED_REDIRECTS.some((regexp) => regexp.test(pathname))) {
+                    push(link.category, { label: link.name, href: `#${pathname}${url.search}` });
                 }
             } else if (url.hostname.length > 0) {
                 push(link.category, { label: link.name, href: toWarningHref(link.url) });
