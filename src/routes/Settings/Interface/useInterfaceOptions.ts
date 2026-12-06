@@ -2,7 +2,8 @@ import { useCallback, useMemo } from 'react';
 import themes from 'stremio/themes';
 import { useCore } from 'stremio/core';
 import { interfaceLanguages, useLanguageSorting } from 'stremio/common';
-import { INTERFACE_SCALES } from 'stremio/common/CONSTANTS';
+import { INTERFACE_SCALES, TV_INTERFACE_SCALES } from 'stremio/common/CONSTANTS';
+import { isTV } from 'stremio/common/Platform/device';
 import { normalizeInterfaceScale } from 'stremio/common/interfaceScale';
 
 const useInterfaceOptions = (profile: Profile) => {
@@ -70,8 +71,8 @@ const useInterfaceOptions = (profile: Profile) => {
     }), [profile.settings]);
 
     const interfaceSize = useMemo(() => ({
-        value: normalizeInterfaceScale(profile.settings.interfaceScale),
-        options: INTERFACE_SCALES,
+        value: isTV ? Math.min(normalizeInterfaceScale(profile.settings.interfaceScale), 125) : normalizeInterfaceScale(profile.settings.interfaceScale),
+        options: isTV ? TV_INTERFACE_SCALES : INTERFACE_SCALES,
         onChange: (value: number) => {
             core.transport.dispatch({
                 action: 'Ctx',

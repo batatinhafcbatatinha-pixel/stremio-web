@@ -12,11 +12,24 @@ const useScrolledPast = (sentinelRef: React.RefObject<HTMLElement>, scrollRef: R
             return;
         }
 
-        const observer = new IntersectionObserver(([entry]) => {
-            setScrolled(!entry.isIntersecting && entry.rootBounds !== null && entry.boundingClientRect.top < entry.rootBounds.top);
-        }, { root });
-        observer.observe(sentinel);
-        return () => observer.disconnect();
+        // Compares the two rects directly: under the TV zoom on older engines
+        // IntersectionObserver mixes zoomed and unzoomed pixels and never
+        // reported the highlight as scrolled past (the top bar stayed
+        // see-through over the rows).
+        let frame = 0;
+        const update = () => {
+            frame = 0;
+            setScrolled(sentinel.getBoundingClientRect().top < root.getBoundingClientRect().top);
+        };
+        const onScroll = () => {
+            if (frame === 0) frame = requestAnimationFrame(update);
+        };
+        update();
+        root.addEventListener('scroll', onScroll, { passive: true });
+        return () => {
+            root.removeEventListener('scroll', onScroll);
+            cancelAnimationFrame(frame);
+        };
     }, [sentinelRef, scrollRef, enabled]);
 
     return enabled && scrolled;

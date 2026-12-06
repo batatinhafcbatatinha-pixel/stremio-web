@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const { stripWebOnly } = require('./tv-html');
 
 const ROOT = path.join(__dirname, '..');
 const BUILD = path.join(ROOT, 'build');
@@ -66,7 +67,14 @@ const zipApp = (target) => {
 const injectWebapis = (html) => html.includes('$WEBAPIS') ? html : html.replace(/<head>/i, `<head>\n    ${WEBAPIS}`);
 
 const main = () => {
-    if (!skipBuild) run('node node_modules/webpack/bin/webpack.js --mode production');
+    // Tizen apps run from file:// (fetch cannot read the .wasm there) and Samsung
+    // TVs up to 2022 have browsers older than Chrome 96: the TV core (core-legacy/,
+    // same as LG) reads the .wasm by XHR and has no reference types.
+    const legacyCore = path.join(ROOT, 'core-legacy');
+    if (!fs.existsSync(path.join(legacyCore, 'stremio_core_web_bg.wasm'))) {
+        throw new Error('core-legacy/ not found: run node scripts/build-core-legacy.js first (see scripts/build-webos.js)');
+    }
+    if (!skipBuild) execSync('node node_modules/webpack/bin/webpack.js --mode production', { cwd: ROOT, stdio: 'inherit', env: { ...process.env, CORE_WEB_DIR: legacyCore } });
     if (!fs.existsSync(path.join(BUILD, 'index.html'))) throw new Error('build/index.html not found: run without --skip-build');
 
     fs.rmSync(OUT, { recursive: true, force: true });
@@ -79,7 +87,7 @@ const main = () => {
         if (String(file).endsWith('.map')) fs.rmSync(path.join(APP, String(file)));
     }
     const index = path.join(APP, 'index.html');
-    fs.writeFileSync(index, injectWebapis(fs.readFileSync(index, 'utf8')));
+    fs.writeFileSync(index, injectWebapis(stripWebOnly(fs.readFileSync(index, 'utf8'))));
     fs.copyFileSync(path.join(ROOT, 'tizen', 'config.xml'), path.join(APP, 'config.xml'));
     fs.copyFileSync(path.join(ROOT, 'assets', 'images', 'icon_512x512.png'), path.join(APP, 'icon.png'));
     console.log(`Tizen app ready in ${path.relative(ROOT, APP)}`);

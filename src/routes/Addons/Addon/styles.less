@@ -168,7 +168,12 @@
             outline-style: solid;
             opacity: 0.3;
 
-            &:hover {
+            // TV: at 30% it read as disabled from the couch.
+            :global(html.tv) & {
+                opacity: 0.75;
+            }
+
+            &:hover, :global(html.tv) &:focus {
                 opacity: 1;
             }
 

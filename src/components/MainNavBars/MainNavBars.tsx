@@ -5,6 +5,7 @@ import classnames from 'classnames';
 import { useRouteActive } from 'stremio/common/useRouteFocused';
 import { VerticalNavBar, HorizontalNavBar } from 'stremio/components/NavBar';
 import { useProfiles } from 'stremio/common/useProfiles';
+import { isTV } from 'stremio/common/Platform/device';
 import { useContentGamepadNavigation, useVerticalNavGamepadNavigation } from 'stremio/services/GamepadNavigation';
 import styles from './MainNavBars.less';
 
@@ -70,13 +71,14 @@ const MainNavBars = memo(({ className, route, query, children, backButton = fals
                 backButton={backButton}
                 searchBar={true}
                 fullscreenButton={true}
-                navMenu={true}
+                navMenu={!isTV}
             />
             <VerticalNavBar
                 ref={navRef}
                 className={styles['vertical-nav-bar']}
                 selected={route}
                 tabs={tabs}
+                profileMenu={isTV}
             />
             <div ref={contentRef} className={styles['nav-content-container']}>{children}</div>
         </div>

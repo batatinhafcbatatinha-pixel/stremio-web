@@ -431,7 +431,9 @@ const LeafVillage = ({ className, tv }) => {
         };
     }, [tv]);
 
-    const leaves = tv ? 6 : 14;
+    // TVs: a still picture. On an LG (webOS 23) the moving scene dropped the
+    // Home to 10–23 fps and an arrow press took 0.5 s; still, it keeps 59 fps.
+    const leaves = tv ? 0 : 14;
 
     return (
         <div ref={rootRef} className={classnames(className, styles['scene'], styles[time], { [styles['tv']]: tv })} aria-hidden={'true'}>

@@ -3,6 +3,21 @@
 @import (reference) './variables.less';
 
 .slide {
+    // TV: never under the top bar, whatever the zoom. The content stays at
+    // the bottom of the highlight; with too little room the synopsis gives
+    // way first (two lines at most, then cut).
+    :global(html.tv) & {
+        left: calc(@content-left + var(--safe-area-inset-left) + var(--tv-content-inset-left));
+        top: calc(var(--horizontal-nav-bar-size) + var(--safe-area-inset-top) + 0.5rem);
+        justify-content: flex-end;
+
+        .description {
+            flex: 0 1 auto;
+            min-height: 0;
+            -webkit-line-clamp: 2;
+        }
+    }
+
     position: absolute;
     left: @content-left;
     bottom: @content-bottom;

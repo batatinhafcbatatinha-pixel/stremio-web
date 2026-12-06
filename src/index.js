@@ -8,6 +8,11 @@ if (typeof process.env.SENTRY_DSN === 'string') {
 // TV apps run from file://: local files load through XHR (see fileFetch).
 require('./common/fileFetch').installFileFetch(window);
 
+// LG webOS build: theme colours for the CSS rewritten without color-mix().
+if (process.env.LEGACY_CSS) {
+    require('./common/legacyColors').default();
+}
+
 const Bowser = require('bowser');
 const browser = Bowser.parse(window.navigator?.userAgent || '');
 if (browser?.platform?.type === 'desktop') {
@@ -19,7 +24,7 @@ const ReactDOM = require('react-dom/client');
 const { HashRouter } = require('react-router-dom');
 const i18n = require('i18next');
 const { initReactI18next } = require('react-i18next');
-const stremioTranslations = require('stremio-translations');
+const englishTranslation = require('stremio-translations/en-US.json');
 const App = require('./App');
 const { default: WebUpdateScreen } = require('./App/WebUpdateScreen');
 const { CoreProvider } = require('./core');
@@ -29,14 +34,30 @@ const { name: os } = require('./common/Platform/device');
 
 const forkTranslations = require('./forkTranslations');
 
-const translations = Object.fromEntries(Object.entries(stremioTranslations()).map(([key, value]) => [key, {
-    translation: { ...forkTranslations['en-US'], ...value, ...forkTranslations[key] }
-}]));
+const withFork = (language, strings) => ({ ...forkTranslations['en-US'], ...strings, ...forkTranslations[language] });
+
+// Only English (the fallback) is in the main script; every other language is
+// its own small file, read when it is chosen. All 51 together were ~7.5 MB of
+// the main script, which a TV has to parse before showing anything.
+const lazyTranslations = {
+    type: 'backend',
+    read(language, namespace, callback) {
+        if (!/^[a-z]{2}-[A-Z]{2}$/.test(language)) {
+            callback(null, {});
+            return;
+        }
+        import(/* webpackChunkName: "i18n-[request]", webpackInclude: /[a-z]{2}-[A-Z]{2}\.json$/ */ `stremio-translations/${language}.json`)
+            .then((module) => callback(null, withFork(language, module.default ?? module)))
+            .catch((error) => callback(error, null));
+    },
+};
 
 i18n
+    .use(lazyTranslations)
     .use(initReactI18next)
     .init({
-        resources: translations,
+        resources: { 'en-US': { translation: withFork('en-US', englishTranslation) } },
+        partialBundledLanguages: true,
         lng: 'en-US',
         fallbackLng: 'en-US',
         interpolation: {

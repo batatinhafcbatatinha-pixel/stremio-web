@@ -75,11 +75,28 @@
         }
     }
 
+    .art {
+        transition: opacity 0.4s ease-out;
+    }
+
+    &.art-hidden .art {
+        opacity: 0;
+    }
+
+    &.in-rows > :not(.art) {
+        opacity: 0;
+        pointer-events: none;
+    }
+
     .pager {
         position: absolute;
         right: 2rem;
         bottom: @pager-bottom;
         z-index: 4;
+
+        :global(html.tv) & {
+            right: calc(2rem + var(--safe-area-inset-right));
+        }
     }
 }
 

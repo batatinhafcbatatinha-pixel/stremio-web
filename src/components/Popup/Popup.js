@@ -7,6 +7,7 @@ const classnames = require('classnames');
 const FocusLock = require('react-focus-lock').default;
 const { useRouteActive } = require('stremio/common/useRouteFocused');
 const { getInterfaceRect } = require('stremio/common/interfaceScale');
+const { isRemoteBack } = require('stremio/common/Shortcuts/keyboard');
 const styles = require('./styles');
 
 const getAnchorElement = (element) => {
@@ -25,6 +26,16 @@ const getAnchorElement = (element) => {
 const Popup = ({ open, direction, portal = false, autoFocus = false, menuClassName, renderLabel, renderMenu, dataset, onCloseRequest, ...props }) => {
     const routeActive = useRouteActive();
     const labelRef = React.useRef(null);
+    const closedByBackRef = React.useRef(false);
+    // After Back, focus goes to the button that opened the menu, so the
+    // arrows keep working. Only once the menu is gone: while it is there its
+    // focus lock pulls focus back in.
+    React.useEffect(() => {
+        if (!open && closedByBackRef.current) {
+            closedByBackRef.current = false;
+            labelRef.current?.focus?.({ preventScroll: true });
+        }
+    }, [open]);
     const menuRef = React.useRef(null);
     const layerRef = React.useRef(null);
     const [autoDirection, setAutoDirection] = React.useState(null);
@@ -66,10 +77,20 @@ const Popup = ({ open, direction, portal = false, autoFocus = false, menuClassNa
                 }
             }
         };
+        // TV remote Back closes the menu first, before it can leave the page.
+        const onRemoteBack = (event) => {
+            if (event.code === 'Escape' || !isRemoteBack(event) || typeof onCloseRequest !== 'function') return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            onCloseRequest({ type: 'close', nativeEvent: event, dataset: dataset });
+            closedByBackRef.current = true;
+        };
+        window.addEventListener('keydown', onRemoteBack, true);
         window.addEventListener('keydown', onCloseEvent, portal);
         window.addEventListener('mousedown', onCloseEvent);
         window.addEventListener('pointerdown', onCloseEvent);
         return () => {
+            window.removeEventListener('keydown', onRemoteBack, true);
             window.removeEventListener('keydown', onCloseEvent, portal);
             window.removeEventListener('mousedown', onCloseEvent);
             window.removeEventListener('pointerdown', onCloseEvent);

@@ -52,6 +52,31 @@
     }
 }
 
+// TV: the page reaches the screen edges (backgrounds and the highlight are
+// not cut); the bars and the screens keep the safe margin inside.
+:global(html.tv) .main-nav-bars-container {
+    margin-left: 0;
+    margin-right: 0;
+    width: 100%;
+    height: 100%;
+
+    .horizontal-nav-bar {
+        right: var(--safe-area-inset-right);
+        left: var(--safe-area-inset-left);
+    }
+
+    .vertical-nav-bar {
+        bottom: var(--safe-area-inset-bottom);
+        left: var(--safe-area-inset-left);
+    }
+
+    .nav-content-container {
+        right: var(--safe-area-inset-right);
+        bottom: var(--safe-area-inset-bottom);
+        left: calc(var(--vertical-nav-bar-size) + var(--safe-area-inset-left) + var(--tv-content-inset-left));
+    }
+}
+
 :global(html[data-nav-style="minimalistic"]) {
     .main-nav-bars-container {
         .horizontal-nav-bar {

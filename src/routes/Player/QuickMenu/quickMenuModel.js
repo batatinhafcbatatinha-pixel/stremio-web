@@ -9,8 +9,13 @@ const { SEEK_TIME_DURATIONS } = require('../../../common/CONSTANTS');
 const DELAY_STEP_MS = 100;
 const DELAY_FAST_STEP_MS = 500;
 
+const languageNames = require('../../../common/languageNames.json');
+
+// Addon subtitles come labelled with their download address: the language
+// reads better on the TV ("English · OpenSubtitles v3").
 const trackLabel = (track) => {
-    const parts = [track.label || track.lang || '?'];
+    const label = typeof track.label === 'string' && !/^https?:\/\//.test(track.label) ? track.label : null;
+    const parts = [label || languageNames[track.lang] || track.lang || '?'];
     if (track.origin && track.origin !== track.label) {
         parts.push(track.origin);
     }

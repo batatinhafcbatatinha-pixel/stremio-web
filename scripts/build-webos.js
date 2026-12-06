@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const { stripWebOnly } = require('./tv-html');
 
 const ROOT = path.join(__dirname, '..');
 const BUILD = path.join(ROOT, 'build');
@@ -40,7 +41,7 @@ const main = () => {
         throw new Error('core-legacy/ not found: run node scripts/build-core-legacy.js first (older LG TVs need it)');
     }
     if (!process.argv.includes('--skip-build')) {
-        execSync('node node_modules/webpack/bin/webpack.js --mode production', { cwd: ROOT, stdio: 'inherit', env: { ...process.env, CORE_WEB_DIR: legacyCore } });
+        execSync('node node_modules/webpack/bin/webpack.js --mode production', { cwd: ROOT, stdio: 'inherit', env: { ...process.env, CORE_WEB_DIR: legacyCore, LEGACY_CSS: '1' } });
     }
     if (!fs.existsSync(path.join(BUILD, 'index.html'))) throw new Error('build/index.html not found: run without --skip-build');
 
@@ -52,7 +53,7 @@ const main = () => {
         if (String(file).endsWith('.map')) fs.rmSync(path.join(APP, String(file)));
     }
     const index = path.join(APP, 'index.html');
-    fs.writeFileSync(index, injectBridge(fs.readFileSync(index, 'utf8')));
+    fs.writeFileSync(index, injectBridge(stripWebOnly(fs.readFileSync(index, 'utf8'))));
     fs.copyFileSync(path.join(ROOT, 'webos', 'webOS.js'), path.join(APP, 'webOS.js'));
     fs.copyFileSync(path.join(ROOT, 'webos', 'appinfo.json'), path.join(APP, 'appinfo.json'));
     fs.copyFileSync(path.join(ROOT, 'assets', 'images', 'icon_512x512.png'), path.join(APP, 'largeIcon.png'));

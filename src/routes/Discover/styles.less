@@ -496,3 +496,27 @@
         }
     }
 }
+
+// TV: the page is laid out at 1920 px divided by the zoom, so the width
+// queries above left 4 small posters at 125%. On a TV the columns follow the
+// poster size, the panel is narrower and a title takes one full-width line.
+:global(html.tv) .discover-container .discover-content {
+    .catalog-container .meta-items-container {
+        grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+        grid-gap: 0.25rem;
+        margin-right: 0.5rem;
+
+        > * {
+            padding: 0.5rem;
+        }
+
+        [class*="title-label"] {
+            padding: 0;
+            -webkit-line-clamp: 1;
+        }
+    }
+
+    .preview {
+        width: 21rem;
+    }
+}

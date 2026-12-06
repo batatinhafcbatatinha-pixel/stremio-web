@@ -137,6 +137,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[TV]** Backdrop dinâmico ao focar um título na tela inicial (controle/teclado). *(sinopse/elenco/nota ficam na página de detalhes)*
 - [x] **[ALL]** Modo cinema: no player, só a barra de tempo (tecla Z ou menu rápido › Modo cinema; lembrado no aparelho). Testado no app de Windows.
 - [x] **[ALL]** Multi-view: informações do título durante a reprodução. Pausado por 2,5 s, o player mostra logo, episódio, ano, duração, IMDb, gêneros, sinopse (do episódio, se houver), direção e elenco; a gaveta lateral continua com episódios e links. Testado com vídeo real no app de Windows.
+- [ ] **[ALL]** Ideia (como o X-Ray do Prime Video): ao pausar, mostrar uma faixa com os atores que estão na cena e a música que está tocando. *(só anotado; sem implementação)*
 
 ### 13. Busca
 - [x] **[TV]** Voz (Samsung voice API, TVs 2021+): "procurar ..." abre a busca; play, pausa, parar, avançar, voltar, próximo e anterior. *(testado só com a API simulada)*

@@ -29,7 +29,7 @@ const HorizontalNavBar = React.memo(({ className, route, query, title, backButto
     ), []);
     useHorizontalNavGamepadNavigation(route || className, backButton ? goBack : undefined);
     return (
-        <nav {...props} className={classnames(className, styles['horizontal-nav-bar-container'])}>
+        <nav {...props} data-top-bar={true} className={classnames(className, styles['horizontal-nav-bar-container'])}>
             {
                 backButton ?
                     <Button className={classnames(styles['button-container'], styles['back-button-container'])} tabIndex={-1} onClick={onBackButtonClick || goBack}>

@@ -357,6 +357,13 @@
         height: 4rem;
         overflow: visible;
 
+        // TV: titles of one and two lines start at the same height under
+        // the posters, as in the streaming apps' rows.
+        :global(html.tv) & {
+            align-items: flex-start;
+            padding-top: 0.5rem;
+        }
+
         &.has-menu {
             .title-label {
                 padding-left: 1.5rem;

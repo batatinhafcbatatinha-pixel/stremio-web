@@ -130,3 +130,25 @@
         }
     }
 }
+// TV: the whole page fits the screen up to the 125% zoom, the button's focus
+// ring included (at 125% the button was cut by the bottom edge).
+:global(html.tv) .placeholder {
+    justify-content: flex-start;
+    padding-top: 1rem;
+
+    .title {
+        margin-bottom: 0;
+    }
+
+    .image-container {
+        padding: 0.75rem 0;
+
+        .image {
+            max-height: 9.5rem;
+        }
+    }
+
+    .button-container {
+        margin: 0.75rem 0 1rem;
+    }
+}

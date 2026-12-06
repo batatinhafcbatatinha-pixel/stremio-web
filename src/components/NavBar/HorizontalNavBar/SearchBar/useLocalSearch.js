@@ -4,15 +4,17 @@ const React = require('react');
 const { useCore } = require('stremio/core');
 const useModelState = require('stremio/common/useModelState');
 
-const useLocalSearch = () => {
+// `enabled` false: the index is not loaded yet (on a TV it costs the core
+// worker ~1.5 s, right when the home's catalogs load).
+const useLocalSearch = (enabled = true) => {
     const core = useCore();
 
-    const action = React.useMemo(() => ({
+    const action = React.useMemo(() => (enabled ? {
         action: 'Load',
         args: {
             model: 'LocalSearch',
         }
-    }), []);
+    } : null), [enabled]);
 
     const { items } = useModelState({ model: 'local_search', action });
 

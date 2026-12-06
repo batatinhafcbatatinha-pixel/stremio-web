@@ -23,6 +23,16 @@
     display: flex;
     flex-direction: column;
 
+    // TV: the whole screen; the rows keep the safe margin by padding (below).
+    :global(html.tv) & {
+        height: 100%;
+
+        .board-content-container .nav-content-container {
+            right: 0;
+            bottom: 0;
+        }
+    }
+
     // Backdrop of the focused title.
     .board-backdrop {
         position: absolute;
@@ -68,6 +78,20 @@
                 opacity: 1;
             }
 
+            // TV: the focused title's picture behind the rows met the bar in a
+            // straight line; the bar fades into it instead.
+            :global(html.tv) &.scrolled::after {
+                clip-path: none;
+                background: linear-gradient(180deg, var(--background-color-primary) 0, var(--background-color-primary) calc(var(--horizontal-nav-bar-size) + var(--safe-area-inset-top)), transparent calc(var(--horizontal-nav-bar-size) + var(--safe-area-inset-top) + 2.5rem));
+            }
+
+            // TV: a shade behind the top bar over the highlight's picture,
+            // so the search box and the icons read on a bright frame.
+            :global(html.tv) &:not(.scrolled)::after {
+                opacity: 1;
+                background: linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0, rgba(0, 0, 0, 0.25) calc(0.6 * var(--horizontal-nav-bar-size)), transparent calc(var(--horizontal-nav-bar-size) + var(--safe-area-inset-top)));
+            }
+
             .nav-content-container {
                 top: 0;
                 left: 0;
@@ -75,11 +99,21 @@
 
             .board-content {
                 padding-left: calc(var(--vertical-nav-bar-size) + 1rem);
+
+                :global(html.tv) & {
+                    padding-left: calc(var(--vertical-nav-bar-size) + 1rem + var(--safe-area-inset-left) + var(--tv-content-inset-left));
+                }
+
                 scroll-padding-top: calc(var(--horizontal-nav-bar-size) + var(--safe-area-inset-top));
 
                 .board-spotlight {
                     margin: 0 -1rem 0 calc(-1 * (var(--vertical-nav-bar-size) + 1rem));
                     width: auto;
+
+                    :global(html.tv) & {
+                        margin-right: calc(-1 * (1rem + var(--safe-area-inset-right)));
+                        margin-left: calc(-1 * (var(--vertical-nav-bar-size) + 1rem + var(--safe-area-inset-left) + var(--tv-content-inset-left)));
+                    }
                 }
 
                 .board-spotlight + .board-row {
@@ -100,6 +134,9 @@
             :global(html.tv) & {
                 padding-right: calc(1rem + var(--safe-area-inset-right));
                 padding-bottom: var(--safe-area-inset-bottom);
+                // A focused poster scrolls in with its title under it (at
+                // 125% the titles were cut by the bottom edge).
+                scroll-padding-bottom: calc(4rem + var(--safe-area-inset-bottom));
             }
 
             .board-row {

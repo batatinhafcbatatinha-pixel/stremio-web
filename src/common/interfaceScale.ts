@@ -3,6 +3,8 @@
 import { INTERFACE_SCALES } from './CONSTANTS';
 
 const mediaQueries = new Map<CSSMediaRule, string>();
+const collectedSheets = new WeakSet<CSSStyleSheet>();
+const PX_QUERY = /(?:min|max)-(?:width|height):\s*[\d.]+px/;
 let cssScale = 1;
 
 const normalizeInterfaceScale = (value: number) => (
@@ -37,6 +39,25 @@ const getInterfaceRect = (element: Element) => {
     return new DOMRect(x / scale, y / scale, width / scale, height / scale);
 };
 
+// Older engines hit-test elementFromPoint in zoomed pixels while their rects
+// are unzoomed. The arrow-key navigation polyfill checks that a candidate is
+// not covered by hit-testing its own rect, so under the TV zoom it thought
+// most buttons were covered and skipped them: focus got stuck in the Home
+// highlight and could not reach the search box or the sidebar. Here
+// elementFromPoint takes the same pixels as the rects.
+const nativeElementFromPoint = Document.prototype.elementFromPoint;
+let pointScale = 1;
+const scaledElementFromPoint = function(this: Document, x: number, y: number) {
+    return nativeElementFromPoint.call(this, x * pointScale, y * pointScale);
+};
+
+const syncPointScale = () => {
+    pointScale = cssScale !== 1 && getRectScale() === 1 ? cssScale : 1;
+    if (pointScale !== 1 && Document.prototype.elementFromPoint !== scaledElementFromPoint) {
+        Document.prototype.elementFromPoint = scaledElementFromPoint;
+    }
+};
+
 const scaleMediaQuery = (query: string, scale = cssScale) => query.replace(
     /((?:min|max)-(?:width|height):\s*)([\d.]+)px/g,
     (_, feature, value) => `${feature}${Number(value) * scale}px`
@@ -45,18 +66,24 @@ const scaleMediaQuery = (query: string, scale = cssScale) => query.replace(
 const setInterfaceScale = (scale: number) => {
     if (scale === cssScale) return;
 
+    // Only the queries with a width or height in px change with the zoom.
     const collectMediaQueries = (rules: CSSRuleList) => {
-        Array.from(rules).forEach((rule) => {
-            if (rule instanceof CSSMediaRule && !mediaQueries.has(rule)) {
-                mediaQueries.set(rule, rule.media.mediaText);
+        for (const rule of Array.from(rules)) {
+            if (rule instanceof CSSMediaRule) {
+                const query = rule.media.mediaText;
+                if (!mediaQueries.has(rule) && PX_QUERY.test(query)) mediaQueries.set(rule, query);
+                collectMediaQueries(rule.cssRules);
+            } else if (rule instanceof CSSSupportsRule) {
+                collectMediaQueries(rule.cssRules);
             }
-            if ('cssRules' in rule) collectMediaQueries((rule as CSSGroupingRule).cssRules);
-        });
+        }
     };
 
     // The app's extracted styles are same-origin and loaded before React mounts.
+    // Each sheet is walked once: on an LG TV the walk took ~0.4 s per call.
     Array.from(document.styleSheets).forEach((sheet) => {
-        if (sheet.href && new URL(sheet.href).origin === location.origin) {
+        if (!collectedSheets.has(sheet) && sheet.href && new URL(sheet.href).origin === location.origin) {
+            collectedSheets.add(sheet);
             collectMediaQueries(sheet.cssRules);
         }
     });
@@ -69,6 +96,7 @@ const setInterfaceScale = (scale: number) => {
     cssScale = scale;
     rectScale = null;
     document.documentElement.style.setProperty('--interface-scale', String(scale));
+    syncPointScale();
     window.dispatchEvent(new Event('resize'));
 };
 

@@ -33,7 +33,7 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
 
     return (
         <div id={id} className={classNames(styles['slide'], { [styles['on']]: active })} role={'tabpanel'} aria-hidden={!active}>
-            <Button className={styles['title']} href={detailsHref ?? undefined} title={item.name}>
+            <Button className={styles['title']} href={detailsHref ?? undefined} title={item.name} data-spotlight-action={watchHref === null ? true : undefined}>
                 <Logo className={styles['logo']} logo={item.logo} name={item.name} />
             </Button>
             <Facts className={styles['facts']} items={[item.releaseInfo || getReleaseYear(item.released), item.runtime]} imdb={imdb}>
@@ -53,7 +53,7 @@ const Slide = ({ id, item, active, onToggleLibrary }: Props) => {
             <div className={styles['actions']}>
                 {
                     watchHref !== null ?
-                        <Button className={styles['watch']} href={watchHref}>
+                        <Button className={styles['watch']} href={watchHref} data-spotlight-action={true}>
                             <Icon className={styles['icon']} name={'play'} />
                             <div className={styles['label']}>{t('BOARD_SPOTLIGHT_WATCH')}</div>
                         </Button>

@@ -157,6 +157,12 @@ html:not(.active-slider-within) {
 
         &.menu-layer {
             max-height: calc(100% - 13rem - var(--safe-area-inset-bottom));
+
+            // TV: below the title and the full screen button.
+            :global(html.tv) & {
+                max-height: calc(100% - 7.5rem - var(--safe-area-inset-bottom) - var(--horizontal-nav-bar-size) - var(--safe-area-inset-top) - 1rem);
+            }
+
             max-width: calc(100% - 4rem - var(--safe-area-inset-left) - var(--safe-area-inset-right));
             border-radius: var(--border-radius);
             background-color: var(--modal-background-color);

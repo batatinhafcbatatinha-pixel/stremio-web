@@ -5,6 +5,9 @@
 @font-face {
     font-family: 'PlusJakartaSans';
     src: url('/assets/fonts/PlusJakartaSans.ttf') format('truetype');
+    // A variable font (wght 200–800): without the range, older Chromium
+    // (LG webOS, Chrome 94) drew every weight at 400.
+    font-weight: 200 800;
 }
 
 @font-face {
@@ -155,12 +158,15 @@
 :global(html.tv) {
     // 10-foot UI: focus has to be visible from the couch.
     --focus-outline-size: 4px;
-    // Overscan: TVs may crop the picture's edges, so nothing important sits
-    // there (top bar below ~4% of the height, rows end 80 px from the right
-    // on a 1080p screen), as the streaming apps do.
+    // Edges, on a 1080p screen: the sidebar ~24 px from the left, the rows
+    // ~50 px after it and ~50 px before the right edge, so they sit centred
+    // between the two (with a margin only on the right the app looked
+    // pushed left; a large gap after the sidebar looked empty).
     --safe-area-inset-top: 4vh;
-    --safe-area-inset-right: 4.2vw;
+    --safe-area-inset-right: 1.5vw;
     --safe-area-inset-bottom: 3vh;
+    --safe-area-inset-left: 1.25vw;
+    --tv-content-inset-left: 0.5vw;
 }
 
 // D-pad goes to the next item even when it is off screen (and scrolls to it)
@@ -235,6 +241,17 @@
 
 ::-webkit-scrollbar-track {
     background-color: transparent;
+}
+
+// TV: moved with the remote, so no scroll bars (one showed by the right edge).
+:global(html.tv) {
+    * {
+        scrollbar-width: none;
+    }
+
+    ::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 @media (hover: none) and (pointer: coarse) {

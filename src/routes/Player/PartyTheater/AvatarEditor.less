@@ -73,6 +73,10 @@
         flex: 1;
         min-height: 0;
         overflow-y: auto;
+        // 19 parts do not fit on a TV: the fade shows the list goes on, and
+        // the padding lets the last one scroll clear of it.
+        padding-bottom: 2.5rem;
+        mask-image: linear-gradient(180deg, #000 calc(100% - 2.5rem), transparent);
     }
 
     .part {

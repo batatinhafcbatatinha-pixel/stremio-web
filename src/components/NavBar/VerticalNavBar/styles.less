@@ -22,6 +22,47 @@
         height: calc(var(--vertical-nav-bar-size) - 1.2rem);
         min-height: 3.5rem;
     }
+
+    // TV: the profile sits at the bottom of the sidebar (reachable with the
+    // arrows from any tab) and its menu opens to the right of it.
+    .profile-menu {
+        position: relative;
+        flex: none;
+        margin-top: auto;
+        overflow: visible;
+    }
+
+    .profile-menu-popup {
+        top: initial !important;
+        right: initial !important;
+        bottom: 0 !important;
+        left: calc(100% + 1rem) !important;
+    }
+
+    .profile-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: calc(var(--vertical-nav-bar-size) - 1.2rem);
+        height: calc(var(--vertical-nav-bar-size) - 1.2rem);
+        min-height: 3.5rem;
+        border-radius: 50%;
+
+        .avatar {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+            border: 2px solid var(--accent-background-color);
+        }
+
+        &:hover, &:focus, &:global(.active) {
+            background: var(--surface-background-color);
+        }
+    }
+
+    &.with-profile {
+        overflow: visible;
+    }
 }
 
 @media only screen and (max-width: @minimum) {
@@ -52,5 +93,18 @@
                 display: none;
             }
         }
+    }
+}
+
+// Drawn scene themes (Vila da Folha): the sidebar has no panel, and its
+// icons at 35% vanished over the light buildings. Over a scene they are
+// opaque with a dark halo; the selected tab keeps its accent colour.
+:global(html[data-theme-scene]) .vertical-nav-bar-container {
+    .nav-tab-button [class*="icon"] {
+        filter: drop-shadow(0 0 0.1rem rgba(0, 0, 0, 0.95)) drop-shadow(0 0 0.35rem rgba(0, 0, 0, 0.7));
+    }
+
+    .nav-tab-button:not(:global(.selected)) [class*="icon"] {
+        opacity: 1;
     }
 }

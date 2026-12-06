@@ -56,7 +56,7 @@ const NavMenu = (props) => {
     return (
         <Popup
             open={menuOpen && routeFocused && !props.hidden}
-            direction={'bottom-left'}
+            direction={props.direction || 'bottom-left'}
             portal={props.portal}
             menuClassName={props.menuClassName}
             onCloseRequest={closeMenu}
@@ -74,6 +74,7 @@ NavMenu.propTypes = {
     portal: PropTypes.bool,
     menuClassName: PropTypes.string,
     hidden: PropTypes.bool,
+    direction: PropTypes.oneOf(['top-left', 'bottom-left', 'top-right', 'bottom-right']),
 };
 
 module.exports = NavMenu;

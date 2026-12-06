@@ -14,12 +14,18 @@ const NO_ARROWS = ['statistics', 'nextSource', 'partyEmotes', 'partyAvatar', 'pa
 
 // Remote-first menu over the video: ↑/↓ pick a row, ←/→ change it,
 // OK opens the full menu for that row, Back closes (handled by the player).
-const QuickMenu = React.forwardRef(({ className, state, onAction, onClose }, ref) => {
+const QuickMenu = React.forwardRef(({ className, open = true, state, onAction, onClose }, ref) => {
     const { t } = useTranslation();
     const platform = usePlatform();
     const rows = React.useMemo(() => buildRows(state), [state]);
-    const [focused, setFocused] = React.useState(0);
-    const focusedIndex = Math.min(focused, Math.max(0, rows.length - 1));
+    // The focused row by id: a row added above (Invite, once the party starts)
+    // must not move the focus to its neighbour; by place if that row is gone.
+    const [focused, setFocusedRow] = React.useState({ id: null, index: 0 });
+    const byId = focused.id !== null ? rows.findIndex((row) => row.id === focused.id) : -1;
+    const focusedIndex = byId !== -1 ? byId : Math.min(focused.index, Math.max(0, rows.length - 1));
+    const setFocused = React.useCallback((index) => {
+        setFocusedRow({ id: rows[index]?.id ?? null, index });
+    }, [rows]);
 
     const run = React.useCallback((action) => {
         if (action !== null) {
@@ -28,6 +34,9 @@ const QuickMenu = React.forwardRef(({ className, state, onAction, onClose }, ref
     }, [onAction]);
 
     React.useEffect(() => {
+        // While fading out (or if it stayed mounted) the closed menu must not
+        // take the keys of what opened after it (avatar editor, invite).
+        if (!open) return;
         const onKeyDown = (event) => {
             const key = getKeyboardShortcutKey(event);
             const row = rows[focusedIndex];
@@ -55,20 +64,26 @@ const QuickMenu = React.forwardRef(({ className, state, onAction, onClose }, ref
         // Capture: the menu owns the arrows while open.
         window.addEventListener('keydown', onKeyDown, true);
         return () => window.removeEventListener('keydown', onKeyDown, true);
-    }, [rows, focusedIndex, state, run]);
+    }, [open, rows, focusedIndex, setFocused, state, run]);
+
+    // A short screen (a TV at 125%) scrolls the menu: keep the row the arrows
+    // moved to in view.
+    React.useEffect(() => {
+        document.querySelector(`.${styles['row']}[data-index="${focusedIndex}"]`)?.scrollIntoView({ block: 'nearest' });
+    }, [focusedIndex]);
 
     const onRowClick = React.useCallback((event) => {
         const index = Number(event.currentTarget.dataset.index);
         setFocused(index);
         run(activateRow(rows[index]));
-    }, [rows, run]);
+    }, [rows, setFocused, run]);
 
     const onArrowClick = React.useCallback((event) => {
         event.stopPropagation();
         const index = Number(event.currentTarget.dataset.index);
         setFocused(index);
         run(changeRow(rows[index], Number(event.currentTarget.dataset.direction), state));
-    }, [rows, state, run]);
+    }, [rows, setFocused, state, run]);
 
     return (
         <div ref={ref} className={classnames(className, styles['quick-menu'])} onMouseDown={(event) => { event.nativeEvent.quickMenuClosePrevented = true; }}>
@@ -103,6 +118,7 @@ QuickMenu.displayName = 'QuickMenu';
 QuickMenu.propTypes = {
     className: PropTypes.string,
     state: PropTypes.object.isRequired,
+    open: PropTypes.bool,
     onAction: PropTypes.func.isRequired,
     onClose: PropTypes.func.isRequired,
 };

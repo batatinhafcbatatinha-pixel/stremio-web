@@ -186,3 +186,19 @@
         }
     }
 }
+
+// Drawn scene themes (Vila da Folha): row titles and "See All" sit right on
+// the drawing; a dark halo keeps them readable over light buildings.
+:global(html[data-theme-scene]) .meta-row-container .header-container {
+    .title, .see-all-container {
+        text-shadow: 0 0 0.15rem rgba(0, 0, 0, 0.9), 0 0 0.5rem rgba(0, 0, 0, 0.6);
+    }
+
+    .see-all-container {
+        opacity: 0.9;
+
+        .icon {
+            filter: drop-shadow(0 0 0.15rem rgba(0, 0, 0, 0.9));
+        }
+    }
+}

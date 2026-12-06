@@ -4,13 +4,22 @@ const React = require('react');
 const PropTypes = require('prop-types');
 const classnames = require('classnames');
 const { useTranslation } = require('react-i18next');
+const { default: Avatar } = require('stremio/components/Avatar');
+const { Button } = require('stremio/components');
+const NavMenu = require('stremio/components/NavBar/HorizontalNavBar/NavMenu');
 const NavTabButton = require('./NavTabButton');
 const styles = require('./styles');
 
-const VerticalNavBar = React.memo(React.forwardRef(({ className, selected, tabs }, ref) => {
+const VerticalNavBar = React.memo(React.forwardRef(({ className, selected, tabs, profileMenu }, ref) => {
     const { t } = useTranslation();
+    const renderProfileLabel = React.useCallback(({ ref, className, onClick, children, avatar }) => (
+        <Button ref={ref} className={classnames(className, styles['profile-button'])} title={t('ACCOUNT')} onClick={onClick}>
+            <Avatar src={avatar} className={styles['avatar']} small />
+            {children}
+        </Button>
+    ), [t]);
     return (
-        <nav ref={ref} className={classnames(className, styles['vertical-nav-bar-container'])}>
+        <nav ref={ref} className={classnames(className, styles['vertical-nav-bar-container'], { [styles['with-profile']]: profileMenu })}>
             {
                 Array.isArray(tabs) ?
                     tabs.map((tab, index) => (
@@ -25,6 +34,12 @@ const VerticalNavBar = React.memo(React.forwardRef(({ className, selected, tabs 
                             onClick={tab.onClick}
                         />
                     ))
+                    :
+                    null
+            }
+            {
+                profileMenu ?
+                    <NavMenu className={styles['profile-menu']} menuClassName={styles['profile-menu-popup']} direction={'top-right'} renderLabel={renderProfileLabel} />
                     :
                     null
             }
@@ -44,7 +59,8 @@ VerticalNavBar.propTypes = {
         icon: PropTypes.string,
         href: PropTypes.string,
         onClick: PropTypes.func
-    }))
+    })),
+    profileMenu: PropTypes.bool
 };
 
 module.exports = VerticalNavBar;

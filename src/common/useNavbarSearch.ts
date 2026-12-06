@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import debounce from 'lodash.debounce';
 import useRouteFocused from './useRouteFocused';
 import usePlayUrl from './usePlayUrl';
+import { isTV } from './Platform/device';
 import useSearchHistory from 'stremio/components/NavBar/HorizontalNavBar/SearchBar/useSearchHistory';
 import useLocalSearch from 'stremio/components/NavBar/HorizontalNavBar/SearchBar/useLocalSearch';
 
@@ -17,7 +18,8 @@ const useNavbarSearch = ({ query, active, containerRef }: Props) => {
     const navigate = useNavigate();
     const routeFocused = useRouteFocused();
     const searchHistory = useSearchHistory();
-    const localSearch = useLocalSearch();
+    const [suggestionsWanted, setSuggestionsWanted] = useState(!isTV);
+    const localSearch = useLocalSearch(suggestionsWanted);
     const { handlePlayUrl } = usePlayUrl();
     const inputRef = useRef<HTMLInputElement>(null);
     const [draft, setDraft] = useState({ query, active, value: query || '' });
@@ -29,6 +31,9 @@ const useNavbarSearch = ({ query, active, containerRef }: Props) => {
         if (draft.active !== active) setHistoryOpen(active && !query);
     }
     const openHistory = useCallback(() => setHistoryOpen(true), []);
+    useEffect(() => {
+        if (active || historyOpen) setSuggestionsWanted(true);
+    }, [active, historyOpen]);
     const closeHistory = useCallback(() => setHistoryOpen(false), []);
     const updateSuggestions = useMemo(() => debounce(localSearch.search, 250), [localSearch.search]);
 
@@ -37,8 +42,10 @@ const useNavbarSearch = ({ query, active, containerRef }: Props) => {
         return () => updateSuggestions.cancel();
     }, [active, currentQuery, updateSuggestions]);
 
+    // TV: with results on screen, focusing the box would open the on-screen
+    // keyboard over them; it opens only for a new search.
     useEffect(() => {
-        if (active && routeFocused) inputRef.current?.focus();
+        if (active && routeFocused && !(isTV && query)) inputRef.current?.focus();
     }, [active, routeFocused]);
 
     useEffect(() => {

@@ -102,9 +102,17 @@ const Board = () => {
     }, [board.catalogs, recommendations.items]);
     const [backdrop, setBackdrop] = React.useState(null);
     const onFocusCapture = React.useCallback((event) => {
+        // The highlight shows its own picture: the focused title's backdrop
+        // under it made two pictures (three with a drawn theme) blend.
+        if (event.target instanceof Element && event.target.closest(`.${styles['board-spotlight']}`)) {
+            setBackdrop(null);
+            return;
+        }
         const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-        const background = link !== null ? backgroundByHref.get(link.getAttribute('href')) : undefined;
-        if (background !== undefined) setBackdrop(background);
+        if (link === null) return;
+        // A title without a backdrop (Continue watching) clears the previous
+        // title's: the highlight's picture shows again instead of a stale one.
+        setBackdrop(backgroundByHref.get(link.getAttribute('href')) ?? null);
     }, [backgroundByHref]);
     return (
         <div className={styles['board-container']} onFocusCapture={onFocusCapture}>
@@ -134,6 +142,7 @@ const Board = () => {
                                 key={spotlightItems[0].id}
                                 className={styles['board-spotlight']}
                                 items={spotlightItems}
+                                artHidden={backdrop !== null}
                                 sentinelRef={spotlightSentinelRef}
                             />
                             :

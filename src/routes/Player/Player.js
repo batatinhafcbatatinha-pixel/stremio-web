@@ -593,8 +593,11 @@ const Player = () => {
         return () => window.removeEventListener('keydown', onKeyDown, true);
     }, [keyboardSeekTime === null, confirmKeyboardSeek, cancelKeyboardSeek, onPlayRequested]);
     const overlayHidden = React.useMemo(() => {
+        // The party's avatar editor and invite take the whole screen: the
+        // seek bar and the title were drawn over their buttons.
+        if (avatarEditorOpen || partyInviteOpen) return true;
         return keyboardSeekTime === null && immersed && !casting && video.state.paused !== null && !video.state.paused && !menusOpen;
-    }, [keyboardSeekTime, immersed, casting, video.state.paused, menusOpen]);
+    }, [avatarEditorOpen, partyInviteOpen, keyboardSeekTime, immersed, casting, video.state.paused, menusOpen]);
 
     React.useEffect(() => {
         if (!video.state.manifest?.props.includes('subtitlesOffsetMinimum')) {
@@ -1246,6 +1249,41 @@ const Player = () => {
         return () => gamepad?.off('buttonY', GAMEPAD_HANDLER_ID);
     }, [theaterActive, toggleEmoteWheel]);
 
+    // Samsung TV: AVPlay draws the film on its own plane, full screen, under the
+    // page, so the theater's screen is matched by hand (else the film runs
+    // behind the curtains and seats). The rect is in screen pixels: the layer's
+    // place in the player, which fills the screen, zoom or not.
+    // Opening a stream sets the full screen, so placed again once it is open.
+    const videoOpen = video.state.stream !== null && video.state.duration !== null;
+    React.useEffect(() => {
+        const avplay = globalThis.webapis?.avplay;
+        if (!avplay || !videoOpen) return undefined;
+        const place = () => {
+            try {
+                const layer = video.containerRef.current;
+                const player = playerRef.current;
+                if (!theaterActive || !layer || !player) {
+                    avplay.setDisplayRect(0, 0, window.innerWidth, window.innerHeight);
+                    return;
+                }
+                const outer = player.getBoundingClientRect();
+                const inner = layer.getBoundingClientRect();
+                const x = (inner.left - outer.left) / outer.width * window.innerWidth;
+                const y = (inner.top - outer.top) / outer.height * window.innerHeight;
+                avplay.setDisplayRect(Math.round(x), Math.round(y), Math.round(inner.width / outer.width * window.innerWidth), Math.round(inner.height / outer.height * window.innerHeight));
+            } catch {
+                // Not open yet: the player sets the full screen when it opens.
+            }
+        };
+        // After the layout of the theater class.
+        const frame = requestAnimationFrame(place);
+        window.addEventListener('resize', place);
+        return () => {
+            cancelAnimationFrame(frame);
+            window.removeEventListener('resize', place);
+        };
+    }, [theaterActive, videoOpen, video.state.stream]);
+
     // Frame by frame (pauses first). AVPlay seeks to key frames, so it is web/desktop only.
     const frameStepAvailable = canSeek && !livePlayback && !globalThis.webapis?.avplay;
     // mpv (Windows and Android apps) steps one decoded frame itself: exact even when
@@ -1384,6 +1422,9 @@ const Player = () => {
                 switchToNextSource('manual');
                 break;
             case 'watchParty':
+                // Starting opens the invite: the menu left open under it took
+                // the remote's OK too (and could end the party right away).
+                if (partyRoom === null) closeMenus();
                 onWatchPartyToggle();
                 break;
             case 'cinemaMode':
@@ -1413,7 +1454,7 @@ const Player = () => {
                 if (payload === 'statistics') openStatisticsMenu();
                 break;
         }
-    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onFrameStepRequested, onMarkIntroRequested, switchToNextSource, onWatchPartyToggle, toggleCinemaMode, togglePartyTheater, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
+    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onFrameStepRequested, onMarkIntroRequested, switchToNextSource, onWatchPartyToggle, partyRoom, toggleCinemaMode, togglePartyTheater, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
 
     const toggleQuickMenu = React.useCallback(() => {
         const wasOpen = quickMenuOpen;
@@ -1861,6 +1902,7 @@ const Player = () => {
             <Transition when={quickMenuOpen} name={'fade'}>
                 <QuickMenu
                     className={classnames(styles['layer'], styles['menu-layer'])}
+                    open={quickMenuOpen}
                     state={quickMenuState}
                     onAction={onQuickMenuAction}
                     onClose={closeQuickMenu}

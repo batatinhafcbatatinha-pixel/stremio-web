@@ -26,6 +26,18 @@
     max-height: 100%;
     overflow-y: auto;
 
+    // Scroll when the screen is short instead of squashing the rows (the hint
+    // was cut in half at 125% on a TV).
+    > * {
+        flex: none;
+    }
+
+    // TV: tighter rows, so the whole menu fits under the top bar up to 125%.
+    :global(html.tv) & .row {
+        padding-top: 0.6rem;
+        padding-bottom: 0.6rem;
+    }
+
     .row {
         display: flex;
         align-items: center;

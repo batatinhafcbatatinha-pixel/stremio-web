@@ -104,6 +104,9 @@ module.exports = (env, argv) => ({
                         options: {
                             postcssOptions: {
                                 plugins: [
+                                    // LG webOS (Chrome 94): no color-mix(), see the plugin. By path:
+                                    // thread-loader passes the options to its workers as data.
+                                    ...(process.env.LEGACY_CSS ? [path.resolve(__dirname, 'scripts', 'postcss-color-mix-legacy.js')] : []),
                                     ['cssnano', {
                                         preset: [
                                             'advanced',
@@ -224,6 +227,7 @@ module.exports = (env, argv) => ({
             SENTRY_DSN: null,
             ...env,
             SERVICE_WORKER_DISABLED: false,
+            LEGACY_CSS: '',
             DEBUG: argv.mode !== 'production',
             VERSION: packageJson.version,
             COMMIT_HASH

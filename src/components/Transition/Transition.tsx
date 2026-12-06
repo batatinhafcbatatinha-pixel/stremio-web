@@ -50,6 +50,17 @@ const Transition = ({ children, when, name, duration }: Props) => {
         return () => cancelAnimationFrame(animationFrame);
     }, [element]);
 
+    // Fallback for a missing transitionend (seen on the Samsung TV): the
+    // closed menu stayed mounted, invisible, and kept taking the remote's keys.
+    useEffect(() => {
+        if (state !== 'exit' || !element) return;
+        const seconds = (value: string) => Math.max(0, ...value.split(',').map((part) => parseFloat(part) * (part.trim().endsWith('ms') ? 0.001 : 1) || 0));
+        const computed = getComputedStyle(element);
+        const wait = (seconds(computed.transitionDuration) + seconds(computed.transitionDelay)) * 1000 + 150;
+        const timeout = setTimeout(() => setMounted(false), wait);
+        return () => clearTimeout(timeout);
+    }, [state, element]);
+
     useEffect(() => {
         element?.addEventListener('transitionend', onTransitionEnd);
         return () => element?.removeEventListener('transitionend', onTransitionEnd);

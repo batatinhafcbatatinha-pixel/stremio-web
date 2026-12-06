@@ -365,10 +365,19 @@
     background: linear-gradient(180deg, var(--lv-shade-top) 0%, var(--lv-shade-bottom) 45%, var(--lv-shade-bottom) 70%, var(--lv-shade-top) 100%);
 }
 
-// TVs: no pointer depth, fewer leaves (set in the component).
+// TVs: no pointer depth, no leaves (set in the component) and nothing moves:
+// each animation repainted the drawing behind the rows on every frame.
 .tv .depth {
     transition: none;
     transform: none;
+}
+
+.tv * {
+    animation: none !important;
+}
+
+.tv .steam {
+    display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
