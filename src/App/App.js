@@ -1,8 +1,9 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
 require('spatial-navigation-polyfill');
-const { focusInitial } = require('stremio/common/tvFocus');
+const { focusInitial, installFocusMemory } = require('stremio/common/tvFocus');
 const { installTvRowNav } = require('stremio/common/tvRowNav');
+const { installTvExternalLinks } = require('stremio/common/Platform/tvOpenExternal');
 const { loadAnimations, applyAnimations } = require('stremio/common/animations');
 const { registerVoice } = require('stremio/common/tvVoice');
 const React = require('react');
@@ -111,7 +112,9 @@ const App = () => {
         // 10-foot UI: styles read this class to grow text and focus rings.
         document.documentElement.classList.toggle('tv', isTV);
         applyAnimations(loadAnimations(isTV));
-        return isTV ? installTvRowNav() : undefined;
+        if (!isTV) return undefined;
+        const uninstall = [installTvRowNav(), installTvExternalLinks(), installFocusMemory()];
+        return () => uninstall.forEach((fn) => fn());
     }, []);
 
     // A watch party invite opened on a title page: the next video joins the room.

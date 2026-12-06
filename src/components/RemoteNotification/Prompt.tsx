@@ -12,6 +12,7 @@ import useRouteFocused from 'stremio/common/useRouteFocused';
 import Peek from './Peek';
 import type { Media } from './useMedia';
 import styles from './styles.less';
+import { isRemoteBack } from 'stremio/common/Shortcuts/keyboard';
 
 type Props = {
     notification: RemoteNotification,
@@ -41,7 +42,7 @@ const Prompt = ({ notification, media, closing, onAction, onCloseRequest, onExit
         }
 
         const onKeyDown = (event: KeyboardEvent) => {
-            if (event.code === 'Escape' && modalsContainer.childNodes[modalsContainer.childElementCount - 2] === modalRef.current) {
+            if ((event.code === 'Escape' || isRemoteBack(event)) && modalsContainer.childNodes[modalsContainer.childElementCount - 2] === modalRef.current) {
                 onCloseRequest();
             }
         };

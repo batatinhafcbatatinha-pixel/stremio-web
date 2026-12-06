@@ -9,6 +9,7 @@ import { useGamepad } from 'stremio/services';
 import type { ControllerType } from 'stremio/services/GamepadContext';
 import GamepadDiagram from './GamepadDiagram';
 import styles from './styles.less';
+import { isRemoteBack } from 'stremio/common/Shortcuts/keyboard';
 
 const LEFT = '←';
 const RIGHT = '→';
@@ -63,8 +64,8 @@ const GamepadModal = ({ onClose }: Props) => {
 
     useEffect(() => {
         gamepad?.lock('gamepad-');
-        const onKeyDown = ({ key }: KeyboardEvent) => {
-            key === 'Escape' && onClose();
+        const onKeyDown = (event: KeyboardEvent) => {
+            (event.key === 'Escape' || isRemoteBack(event)) && onClose();
         };
 
         document.addEventListener('keydown', onKeyDown);

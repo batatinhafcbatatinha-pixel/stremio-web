@@ -7,6 +7,7 @@ import Icon from '@stremio/stremio-icons/react';
 import { useShortcuts } from 'stremio/common';
 import { Button, ShortcutsGroup } from 'stremio/components';
 import styles from './styles.less';
+import { isRemoteBack } from 'stremio/common/Shortcuts/keyboard';
 
 type Props = {
     onClose: () => void,
@@ -17,8 +18,8 @@ const ShortcutsModal = ({ onClose }: Props) => {
     const { grouped } = useShortcuts();
 
     useEffect(() => {
-        const onKeyDown = ({ key }: KeyboardEvent) => {
-            key === 'Escape' && onClose();
+        const onKeyDown = (event: KeyboardEvent) => {
+            (event.key === 'Escape' || isRemoteBack(event)) && onClose();
         };
 
         document.addEventListener('keydown', onKeyDown);

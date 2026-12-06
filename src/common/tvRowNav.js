@@ -27,7 +27,8 @@ const findTarget = (current, key, doc) => {
     const row = current.closest(ROW);
     if (row === null) return undefined;
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
-        const items = Array.from(row.querySelectorAll(ITEM));
+        // Posters that do not fit the width are hidden (display: none).
+        const items = Array.from(row.querySelectorAll(ITEM)).filter(isShown);
         const next = items[items.indexOf(current) + (key === 'ArrowRight' ? 1 : -1)];
         if (next !== undefined) return next;
         // The end of a row stays put; Left from the first poster goes to the
@@ -38,7 +39,7 @@ const findTarget = (current, key, doc) => {
     const nextRow = rows[rows.indexOf(row) + (key === 'ArrowDown' ? 1 : -1)];
     // Above the first row (highlight, top bar) and rows of other cards: polyfill.
     if (nextRow === undefined) return undefined;
-    const items = Array.from(nextRow.querySelectorAll(ITEM));
+    const items = Array.from(nextRow.querySelectorAll(ITEM)).filter(isShown);
     if (items.length === 0) return undefined;
     const x = centerX(current);
     let best = items[0];

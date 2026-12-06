@@ -12,7 +12,12 @@ const build = () => {
         rows.push(element);
         return element.items;
     };
-    return { doc, a: row(0, [0, 120, 240]), b: row(300, [50, 170]), c: row(600, []) };
+    const result = { doc, a: row(0, [0, 120, 240]), b: row(300, [50, 170]), c: row(600, []) };
+    // A poster that does not fit the width (display: none): no box.
+    const hidden = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 }), closest: () => rows[0] };
+    rows[0].items.push(hidden);
+    result.hidden = hidden;
+    return result;
 };
 
 describe('tv row navigation', () => {
@@ -20,6 +25,12 @@ describe('tv row navigation', () => {
         const { doc, a } = build();
         expect(findTarget(a[0], 'ArrowRight', doc)).toBe(a[1]);
         expect(findTarget(a[2], 'ArrowRight', doc)).toBeNull();
+    });
+
+    it('skips posters hidden for lack of width', () => {
+        const { doc, a, b, hidden } = build();
+        expect(findTarget(a[2], 'ArrowRight', doc)).toBeNull();
+        expect(findTarget(b[0], 'ArrowUp', doc)).not.toBe(hidden);
     });
 
     it('leaves Left from the first poster to the polyfill (sidebar)', () => {

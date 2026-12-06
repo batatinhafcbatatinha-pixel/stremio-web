@@ -119,6 +119,12 @@
                 line-height: 1.45;
                 color: var(--foreground-color-primary);
                 opacity: 0.6;
+
+                // TV: read from across the room.
+                :global(html.tv) & {
+                    font-size: 0.95rem;
+                    opacity: 0.75;
+                }
             }
         }
     }

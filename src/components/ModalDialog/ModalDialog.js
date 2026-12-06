@@ -11,6 +11,7 @@ const { default: Button } = require('stremio/components/Button');
 const { default: Checkbox } = require('stremio/components/Checkbox');
 const { default: Icon } = require('@stremio/stremio-icons/react');
 const styles = require('./styles');
+const { isRemoteBack } = require('stremio/common/Shortcuts/keyboard');
 
 /**
  * @param {{ className?: string, title?: string, buttons?: any[], checkboxes?: any[], children?: any, dataset?: object, onCloseRequest?: Function, background?: string, [key: string]: any }} props
@@ -46,7 +47,7 @@ const ModalDialog = ({ className, title, buttons, checkboxes, children, dataset,
     React.useEffect(() => {
         const onKeyDown = (event) => {
             // its `-2` because focus lock render locking divs around its content
-            if (event.code === 'Escape' && modalsContainer.childNodes[modalsContainer.childElementCount - 2] === modalContainerRef.current) {
+            if ((event.code === 'Escape' || isRemoteBack(event)) && modalsContainer.childNodes[modalsContainer.childElementCount - 2] === modalContainerRef.current) {
                 if (typeof onCloseRequest === 'function') {
                     onCloseRequest({
                         type: 'close',

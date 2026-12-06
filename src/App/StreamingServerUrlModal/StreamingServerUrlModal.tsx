@@ -8,6 +8,7 @@ import FocusLock from 'react-focus-lock';
 import Icon from '@stremio/stremio-icons/react';
 import { Button } from 'stremio/components';
 import styles from './styles.less';
+import { isRemoteBack } from 'stremio/common/Shortcuts/keyboard';
 
 type Props = {
     url: string,
@@ -20,7 +21,7 @@ const StreamingServerUrlModal = ({ url, onConfirm, onCancel }: Props) => {
 
     const onKeyDown = useCallback((event: React.KeyboardEvent) => {
         event.stopPropagation();
-        if (event.key === 'Escape') {
+        if (event.key === 'Escape' || isRemoteBack(event.nativeEvent)) {
             event.preventDefault();
             onCancel();
         }
@@ -28,7 +29,7 @@ const StreamingServerUrlModal = ({ url, onConfirm, onCancel }: Props) => {
 
     useEffect(() => {
         const onWindowKeyDown = (event: KeyboardEvent) => {
-            event.key === 'Escape' && onCancel();
+            (event.key === 'Escape' || isRemoteBack(event)) && onCancel();
         };
 
         window.addEventListener('keydown', onWindowKeyDown);

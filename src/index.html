@@ -3,6 +3,10 @@
 
 <head>
     <meta charset="UTF-8">
+    <!-- Empty on purpose (no href, no target: changes no URL). The router looks
+         for a <base> on every link it renders; without one each lookup scanned
+         the whole page (0.6 s per screen change on the Samsung TV). -->
+    <base>
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=0, user-scalable=no, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">

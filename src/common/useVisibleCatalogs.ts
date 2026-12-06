@@ -1,6 +1,6 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
-import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import getVisibleChildrenRange from './getVisibleChildrenRange';
 import { useRouteActive } from './useRouteFocused';
 
@@ -37,9 +37,19 @@ const useVisibleCatalogs = ({ catalogs, loadRange, leadingRows = 0, preloadRows 
 
     const onScroll = useMemo(() => debounce(measure, 250), [measure]);
 
-    useLayoutEffect(() => {
-        measure();
-        return () => onScroll.cancel();
+    // After the frame is drawn: measuring here, before the paint, forced the
+    // layout of the whole Home again each time it came back (~0.6 s on the
+    // Samsung TV); a frame later the layout is already done and reading it is free.
+    useEffect(() => {
+        let timeout = 0;
+        const frame = requestAnimationFrame(() => {
+            timeout = window.setTimeout(measure, 0);
+        });
+        return () => {
+            cancelAnimationFrame(frame);
+            clearTimeout(timeout);
+            onScroll.cancel();
+        };
     }, [measure, onScroll]);
 
     return { catalogRows, scrollContainerRef, onScroll };

@@ -49,6 +49,44 @@ const needsFocus = (doc = document) => {
     return !currentRoute(doc).contains(active) || active.closest(NOTICE) !== null;
 };
 
+// Back to a screen: the item the user left it from (by its link), as on the
+// streaming apps. The Home opened on its first poster instead of the title the
+// user had opened. One link per screen (location hash without the query).
+const remembered = new Map();
+const screenKey = (win) => (win.location.hash || '#/').split('?')[0];
+
+// True while focusInitial moves the focus: that is not the user's choice and
+// must not replace it (the Home focused its first poster while still loading
+// and then forgot the title the user came back from).
+let focusingInitial = false;
+
+const rememberFocus = (target, win = window) => {
+    if (focusingInitial) return;
+    const link = target && typeof target.closest === 'function' ? target.closest('a[href]') : null;
+    if (link !== null) remembered.set(screenKey(win), link.getAttribute('href'));
+};
+
+// Every shown copy of the remembered link, row posters first: the same title
+// can also be in a highlight slide that is hidden (visibility) but has a box,
+// and focusing that one does nothing.
+const findRemembered = (route, win) => {
+    const href = remembered.get(screenKey(win));
+    if (href === undefined) return [];
+    return Array.from(route.querySelectorAll('a[href]'))
+        .filter((link) => {
+            if (link.getAttribute('href') !== href) return false;
+            const rect = link.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0;
+        })
+        .sort((a, b) => Number(b.hasAttribute('data-tv-item')) - Number(a.hasAttribute('data-tv-item')));
+};
+
+const installFocusMemory = (doc = document, win = window) => {
+    const onFocusIn = (event) => rememberFocus(event.target, win);
+    doc.addEventListener('focusin', onFocusIn, true);
+    return () => doc.removeEventListener('focusin', onFocusIn, true);
+};
+
 // The element focused by focusInitial, until the user moves: a preferred
 // control that shows up later (content still loading) takes over from it.
 let autoFocused = null;
@@ -57,6 +95,19 @@ const focusInitial = (doc = document, win = window) => {
     const replaceable = autoFocused !== null && doc.activeElement === autoFocused;
     if (!needsFocus(doc) && !replaceable) return true;
     const route = currentRoute(doc);
+    for (const back of findRemembered(route, win)) {
+        focusingInitial = true;
+        try {
+            back.focus();
+        } finally {
+            focusingInitial = false;
+        }
+        if (doc.activeElement === back) {
+            // The user's own item: content loading later does not take over.
+            autoFocused = null;
+            return true;
+        }
+    }
     const candidates = Array.from(route.querySelectorAll(FOCUSABLE)).map((element) => ({
         element,
         rect: element.getBoundingClientRect(),
@@ -67,9 +118,14 @@ const focusInitial = (doc = document, win = window) => {
     const target = chooseInitial(candidates, { width: win.innerWidth, height: win.innerHeight });
     if (target === null) return false;
     if (replaceable && (target === autoFocused || target.closest('[data-autofocus]') === null)) return true;
-    target.focus();
+    focusingInitial = true;
+    try {
+        target.focus();
+    } finally {
+        focusingInitial = false;
+    }
     autoFocused = doc.activeElement === target ? target : null;
     return autoFocused !== null;
 };
 
-module.exports = { chooseInitial, focusInitial, needsFocus };
+module.exports = { chooseInitial, focusInitial, needsFocus, installFocusMemory, rememberFocus };

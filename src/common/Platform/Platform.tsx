@@ -1,6 +1,7 @@
 import React, { createContext, useContext } from 'react';
 import { WHITELISTED_HOSTS } from 'stremio/common/CONSTANTS';
-import { name, isMobile } from './device';
+import { name, isMobile, isTV } from './device';
+import tvOpenExternal from './tvOpenExternal';
 import useShell from './shell/useShell';
 
 interface PlatformContext {
@@ -27,6 +28,11 @@ const PlatformProvider = ({ children }: Props) => {
             );
             const finalUrl = !isWhitelisted ? `https://www.stremio.com/warning#${encodeURIComponent(url)}` : url;
 
+            // TV: the TV's browser, never inside the app (it replaced the app).
+            if (isTV) {
+                tvOpenExternal(finalUrl);
+                return;
+            }
             window.open(finalUrl, '_blank');
         } catch (e) {
             console.error('Failed to parse external url:', e);

@@ -13,6 +13,7 @@ import { useRouteActive } from 'stremio/common/useRouteFocused';
 import useWelcomeSupporters from './useWelcomeSupporters';
 import { Welcome, Appearance, Profiles, OrganizeContent, Cinemeta, IntroOutro, Downloads, Streams, AllSet } from './steps';
 import styles from './styles.less';
+import { isRemoteBack } from 'stremio/common/Shortcuts/keyboard';
 
 const TOTAL_STEPS = 9;
 
@@ -44,7 +45,7 @@ const WelcomeSupportersDialog = ({ dismiss }: Props) => {
     }, [step, profile]);
 
     const onKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
-        if (event.key === 'Escape' && event.currentTarget.contains(event.target as Node)) {
+        if ((event.key === 'Escape' || isRemoteBack(event.nativeEvent)) && event.currentTarget.contains(event.target as Node)) {
             event.stopPropagation();
             dismiss();
         }
