@@ -281,7 +281,7 @@ Repositório: [`stremio-mobile`](https://github.com/batatinhafcbatatinha-pixel/s
 - [x] Repositório público no GitHub.
 - [ ] Cadastrar os secrets da chave de assinatura (o CI só gera APK assinado com eles).
 - [ ] Trocar a instalação do S26 para o APK de release (a chave difere da debug: precisa desinstalar e entrar de novo).
-- [ ] Servidor de streaming no próprio celular (hoje precisa do PC na rede).
+- [x] Servidor de streaming no próprio celular: Node.js para Android (nodejs-mobile) rodando o `server.js` oficial, em 127.0.0.1:11470; instalação nova já usa ele, e o botão "Este celular" volta para ele. Testado no S24 Ultra (Android 17) com torrent público, ~7% de CPU. APK 44 → 47 MB. Sem ffmpeg (o mpv toca direto).
 - [ ] Android TV: testar com controle remoto num aparelho real.
 
 ### LG TV (webOS)

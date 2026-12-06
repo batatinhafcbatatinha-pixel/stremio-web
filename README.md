@@ -44,6 +44,12 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
   | **AMOLED** | |
   | ![Tema AMOLED](docs/img/tema-amoled.jpg) | |
 - **App de Windows em Rust:** interface do fork dentro do [stremio-shell-ng](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng) (WebView2 + mpv), com **Anime4K** no player (modos A, B, C e versões rápidas, em Configurações › Aparelho) e janela que vai até 400×260.
+- **X-Ray na pausa:** com o vídeo pausado, cartões com foto, ator e personagem (TVmaze para séries, com os convidados do episódio; Wikidata para filmes). Em "Citados nesta cena" vem primeiro quem foi chamado pelo nome na legenda dos últimos 3 minutos.
+- **Anime4K também no navegador:** os mesmos shaders do app de Windows rodando em WebGL2 sobre o vídeo (Configurações › Este navegador › Reprodução). Funciona nos vídeos do servidor de streaming; se a placa de vídeo não der conta, desliga sozinho naquele vídeo e avisa. Nas TVs não existe, porque o player nativo delas não entrega os quadros.
+- **Legendas feitas por pessoas:** com o serviço local, o menu de legendas ganha "Legendas (feitas por pessoas)", buscadas em várias fontes (OpenSubtitles, SubDL, SubSource, Podnapisi, Gestdown…), sem tradução por IA.
+- **Extensões:** scripts que mexem no app (botões no player, avisos, legendas), instalados por link em Configurações › Integrações. Cada uma roda isolada e só faz o que você aprovou. Como criar: [docs/EXTENSIONS.md](docs/EXTENSIONS.md).
+- **Sincronizar entre dispositivos:** listas próprias, escolhas por série, marcas de abertura, atalhos, filtros, ordem das fontes e extensões vão de um aparelho para outro da mesma conta pelo serviço local (Configurações › Integrações). Biblioteca e progresso já iam pela conta Stremio.
+- **Celular sem PC:** o [app Android](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile) traz o próprio servidor de streaming, então torrents tocam só com o celular.
 - **Legendas por IA local (opcional):** o botão "Gerar legenda com IA" transcreve e traduz o arquivo atual pelo serviço local `stremio-subgen`, que roda no seu PC. Só aparece se o serviço estiver rodando.
 
 ## Instalar
