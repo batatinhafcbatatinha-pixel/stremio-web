@@ -10,6 +10,8 @@ import styles from './Device.less';
 const { detectCapabilities } = require('stremio/common/sourceIntelligence');
 const { MODES, loadHdrMode, saveHdrMode } = require('stremio/common/hdrMode');
 const { MODES: ANIME4K_MODES, loadAnime4kMode, saveAnime4kMode, anime4kModeLabel } = require('stremio/common/anime4k');
+const { anime4kWebSupported } = require('stremio/common/anime4kWeb');
+const { isTV } = require('stremio/common/Platform/device');
 
 type Status = 'direct' | 'converted' | 'tonemap' | 'unsupported';
 
@@ -62,11 +64,15 @@ const Compatibility = () => {
         },
     };
 
+    // Desktop app: mpv. Browser: WebGL2 over the video. TVs: no.
+    const anime4kInMpv = shell.active && shell.capabilities.anime4k;
+    const anime4kInBrowser = useMemo(() => !shell.active && !isTV && anime4kWebSupported(), [shell.active]);
+
     return (
         <React.Fragment>
             {
-                shell.active && shell.capabilities.anime4k ?
-                    <Group title={t('ANIME4K_TITLE')} description={t('ANIME4K_DESC')}>
+                anime4kInMpv || anime4kInBrowser ?
+                    <Group title={t('ANIME4K_TITLE')} description={anime4kInMpv ? t('ANIME4K_DESC') : `${t('ANIME4K_DESC')} ${t('ANIME4K_WEB_DESC')}`}>
                         <Row rowId={'anime4k'} label={t('ANIME4K_TITLE')} control={'wide'}>
                             <MultiselectMenu className={'multiselect'} portal={true} {...anime4kSelect} />
                         </Row>

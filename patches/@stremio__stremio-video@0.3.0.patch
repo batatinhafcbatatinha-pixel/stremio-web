@@ -1,3 +1,43 @@
+diff --git a/src/HTMLVideo/HTMLVideo.js b/src/HTMLVideo/HTMLVideo.js
+index 86f080d..f62a585 100644
+--- a/src/HTMLVideo/HTMLVideo.js
++++ b/src/HTMLVideo/HTMLVideo.js
+@@ -27,6 +27,17 @@ function HTMLVideo(options) {
+         styleElement.textContent = rule.cssText;
+     }
+     var videoElement = document.createElement('video');
++    // The app may ask for a CORS load (only for servers that answer with CORS,
++    // like the local streaming server) so WebGL can read the frames (Anime4K).
++    function setSource(url) {
++        var cors = typeof globalThis.stremioVideoCrossOrigin === 'function' && globalThis.stremioVideoCrossOrigin(url) === true;
++        if (cors) {
++            videoElement.crossOrigin = 'anonymous';
++        } else {
++            videoElement.removeAttribute('crossorigin');
++        }
++        videoElement.src = url;
++    }
+     videoElement.style.width = '100%';
+     videoElement.style.height = '100%';
+     videoElement.style.backgroundColor = 'black';
+@@ -777,7 +788,7 @@ function HTMLVideo(options) {
+                                 hls.loadSource(stream.url);
+                                 hls.attachMedia(videoElement);
+                             } else {
+-                                videoElement.src = stream.url;
++                                setSource(stream.url);
+                             }
+                         })
+                         .catch(function() {
+@@ -785,7 +796,7 @@ function HTMLVideo(options) {
+                                 return;
+                             }
+ 
+-                            videoElement.src = stream.url;
++                            setSource(stream.url);
+                         });
+                 } else {
+                     onError(Object.assign({}, ERROR.UNSUPPORTED_STREAM, {
 diff --git a/src/ShellVideo/ShellVideo.js b/src/ShellVideo/ShellVideo.js
 index 32f54ac94c9a06000cc0ede9bd5ce68de31da3bf..ebace45fb6578e079e7f4f52a3eabef3a3a9c836 100644
 --- a/src/ShellVideo/ShellVideo.js

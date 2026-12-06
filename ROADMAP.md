@@ -184,7 +184,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [ ] **[ALL]** Modo 3 — *External Processing*: servidor opcional no PC rodando mpv (shaders, Anime4K, tone mapping) e enviando o resultado para a TV.
 
 ### 21. Shaders / filtros (Modos 2 e 3)
-- [ ] **[ALL]** Anime4K (Fast e HQ), FSRCNNX, RAVU, SSimSuperRes. *(Anime4K feito no app de Windows: mpv com os shaders oficiais, modos A/B/C e rápidos; falta navegador e TV)*
+- [ ] **[ALL]** Anime4K (Fast e HQ), FSRCNNX, RAVU, SSimSuperRes. *(Anime4K feito no app de Windows — mpv com os shaders oficiais — e no navegador — os mesmos shaders em WebGL2 sobre o vídeo, mesmos modos; nas TVs não dá: Tizen e webOS tocam pelo player nativo, que não entrega os quadros para a página)*
 - [ ] **[ALL]** Sharpening, denoise, debanding configuráveis, com controle de intensidade.
 - [ ] **[ALL]** Pipeline estilo madVR: chroma upscaling, image doubling, dithering (onde possível).
 - [ ] **[ALL]** Shaders customizados pelo usuário.
@@ -319,7 +319,7 @@ Pacote `.ipk` (`pnpm run build:webos`), passo a passo no README. Testado numa LG
 
 ### Depois
 
-- [ ] Anime4K no navegador (WebGL/WebGPU sobre o `<video>`).
+- [x] Anime4K no navegador (WebGL2 sobre o `<video>`): lê o formato de shader do mpv (passes, BIND/SAVE/WIDTH/HEIGHT/WHEN) e roda os 115 passes oficiais; cada shader vira um pedaço baixado só quando o modo é ligado. Só em vídeos do servidor de streaming (precisa de CORS). Se a placa não der conta (mais de 25% dos quadros perdidos por 6 s), desliga sozinho naquele vídeo e avisa. Num Intel HD antigo (Haswell) nem o A rápido acompanha (~15 de 24 quadros/s), então ele desliga; feito para placas de vídeo de verdade.
 - [ ] Linux e macOS nativos (o shell é só de Windows).
 
 ## Notas técnicas

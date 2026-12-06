@@ -65,6 +65,11 @@ module.exports = (env, argv) => ({
                 ]
             },
             {
+                // Anime4K's mpv shaders, as text (see src/common/anime4kWeb).
+                test: /\.glsl$/,
+                type: 'asset/source'
+            },
+            {
                 test: /\.(ts|tsx)$/,
                 exclude: /node_modules/,
                 use: [

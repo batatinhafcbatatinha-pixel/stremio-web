@@ -34,6 +34,7 @@ const { getRemoteAction, isRemoteBack } = require('stremio/common/Shortcuts/keyb
 const { channelHref } = require('./channelSwitch');
 const { loadHdrMode, mpvHdrProps } = require('stremio/common/hdrMode');
 const { CHANGED_EVENT: ANIME4K_CHANGED, loadAnime4kMode } = require('stremio/common/anime4k');
+const { startAnime4kWeb, setAnime4kStreamingServer } = require('stremio/common/anime4kWeb');
 const { default: SideDrawerButton } = require('./SideDrawerButton');
 const { default: SideDrawer } = require('./SideDrawer');
 const { default: PauseInfo } = require('./PauseInfo');
@@ -937,6 +938,35 @@ const Player = () => {
         window.addEventListener(ANIME4K_CHANGED, apply);
         return () => window.removeEventListener(ANIME4K_CHANGED, apply);
     }, [video.state.stream, platform.shell.active, platform.shell.capabilities.anime4k]);
+
+    // Anime4K in the browser (WebGL2 over the <video>); not on TVs, whose
+    // players give no frames to read.
+    const anime4kInBrowser = !platform.shell.active && !isTV;
+    setAnime4kStreamingServer(streamingServer.selected?.transportUrl ?? null);
+    React.useEffect(() => {
+        if (!anime4kInBrowser || video.state.stream === null || video.containerRef.current === null) return undefined;
+        const container = video.containerRef.current;
+        let stop = () => undefined;
+        const onStatus = (status) => {
+            if (status === 'cors') {
+                toast.show({ type: 'info', title: t('ANIME4K_TITLE'), message: t('ANIME4K_WEB_REOPEN'), timeout: 6000 });
+            } else if (status === 'slow') {
+                toast.show({ type: 'info', title: t('ANIME4K_TITLE'), message: t('ANIME4K_WEB_SLOW'), timeout: 8000 });
+            } else if (status === 'unsupported') {
+                toast.show({ type: 'error', title: t('ANIME4K_TITLE'), message: t('ANIME4K_WEB_UNSUPPORTED'), timeout: 6000 });
+            }
+        };
+        const apply = () => {
+            stop();
+            stop = startAnime4kWeb(container, loadAnime4kMode(), onStatus);
+        };
+        apply();
+        window.addEventListener(ANIME4K_CHANGED, apply);
+        return () => {
+            window.removeEventListener(ANIME4K_CHANGED, apply);
+            stop();
+        };
+    }, [video.state.stream, anime4kInBrowser]);
 
     React.useEffect(() => {
         !seeking && timeChanged(video.state.time, video.state.duration, video.state.manifest?.name);
