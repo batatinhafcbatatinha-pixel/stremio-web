@@ -8,12 +8,12 @@ const { humanTrackId } = require('./subtitleLanguage');
 // Subtitles made by people (English and Portuguese) from the local service
 // (stremio-subgen /human): already "installed", nothing for the user to add.
 // The ones made for this exact file (OpenSubtitles hash, from the streaming
-// server) come first; then the closest release name. When nobody made
-// Portuguese ones, the English ones translated by the local model.
+// server) come first; then the closest release name. Sources: OpenSubtitles,
+// SubDL, SubSource, Addic7ed, YIFY, TVsubtitles, Subtitulamos (no AI).
 
 type VideoParams = { hash: string | null, size: number | null, filename: string | null } | null;
 
-type HumanSubtitle = { id: string, url: string, lang: string, label: string, release: string, exact: boolean, translated?: boolean };
+type HumanSubtitle = { id: string, url: string, lang: string, label: string, source: string, release: string, exact: boolean };
 
 type Args = {
     stremioId: string | null,
