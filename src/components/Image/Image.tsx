@@ -1,6 +1,9 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
 import React, { useCallback, useState } from 'react';
+import { isTV } from 'stremio/common/Platform/device';
+
+const { sized } = require('stremio/common/tvImageSize');
 
 type Props = React.ImgHTMLAttributes<HTMLImageElement> & {
     className?: string,
@@ -30,6 +33,12 @@ const ImageContent = ({ className, src, alt, fallbackSrc, renderFallback, ...pro
         <img {...props} className={className} src={src} alt={alt} loading='lazy' onError={onError} />;
 };
 
-const Image = (props: Props) => <ImageContent key={props.src} {...props} />;
+// TV: TMDB pictures no larger than the screen draws them (originals are up to
+// 4K and the Samsung decodes them on the CPU: the title page stayed black for
+// 20 s), decoded off the main thread.
+const Image = (props: Props) => {
+    const src = isTV ? sized(props.src, 'background', true) : props.src;
+    return <ImageContent key={src} decoding={'async'} {...props} src={src} />;
+};
 
 export default Image;

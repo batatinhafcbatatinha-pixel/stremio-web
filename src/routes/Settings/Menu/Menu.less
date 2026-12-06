@@ -94,3 +94,23 @@
         }
     }
 }
+
+// Light themes (Paper): items at 40% faded into the light background and
+// could hardly be read on the TV. Also a bit stronger on TVs, read from afar.
+:global(html.tv) .menu .group .item {
+    opacity: 0.6;
+}
+
+:global(html[data-color-scheme="light"]) .menu .group {
+    .label {
+        opacity: 0.85;
+    }
+
+    .item {
+        opacity: 0.8;
+
+        &.selected {
+            opacity: 1;
+        }
+    }
+}

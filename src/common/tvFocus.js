@@ -128,4 +128,65 @@ const focusInitial = (doc = document, win = window) => {
     return autoFocused !== null;
 };
 
-module.exports = { chooseInitial, focusInitial, needsFocus, installFocusMemory, rememberFocus };
+// A screen just opened: its focus as soon as its content shows up, not on
+// fixed timers. The Samsung drew a title page's content at ~6 s and the next
+// timer came 4 s later, with nothing focused (the remote seemed dead) between.
+// Changes to the page are grouped (one try per 150 ms) for `duration` ms.
+const watchInitialFocus = (doc = document, win = window, duration = 15000) => {
+    let pending = 0;
+    const attempt = () => {
+        pending = 0;
+        const replaceable = autoFocused !== null && doc.activeElement === autoFocused;
+        if (needsFocus(doc) || replaceable) focusInitial(doc, win);
+    };
+    const schedule = () => {
+        if (pending === 0) pending = win.setTimeout(attempt, 150);
+    };
+    const observer = typeof win.MutationObserver === 'function' ? new win.MutationObserver(schedule) : null;
+    observer?.observe(doc.body, { childList: true, subtree: true });
+    const first = win.setTimeout(attempt, 300);
+    const stop = win.setTimeout(() => observer?.disconnect(), duration);
+    return () => {
+        observer?.disconnect();
+        win.clearTimeout(pending);
+        win.clearTimeout(first);
+        win.clearTimeout(stop);
+    };
+};
+
+// Focus lost to the page (the focused item was replaced, e.g. a title's
+// sources list updating while add-ons answer): the remote's arrows then had
+// nowhere to start and every key did nothing. The screen takes its focus again
+// when that happens, and a key pressed with nothing focused does the same
+// instead of being lost.
+const KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter']);
+const nothingFocused = (doc) => !doc.activeElement || doc.activeElement === doc.body || doc.activeElement === doc.documentElement;
+// The player takes the remote's keys with nothing focused, on purpose.
+const inPlayer = (win) => (win.location.hash || '').startsWith('#/player');
+
+const installFocusRecovery = (doc = document, win = window) => {
+    let timer = 0;
+    const onFocusOut = () => {
+        win.clearTimeout(timer);
+        // After the removal settles; focusing moves on by then if it was a move.
+        timer = win.setTimeout(() => {
+            if (nothingFocused(doc) && !inPlayer(win)) focusInitial(doc, win);
+        }, 120);
+    };
+    const onKeyDown = (event) => {
+        if (!KEYS.has(event.key) || !nothingFocused(doc) || inPlayer(win)) return;
+        if (focusInitial(doc, win)) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+    };
+    doc.addEventListener('focusout', onFocusOut, true);
+    win.addEventListener('keydown', onKeyDown, true);
+    return () => {
+        win.clearTimeout(timer);
+        doc.removeEventListener('focusout', onFocusOut, true);
+        win.removeEventListener('keydown', onKeyDown, true);
+    };
+};
+
+module.exports = { chooseInitial, focusInitial, needsFocus, installFocusMemory, installFocusRecovery, rememberFocus, watchInitialFocus };

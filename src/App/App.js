@@ -1,7 +1,7 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
 require('spatial-navigation-polyfill');
-const { focusInitial, installFocusMemory } = require('stremio/common/tvFocus');
+const { installFocusMemory, installFocusRecovery, watchInitialFocus } = require('stremio/common/tvFocus');
 const { installTvRowNav } = require('stremio/common/tvRowNav');
 const { installTvExternalLinks } = require('stremio/common/Platform/tvOpenExternal');
 const { loadAnimations, applyAnimations } = require('stremio/common/animations');
@@ -113,7 +113,7 @@ const App = () => {
         document.documentElement.classList.toggle('tv', isTV);
         applyAnimations(loadAnimations(isTV));
         if (!isTV) return undefined;
-        const uninstall = [installTvRowNav(), installTvExternalLinks(), installFocusMemory()];
+        const uninstall = [installTvRowNav(), installTvExternalLinks(), installFocusMemory(), installFocusRecovery()];
         return () => uninstall.forEach((fn) => fn());
     }, []);
 
@@ -129,8 +129,7 @@ const App = () => {
     // TV: each screen opens with something focused (retries while content loads).
     React.useEffect(() => {
         if (!isTV || inPlayer) return undefined;
-        const timers = [300, 1000, 2500, 4500].map((delay) => setTimeout(() => focusInitial(), delay));
-        return () => timers.forEach(clearTimeout);
+        return watchInitialFocus();
     }, [locationPath, inPlayer]);
 
     // Remote Back outside the player goes back (the player handles it as Escape).

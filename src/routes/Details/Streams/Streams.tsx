@@ -11,6 +11,7 @@ import SegmentedControl from 'stremio/components/SegmentedControl';
 import { useProfile } from 'stremio/common';
 import useMediaQuery from 'stremio/common/useMediaQuery';
 import useStreamingServer from 'stremio/common/useStreamingServer';
+import { isTV } from 'stremio/common/Platform/device';
 import { getEpisodeLabel } from 'stremio/common/format';
 import Panel from '../Panel';
 import useEpisodeNavigation from '../useEpisodeNavigation';
@@ -24,6 +25,12 @@ import styles from './Streams.less';
 
 const { analyzeAll, sortAnalyzed, chipsFor, detectCapabilities, SORTS } = require('stremio/common/sourceIntelligence');
 const { saveSourceQueue } = require('stremio/common/sourceIntelligence/sourceQueue');
+
+// TV: sources drawn a page at a time. A popular title brings over 1,700 of
+// them (Torrentio, Comet...): drawing all at once froze the Samsung TV for
+// 15-20 s with a black screen. More are drawn as the focus nears the end.
+const STREAMS_STEP = isTV ? 20 : Infinity;
+const STREAMS_AHEAD = 5;
 
 const SORT_KEY = 'streams.sort';
 const loadSort = (): string => {
@@ -61,7 +68,17 @@ type ReadyStreamsProps = {
 };
 
 const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName, playerType, downloadsEnabled, video, canMarkWatched }: ReadyStreamsProps) => {
+    const { t } = useTranslation();
     const streamingServer = useStreamingServer();
+    const [limit, setLimit] = useState(STREAMS_STEP);
+    // Another order or add-on: back to the first page.
+    useEffect(() => setLimit(STREAMS_STEP), [sort, groups.length === 1 ? groups[0]?.addon.transportUrl : null]);
+    const showMore = useCallback(() => setLimit((current) => current + STREAMS_STEP), []);
+    const onFocusCapture = useCallback((event: React.FocusEvent) => {
+        const holder = event.target instanceof Element ? event.target.closest('[data-stream-pos]') : null;
+        const position = holder !== null ? Number(holder.getAttribute('data-stream-pos')) : -1;
+        if (position >= 0 && position >= limit - STREAMS_AHEAD) showMore();
+    }, [limit, showMore]);
     // Facts and rankings for every stream (Source Intelligence).
     const analyzed: Analyzed[] = useMemo(() => {
         const flat = groups.flatMap(({ name, streams }) => streams.map((stream) => ({ stream, addonName: name })));
@@ -77,34 +94,46 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
         saveSourceQueue(queueId ?? video?.id ?? null, stream.deepLinks?.player, order.map((item) => ({ href: item.stream.deepLinks?.player, label: item.stream.name || item.addonName })));
     }, [analyzed, sorted, sort, video, queueId]);
 
-    const renderStream = (stream: Stream, addonName: string, key: React.Key) => (
-        <Stream
-            key={key}
-            stream={stream}
-            playerType={playerType}
-            downloadsEnabled={downloadsEnabled}
-            streamingServer={streamingServer}
-            addonName={addonName}
-            videoId={video?.id}
-            videoReleased={video?.released}
-            canMarkWatched={canMarkWatched}
-            chips={chipsByStream.get(stream)}
-            onPlay={onPlay}
-        />
+    let drawn = 0;
+    const total = analyzed.length;
+    const renderStream = (stream: Stream, addonName: string, key: React.Key) => drawn >= limit ? null : (
+        // TV: the first source is where the page starts (OK plays it).
+        <div key={key} className={styles['stream-slot']} data-autofocus={isTV && drawn === 0 ? true : undefined} data-stream-pos={drawn++}>
+            <Stream
+                key={key}
+                stream={stream}
+                playerType={playerType}
+                downloadsEnabled={downloadsEnabled}
+                streamingServer={streamingServer}
+                addonName={addonName}
+                videoId={video?.id}
+                videoReleased={video?.released}
+                canMarkWatched={canMarkWatched}
+                chips={chipsByStream.get(stream)}
+                onPlay={onPlay}
+            />
+        </div>
     );
+    const more = () => total > limit ?
+        <Button className={styles['show-more']} onClick={showMore}>
+            {t('SOURCES_SHOW_MORE', { count: total - limit })}
+        </Button>
+        :
+        null;
 
     if (sort !== 'addon') {
         return (
-            <section className={styles['group']}>
+            <section className={styles['group']} onFocusCapture={onFocusCapture}>
                 {sorted.map((item) => renderStream(item.stream, item.addonName, item.index))}
+                {more()}
             </section>
         );
     }
 
     return (
-        <React.Fragment>
+        <div className={styles['ready']} onFocusCapture={onFocusCapture}>
             {
-                groups.map(({ addon, name, streams }) => (
+                groups.map(({ addon, name, streams }) => drawn >= limit ? null : (
                     <section key={addon.transportUrl} className={styles['group']} aria-label={name}>
                         {
                             showAddonName ?
@@ -116,7 +145,8 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
                     </section>
                 ))
             }
-        </React.Fragment>
+            {more()}
+        </div>
     );
 };
 

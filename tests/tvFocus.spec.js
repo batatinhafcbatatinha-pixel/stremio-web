@@ -90,3 +90,56 @@ describe('tv focus memory while loading', () => {
         expect(doc.activeElement).toBe(opened);
     });
 });
+
+describe('tv focus recovery', () => {
+    const { installFocusRecovery } = require('../src/common/tvFocus');
+    const setup = (hash) => {
+        const listeners = {};
+        const target = { getAttribute: () => '#/x', getBoundingClientRect: () => ({ left: 100, top: 100, width: 200, height: 100, right: 300, bottom: 200 }), closest: () => null, tagName: 'A', focus: () => { doc.activeElement = target; } };
+        const route = { querySelectorAll: () => [target], contains: () => true };
+        const doc = { activeElement: null, body: {}, documentElement: {}, querySelectorAll: () => [route], addEventListener: (t, f) => { listeners[t] = f; }, removeEventListener: () => {} };
+        doc.activeElement = doc.body;
+        const win = { location: { hash }, innerWidth: 1920, innerHeight: 1080, addEventListener: (t, f) => { listeners['win:' + t] = f; }, removeEventListener: () => {}, setTimeout, clearTimeout };
+        installFocusRecovery(doc, win);
+        return { doc, win, target, listeners };
+    };
+
+    it('a key with nothing focused focuses the screen instead of being lost', () => {
+        const { doc, target, listeners } = setup('#/detail/movie/x');
+        const event = { key: 'ArrowDown', preventDefault: jest.fn(), stopImmediatePropagation: jest.fn() };
+        listeners['win:keydown'](event);
+        expect(doc.activeElement).toBe(target);
+        expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it('leaves the player alone', () => {
+        const { doc, listeners } = setup('#/player/abc');
+        const event = { key: 'ArrowRight', preventDefault: jest.fn(), stopImmediatePropagation: jest.fn() };
+        listeners['win:keydown'](event);
+        expect(doc.activeElement).toBe(doc.body);
+        expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+});
+
+describe('tv initial focus watch', () => {
+    const { watchInitialFocus } = require('../src/common/tvFocus');
+    it('focuses as soon as content shows up, not on a fixed timer', () => {
+        jest.useFakeTimers();
+        let notify = null;
+        const target = { getAttribute: () => '#/y', hasAttribute: () => false, getBoundingClientRect: () => ({ left: 100, top: 100, width: 200, height: 100, right: 300, bottom: 200 }), closest: () => null, tagName: 'A', focus: () => { doc.activeElement = target; } };
+        const route = { items: [], querySelectorAll: () => route.items, contains: (e) => e === target };
+        const doc = { activeElement: null, body: {}, documentElement: {}, querySelectorAll: () => [route] };
+        doc.activeElement = doc.body;
+        class Observer { constructor(cb) { notify = cb; } observe() {} disconnect() {} }
+        const win = { location: { hash: '#/detail/movie/z' }, innerWidth: 1920, innerHeight: 1080, MutationObserver: Observer, setTimeout, clearTimeout };
+        const stop = watchInitialFocus(doc, win, 15000);
+        jest.advanceTimersByTime(400); // nothing to focus yet
+        expect(doc.activeElement).toBe(doc.body);
+        route.items = [target]; // the page's content arrives
+        notify();
+        jest.advanceTimersByTime(200);
+        expect(doc.activeElement).toBe(target);
+        stop();
+        jest.useRealTimers();
+    });
+});

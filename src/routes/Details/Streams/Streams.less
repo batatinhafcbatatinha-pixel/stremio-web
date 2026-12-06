@@ -240,3 +240,29 @@
         }
     }
 }
+
+// A slot per drawn source (data-stream-pos for the page-at-a-time drawing);
+// it adds no box.
+.stream-slot {
+    display: contents;
+}
+
+.ready {
+    display: contents;
+}
+
+.show-more {
+    align-self: stretch;
+    margin: 0.5rem 0;
+    padding: 0.9rem 1rem;
+    border-radius: 0.75rem;
+    text-align: center;
+    font-weight: 600;
+    color: var(--foreground-color-primary);
+    background-color: var(--surface-background-color);
+
+    &:focus,
+    &:hover {
+        outline: var(--focus-outline-size) solid var(--foreground-color-primary);
+    }
+}
