@@ -10,7 +10,7 @@ import {
     SUBTITLES_DELAY_REPEAT_INTERVAL_MS,
     SUBTITLES_DELAY_STEP_MS,
 } from './subtitleDelay';
-const { languageAlias, preferVariant } = require('./subtitleLanguage');
+const { languageAlias, preferVariant, preferFitting, trackPriority } = require('./subtitleLanguage');
 const { seriesIdOf, getSeriesPreferences, setSeriesPreference } = require('./seriesPreferences');
 
 const withFallbackLabels = (tracks?: SubtitleTrack[] | null): SubtitleTrack[] => {
@@ -54,7 +54,7 @@ const findTrackByLanguage = (tracks: SubtitleTrack[], language?: string | null) 
     }
 
     const matches = tracks.filter((track) => normalizeLanguage(track.lang) === languageCode);
-    return languageCode === 'por' ? preferVariant(matches, language)[0] : matches[0];
+    return languageCode === 'por' ? preferVariant(matches, language)[0] : preferFitting(matches)[0];
 };
 
 type SubtitleCandidate = {
@@ -438,7 +438,11 @@ const useSubtitles = ({
             findCandidateRank(candidates, selectedSource, selectedTrack)
             :
             -1;
-        const trackToApply = selectedRank === bestCandidate.rank && selectedTrack && selectedSource ?
+        // The same language already on screen stays, unless subtitles that fit the
+        // file better arrived later (made by people for this release).
+        const keepSelected = selectedRank === bestCandidate.rank && selectedTrack && selectedSource &&
+            trackPriority(selectedTrack) >= trackPriority(bestCandidate.track);
+        const trackToApply = keepSelected && selectedTrack && selectedSource ?
             { source: selectedSource, track: selectedTrack }
             :
             bestCandidate;

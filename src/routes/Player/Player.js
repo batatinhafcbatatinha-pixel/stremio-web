@@ -43,6 +43,7 @@ const { default: useCastDevice } = require('./useCastDevice');
 const { default: useKeyboardSeek } = require('./useKeyboardSeek');
 const { isTV } = require('stremio/common/Platform/device');
 const { default: useSubtitleSync } = require('./useSubtitleSync');
+const { default: useHumanSubtitles } = require('./useHumanSubtitles');
 const { default: useSubtitleGeneration } = require('./useSubtitleGeneration');
 const { default: usePlaybackSpeedHold } = require('./usePlaybackSpeedHold');
 const { default: useStatistics } = require('./useStatistics');
@@ -373,6 +374,13 @@ const Player = () => {
         addExtraSubtitlesTracks: video.addExtraSubtitlesTracks,
         onTrackSelected: subtitlesMenuProps.onExtraSubtitlesTrackSelected,
         onDelayChanged: subtitlesMenuProps.onExtraSubtitlesDelayChanged,
+    });
+
+    useHumanSubtitles({
+        stremioId: player.selected?.streamRequest?.path?.id ?? null,
+        streamingServerUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
+        videoParams: video.state.videoParams,
+        addExtraSubtitlesTracks: video.addExtraSubtitlesTracks,
     });
 
     const mediaInfo = useMediaInfo({

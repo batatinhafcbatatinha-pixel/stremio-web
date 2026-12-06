@@ -42,3 +42,21 @@ describe('subtitle language', () => {
         delete globalThis.localStorage;
     });
 });
+
+describe('subtitles made by people for this file', () => {
+    const { preferVariant, preferFitting, humanTrackId } = require('../src/routes/Player/subtitleLanguage');
+    const other = { id: 'os-1', lang: 'pob', label: 'Português (Brasil)' };
+    const exact = { id: humanTrackId('human-2', true), lang: 'por', label: 'Português (Brasil) · feita para este arquivo' };
+    const named = { id: humanTrackId('human-3', false), lang: 'por', label: 'Português (Brasil)' };
+    const european = { id: humanTrackId('human-4', true), lang: 'por', label: 'Português' };
+
+    it('puts the one made for this file first, Brazilian before European', () => {
+        expect(preferVariant([other, named, european, exact], 'por')).toEqual([exact, named, other, european]);
+    });
+
+    it('also for other languages', () => {
+        const english = { id: 'os-9', lang: 'eng' };
+        const englishExact = { id: humanTrackId('human-9', true), lang: 'eng' };
+        expect(preferFitting([english, englishExact])[0]).toBe(englishExact);
+    });
+});

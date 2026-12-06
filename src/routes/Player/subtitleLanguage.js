@@ -24,16 +24,31 @@ const isBrazilian = (track) => {
     return BRAZILIAN_LABEL.test(`${track.label || ''} ${track.origin || ''}`);
 };
 
+// Subtitles made by people from the local service (useHumanSubtitles):
+// HUMAN_EXACT_ when made for this very file, HUMAN_ when picked by release name.
+const humanTrackId = (id, exact) => `${exact ? 'HUMAN_EXACT_' : 'HUMAN_'}${id}`;
+const trackPriority = (track) => {
+    const id = track && typeof track.id === 'string' ? track.id : '';
+    return id.startsWith('HUMAN_EXACT_') ? 2 : id.startsWith('HUMAN_') ? 1 : 0;
+};
+
 // Order tracks of the same language: Brazilian first for Portuguese
-// (unless pt-PT was requested); the original order otherwise.
+// (unless pt-PT was requested); then the ones made for this file; the
+// original order otherwise.
 const preferVariant = (tracks, requested) => {
     const lower = typeof requested === 'string' ? requested.trim().toLowerCase() : '';
     const wantEuropean = EUROPEAN_CODES.includes(lower);
     return tracks
         .map((track, index) => ({ track, index, score: isBrazilian(track) === !wantEuropean ? 0 : 1 }))
-        .sort((a, b) => a.score - b.score || a.index - b.index)
+        .sort((a, b) => a.score - b.score || trackPriority(b.track) - trackPriority(a.track) || a.index - b.index)
         .map(({ track }) => track);
 };
+
+// Same language, any variant: the best fitting subtitles first.
+const preferFitting = (tracks) => tracks
+    .map((track, index) => ({ track, index }))
+    .sort((a, b) => trackPriority(b.track) - trackPriority(a.track) || a.index - b.index)
+    .map(({ track }) => track);
 
 // Language from a file name such as "Show.S01E02.pt-BR.srt" or "movie.eng.srt".
 const FILENAME_LANGUAGES = [
@@ -53,4 +68,4 @@ const languageFromFilename = (name) => {
     return found ? found[1] : 'und';
 };
 
-module.exports = { languageAlias, isBrazilian, preferVariant, languageFromFilename };
+module.exports = { languageAlias, isBrazilian, preferVariant, preferFitting, trackPriority, humanTrackId, languageFromFilename };
