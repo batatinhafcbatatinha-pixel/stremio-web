@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { usePlatform, useToast } from 'stremio/common';
 import { Group, Row, RowButton } from '../components';
 import Extensions from './Extensions';
+import DeviceSyncRow from './DeviceSyncRow';
 
 type Props = {
     profile: Profile,
@@ -67,6 +68,7 @@ const Integrations = ({ profile, trakt }: Props) => {
                         onClick={onCalendarSubscribe}
                     />
                 </Row>
+                <DeviceSyncRow loggedIn={profile.auth !== null} />
             </Group>
             <Extensions />
         </React.Fragment>

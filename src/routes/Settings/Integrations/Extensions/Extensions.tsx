@@ -88,23 +88,31 @@ const Extensions = () => {
                     null
             }
             {
-                installed.length === 0 ?
+                installed.length === 0 && pending === null ?
                     <div className={styles['empty']}>{t('EXTENSIONS_NONE')}</div>
                     :
                     installed.map((item) => (
-                        <Row
-                            key={item.manifest.id}
-                            rowId={`extension-${item.manifest.id}`}
-                            label={`${item.manifest.name} ${item.manifest.version}`}
-                            description={[item.manifest.description, item.granted.map(permissionLabel).join(' · ')].filter(Boolean).join(' — ')}
-                            stackOnPhone={true}
-                        >
-                            <div className={styles['controls']}>
-                                <Toggle aria-label={t('EXTENSIONS_ENABLED')} checked={item.enabled} onClick={() => setExtensionEnabled(item.manifest.id, !item.enabled)} />
-                                <RowButton label={t('EXTENSIONS_UPDATE')} disabled={busy} onClick={() => fetchExtension(item.url)} />
-                                <RowButton label={t('EXTENSIONS_REMOVE')} variant={'danger'} onClick={() => removeExtension(item.manifest.id)} />
-                            </div>
-                        </Row>
+                        <React.Fragment key={item.manifest.id}>
+                            <Row
+                                rowId={`extension-${item.manifest.id}`}
+                                label={`${item.manifest.name} · v${item.manifest.version}`}
+                                description={item.manifest.description || undefined}
+                                icon={'addons'}
+                                stackOnPhone={true}
+                            >
+                                <div className={styles['controls']}>
+                                    <Toggle aria-label={t('EXTENSIONS_ENABLED')} checked={item.enabled} onClick={() => setExtensionEnabled(item.manifest.id, !item.enabled)} />
+                                    <RowButton label={t('EXTENSIONS_UPDATE')} disabled={busy} onClick={() => fetchExtension(item.url)} />
+                                    <RowButton label={t('EXTENSIONS_REMOVE')} variant={'danger'} onClick={() => removeExtension(item.manifest.id)} />
+                                </div>
+                            </Row>
+                            {
+                                item.granted.length > 0 ?
+                                    <div className={styles['granted']}>{item.granted.map(permissionLabel).join(' · ')}</div>
+                                    :
+                                    null
+                            }
+                        </React.Fragment>
                     ))
             }
         </Group>

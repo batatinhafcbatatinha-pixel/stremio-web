@@ -159,7 +159,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 ### 16. Listas inteligentes
 - [x] **[ALL]** Favoritos, Assistir novamente, Abandonei (botão ♥ nos detalhes; linhas na tela inicial; abandonados saem de "Continuar assistindo" e das recomendações). "Quero assistir" = biblioteca do Stremio.
 - [x] **[ALL]** Listas por gênero: filtro de gênero na Biblioteca, com a contagem por gênero (gêneros do Cinemeta, em cache).
-- [ ] **[ALL]** Sincronização entre dispositivos.
+- [x] **[ALL]** Sincronização entre dispositivos. *(ver "Sincronização geral")*
 
 ### 17. Calendário e coleções
 - [x] **[ALL]** Calendário de séries (próximos episódios e lançamentos). *(já existe no Stremio)*
@@ -235,7 +235,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
   - [x] Sala de cinema testada e ajustada no celular (tela em pé e deitada), no app de desktop e na TV. *(feito no celular em pé e deitado: tela encostada nas poltronas, editor e rótulos legíveis; falta TV)*
 - [x] **[ALL]** Transmitir do celular para a TV com um botão no player e na página do título (escolher a TV da rede e continuar do mesmo ponto). *(existe parcial: `PlayOnDevice` do núcleo; o servidor de streaming já descobre as TVs da rede)* *(feito: botão no player (continua do mesmo ponto) e "Tocar em <aparelho>" no menu de cada fonte; falta testar com TV real)*
 - [x] **[ALL]** Suportar o servidor de streaming oficial do Stremio em todos os forks (web, Windows, Android, TVs), além do nosso: detectar qual está rodando e desligar só o que depender de recurso nosso (ex.: miniaturas reduzidas do `stremio-subgen`). *(feito: o fork roda com o servidor oficial; cada extra testa se existe e desliga sozinho. Configurações › Streaming › Serviços do fork mostra o estado)*
-- [ ] **[ALL]** Sincronização geral entre dispositivos (progresso, listas, preferências).
+- [x] **[ALL]** Sincronização geral entre dispositivos (progresso, listas, preferências). *(feito: biblioteca e progresso já vão pela conta Stremio; o resto que o fork guarda em cada aparelho — listas próprias, escolhas por série, marcas de abertura, atalhos, filtros, ordem das fontes, extensões, avatar da party — vai pelo serviço do PC (`stremio-subgen` `/sync`), item por item, vence a mudança mais recente; na primeira vez o que o aparelho tinha fica guardado como cópia. HDR, Anime4K, endereço do servidor e tamanho da interface continuam por aparelho. Configurações → Integrações → Sincronizar entre dispositivos.)*
 - [ ] **[ALL]** Manter compatibilidade total com o ecossistema de addons do Stremio.
 - [x] **[ALL]** **Stremio Extensions** (separado dos add-ons): scripts com uma API própria (`stremio.player`, `meta`, `ui`, `subtitles`) e permissões que o usuário aprova na instalação (`player.read`, `player.control`, `metadata.read`, `ui.notify`, `ui.buttons`, `subtitles.add`, `network`). Cada uma roda isolada num iframe `sandbox` (origem opaca, CSP sem rede sem a permissão), sem acesso a conta, biblioteca ou outras extensões. Configurações → Integrações: instalar por link, aprovar, ligar/desligar, atualizar (pede de novo só se houver permissão nova) e remover. Documentação em `docs/EXTENSIONS.md`, exemplo em `docs/extensions/examples/pular-abertura`.
 

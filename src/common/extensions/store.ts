@@ -48,6 +48,17 @@ const write = (list: InstalledExtension[]) => {
 
 export const listExtensions = (): InstalledExtension[] => read();
 
+// Another device changed the list (device sync): read it again.
+if (typeof window !== 'undefined') {
+    window.addEventListener('devicesync:changed', (event) => {
+        const keys = (event as CustomEvent<{ keys: string[] }>).detail?.keys ?? [];
+        if (keys.includes(KEY)) {
+            cache = null;
+            listeners.forEach((listener) => listener());
+        }
+    });
+}
+
 export const subscribeExtensions = (listener: Listener) => {
     listeners.add(listener);
     return () => {

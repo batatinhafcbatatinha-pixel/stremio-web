@@ -54,6 +54,13 @@ html:not(.active-slider-within) {
             opacity: 0;
             transition: opacity 200ms;
         }
+
+        // Hidden buttons can't be reached by the remote or clicked.
+        .extension-buttons-layer {
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 200ms, visibility 0s 200ms;
+        }
     }
 }
 
