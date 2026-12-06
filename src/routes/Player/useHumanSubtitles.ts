@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 
 const { companionServiceUrl } = require('./companionService');
-const { humanTrackId } = require('./subtitleLanguage');
+const { humanTrackId, HUMAN_ORIGIN } = require('./subtitleLanguage');
 
 // Subtitles made by people (English and Portuguese) from the local service
 // (stremio-subgen /human): already "installed", nothing for the user to add.
@@ -52,7 +52,7 @@ const useHumanSubtitles = ({ stremioId, streamingServerUrl, videoParams, addExtr
                     id: humanTrackId(subtitle.id, subtitle.exact),
                     lang: subtitle.lang,
                     label: `${subtitle.label}${subtitle.exact ? ' · feita para este arquivo' : ''}`,
-                    origin: 'Legendas (feitas por pessoas)',
+                    origin: HUMAN_ORIGIN,
                     url: subtitle.url,
                     embedded: false,
                 })));

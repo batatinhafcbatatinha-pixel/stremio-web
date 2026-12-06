@@ -26,6 +26,8 @@ const isBrazilian = (track) => {
 
 // Subtitles made by people from the local service (useHumanSubtitles):
 // HUMAN_EXACT_ when made for this very file, HUMAN_ when picked by release name.
+// Origin of the tracks from the local human-subtitles service (useHumanSubtitles).
+const HUMAN_ORIGIN = 'Legendas (feitas por pessoas)';
 const humanTrackId = (id, exact) => `${exact ? 'HUMAN_EXACT_' : 'HUMAN_'}${id}`;
 const trackPriority = (track) => {
     const id = track && typeof track.id === 'string' ? track.id : '';
@@ -68,4 +70,4 @@ const languageFromFilename = (name) => {
     return found ? found[1] : 'und';
 };
 
-module.exports = { languageAlias, isBrazilian, preferVariant, preferFitting, trackPriority, humanTrackId, languageFromFilename };
+module.exports = { HUMAN_ORIGIN, languageAlias, isBrazilian, preferVariant, preferFitting, trackPriority, humanTrackId, languageFromFilename };

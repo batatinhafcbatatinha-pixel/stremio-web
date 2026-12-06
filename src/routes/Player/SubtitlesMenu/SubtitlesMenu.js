@@ -12,10 +12,13 @@ const { t } = require('i18next');
 const { default: Stepper } = require('./Stepper');
 const { default: SubtitleVariant } = require('./SubtitleVariant');
 const { snapSubtitleDelay, SUBTITLES_DELAY_STEP_MS } = require('../subtitleDelay');
+const { HUMAN_ORIGIN } = require('../subtitleLanguage');
 
+// Subtitles made by people (our service) right after the file's own ones.
 const ORIGIN_PRIORITIES = [
     'LOCAL',
     'EMBEDDED',
+    HUMAN_ORIGIN,
     'EXCLUSIVE',
 ];
 
