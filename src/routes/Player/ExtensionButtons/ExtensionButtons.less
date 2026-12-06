@@ -1,0 +1,26 @@
+// Copyright (C) 2017-2026 Smart code 203358507
+
+.extension-buttons {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    pointer-events: none;
+
+    .button {
+        pointer-events: auto;
+        padding: 0.6rem 1.2rem;
+        border-radius: 2rem;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--primary-foreground-color);
+        background-color: rgba(0, 0, 0, 0.55);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+
+        &:hover, &:focus {
+            background-color: var(--primary-accent-color);
+            border-color: transparent;
+        }
+    }
+}

@@ -494,7 +494,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         const inFlight = inFlightRef.current;
         if (inFlight !== null && inFlight.bucket !== bucket && !cacheRef.current.has(bucket)) {
             inFlightRef.current = null;
-            const detachedCount = [...warmInFlightRef.current.values()].filter((abort) => abort === detachedAbortRef.current).length;
+            const detachedCount = Array.from(warmInFlightRef.current.values()).filter((abort) => abort === detachedAbortRef.current).length;
             if (detachedCount === 0 && !warmInFlightRef.current.has(inFlight.bucket)) {
                 inFlight.detached = true;
                 detachedAbortRef.current = inFlight.abort;

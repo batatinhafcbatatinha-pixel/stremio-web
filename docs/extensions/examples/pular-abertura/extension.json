@@ -1,0 +1,8 @@
+{
+    "id": "exemplo.pular-abertura",
+    "name": "Pular 85 s",
+    "version": "1.0.0",
+    "description": "Põe no player um botão que avança 85 segundos (o tamanho de uma abertura comum) e avisa o episódio que começou.",
+    "main": "extension.js",
+    "permissions": ["player.read", "player.control", "metadata.read", "ui.notify", "ui.buttons"]
+}

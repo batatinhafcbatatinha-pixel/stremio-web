@@ -44,6 +44,8 @@ const { default: useKeyboardSeek } = require('./useKeyboardSeek');
 const { isTV } = require('stremio/common/Platform/device');
 const { default: useSubtitleSync } = require('./useSubtitleSync');
 const { default: useHumanSubtitles } = require('./useHumanSubtitles');
+const { default: useExtensionsBridge, emitPlayerEnded } = require('./useExtensionsBridge');
+const { default: ExtensionButtons } = require('./ExtensionButtons');
 const { default: useSubtitleGeneration } = require('./useSubtitleGeneration');
 const { default: usePlaybackSpeedHold } = require('./usePlaybackSpeedHold');
 const { default: useStatistics } = require('./useStatistics');
@@ -383,6 +385,19 @@ const Player = () => {
         addExtraSubtitlesTracks: video.addExtraSubtitlesTracks,
     });
 
+    useExtensionsBridge({
+        time: video.state.time,
+        duration: video.state.duration,
+        paused: video.state.paused,
+        meta: metaItemContent !== null ? { id: metaItemContent.id, type: metaItemContent.type, name: metaItemContent.name } : null,
+        videoId: player.selected?.streamRequest?.path?.id ?? null,
+        seriesInfo: player.seriesInfo ?? null,
+        play: () => video.setPaused(false),
+        pause: () => video.setPaused(true),
+        seek: (time) => commitSeekRef.current(time),
+        addExtraSubtitlesTracks: video.addExtraSubtitlesTracks,
+    });
+
     const mediaInfo = useMediaInfo({
         stream: player.selected !== null ? player.selected.stream : null,
         streamingServerUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
@@ -470,6 +485,7 @@ const Player = () => {
 
     const onEnded = React.useCallback(() => {
         ended();
+        emitPlayerEnded();
 
         if (isEpg) {
             return;
@@ -545,6 +561,8 @@ const Player = () => {
         video.setTime(target);
         seek(target, video.state.duration, video.state.manifest?.name);
     }, [canSeek, seekStart, seekEnd, video.state.duration, video.state.manifest]);
+    const commitSeekRef = React.useRef(commitSeek);
+    commitSeekRef.current = commitSeek;
     const {
         time: keyboardSeekTime,
         seekBy: seekByKeyboard,
@@ -1782,6 +1800,7 @@ const Player = () => {
                     :
                     null
             }
+            <ExtensionButtons className={classnames(styles['layer'], styles['extension-buttons-layer'])} />
             <ControlBar
                 ref={controlBarRef}
                 className={classnames(styles['layer'], styles['control-bar-layer'])}

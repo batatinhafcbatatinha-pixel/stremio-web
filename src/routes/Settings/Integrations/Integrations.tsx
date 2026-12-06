@@ -4,6 +4,7 @@ import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlatform, useToast } from 'stremio/common';
 import { Group, Row, RowButton } from '../components';
+import Extensions from './Extensions';
 
 type Props = {
     profile: Profile,
@@ -43,29 +44,32 @@ const Integrations = ({ profile, trakt }: Props) => {
     }, [profile.auth]);
 
     return (
-        <Group>
-            <Row rowId={'trakt'} label={t('SETTINGS_TRAKT')} description={traktDescription} icon={'trakt'} stackOnPhone={true}>
-                <RowButton
-                    label={trakt.authenticated ? t('SETTINGS_TRAKT_DISCONNECT') : t('SETTINGS_TRAKT_AUTHENTICATE')}
-                    external={!trakt.authenticated}
-                    disabled={profile.auth === null}
-                    onClick={trakt.toggle}
-                />
-            </Row>
-            <Row
-                rowId={'calendar'}
-                label={t('SETTINGS_SUBSCRIBE_CALENDAR')}
-                description={profile.auth === null ? t('SETTINGS_CALENDAR_GUEST_DESC') : t('SETTINGS_CALENDAR_DESC')}
-                icon={'calendar'}
-                stackOnPhone={true}
-            >
-                <RowButton
-                    label={t('SETTINGS_CALENDAR_SUBSCRIBE')}
-                    disabled={profile.auth === null}
-                    onClick={onCalendarSubscribe}
-                />
-            </Row>
-        </Group>
+        <React.Fragment>
+            <Group>
+                <Row rowId={'trakt'} label={t('SETTINGS_TRAKT')} description={traktDescription} icon={'trakt'} stackOnPhone={true}>
+                    <RowButton
+                        label={trakt.authenticated ? t('SETTINGS_TRAKT_DISCONNECT') : t('SETTINGS_TRAKT_AUTHENTICATE')}
+                        external={!trakt.authenticated}
+                        disabled={profile.auth === null}
+                        onClick={trakt.toggle}
+                    />
+                </Row>
+                <Row
+                    rowId={'calendar'}
+                    label={t('SETTINGS_SUBSCRIBE_CALENDAR')}
+                    description={profile.auth === null ? t('SETTINGS_CALENDAR_GUEST_DESC') : t('SETTINGS_CALENDAR_DESC')}
+                    icon={'calendar'}
+                    stackOnPhone={true}
+                >
+                    <RowButton
+                        label={t('SETTINGS_CALENDAR_SUBSCRIBE')}
+                        disabled={profile.auth === null}
+                        onClick={onCalendarSubscribe}
+                    />
+                </Row>
+            </Group>
+            <Extensions />
+        </React.Fragment>
     );
 };
 

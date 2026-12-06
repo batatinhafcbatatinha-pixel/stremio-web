@@ -237,6 +237,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** Suportar o servidor de streaming oficial do Stremio em todos os forks (web, Windows, Android, TVs), além do nosso: detectar qual está rodando e desligar só o que depender de recurso nosso (ex.: miniaturas reduzidas do `stremio-subgen`). *(feito: o fork roda com o servidor oficial; cada extra testa se existe e desliga sozinho. Configurações › Streaming › Serviços do fork mostra o estado)*
 - [ ] **[ALL]** Sincronização geral entre dispositivos (progresso, listas, preferências).
 - [ ] **[ALL]** Manter compatibilidade total com o ecossistema de addons do Stremio.
+- [x] **[ALL]** **Stremio Extensions** (separado dos add-ons): scripts com uma API própria (`stremio.player`, `meta`, `ui`, `subtitles`) e permissões que o usuário aprova na instalação (`player.read`, `player.control`, `metadata.read`, `ui.notify`, `ui.buttons`, `subtitles.add`, `network`). Cada uma roda isolada num iframe `sandbox` (origem opaca, CSP sem rede sem a permissão), sem acesso a conta, biblioteca ou outras extensões. Configurações → Integrações: instalar por link, aprovar, ligar/desligar, atualizar (pede de novo só se houver permissão nova) e remover. Documentação em `docs/EXTENSIONS.md`, exemplo em `docs/extensions/examples/pular-abertura`.
 
 ## P6 — Apps por plataforma
 
