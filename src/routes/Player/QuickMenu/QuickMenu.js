@@ -10,7 +10,7 @@ const { buildRows, changeRow, activateRow } = require('./quickMenuModel');
 const styles = require('./styles');
 
 // Rows that only open or run something: no ‹ › to change them.
-const NO_ARROWS = ['statistics', 'nextSource'];
+const NO_ARROWS = ['statistics', 'nextSource', 'partyEmotes', 'partyAvatar', 'partyInvite'];
 
 // Remote-first menu over the video: ↑/↓ pick a row, ←/→ change it,
 // OK opens the full menu for that row, Back closes (handled by the player).

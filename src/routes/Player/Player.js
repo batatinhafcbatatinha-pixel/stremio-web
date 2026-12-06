@@ -50,7 +50,10 @@ const useMediaInfo = require('./mediaInfo/useMediaInfo');
 const { buildSections } = require('./mediaInfo/sections');
 const useSkipSegments = require('./skipSegments/useSkipSegments');
 const useWatchParty = require('./useWatchParty');
-const { roomCode, partyFromHash, hashWithParty } = require('./watchParty');
+const { roomCode, partyFromHash, hashWithParty, serverFromHash, takePendingParty, clearPendingParty } = require('./watchParty');
+const PartyInvite = require('./PartyInvite');
+const PartyTheater = require('./PartyTheater');
+const { savedAvatar, saveAvatar } = require('./PartyTheater/avatarModel');
 const { languageFromFilename } = require('./subtitleLanguage');
 const { loadSourceQueue, takeNextSource } = require('stremio/common/sourceIntelligence/sourceQueue');
 const { introOutroFromSegments } = require('./skipSegments/skipSegments');
@@ -70,6 +73,7 @@ const GAMEPAD_HANDLER_ID = 'player';
 const CAST_DEVICES_REFRESH_INTERVAL = 5000;
 const TORRENT_METADATA_TIMEOUT_MS = 5000;
 const CINEMA_MODE_KEY = 'player.cinema';
+const PARTY_THEATER_KEY = 'party.theater';
 const PAUSE_INFO_DELAY_MS = 2500;
 
 const Player = () => {
@@ -154,11 +158,50 @@ const Player = () => {
         stream: player.selected !== null ? player.selected.stream : null,
         streamingServerUrl: streamingServer.baseUrl ? streamingServer.selected?.transportUrl ?? null : null,
     });
-    // Watch party: `?party=CODE` in the player link joins a room.
-    const [partyRoom, setPartyRoom] = React.useState(() => partyFromHash(window.location.hash));
+    // Watch party: `?party=CODE` in the player link joins a room; so does an
+    // invite opened on the title page before this video started.
+    const [partyJoin] = React.useState(() => {
+        const room = partyFromHash(window.location.hash);
+        if (room !== null) return { room, server: serverFromHash(window.location.hash), invited: false };
+        let pending = null;
+        try {
+            pending = takePendingParty(window.sessionStorage);
+        } catch {
+            pending = null;
+        }
+        return pending !== null ? { ...pending, invited: true } : { room: null, server: null, invited: false };
+    });
+    const [partyRoom, setPartyRoom] = React.useState(partyJoin.room);
+    const partyServer = partyRoom !== null && partyRoom === partyJoin.room ? partyJoin.server : null;
+    React.useEffect(() => {
+        try {
+            clearPendingParty(window.sessionStorage);
+        } catch {
+            // sessionStorage unavailable
+        }
+        if (!partyJoin.invited) return;
+        window.history.replaceState(window.history.state, '', hashWithParty(window.location.hash, partyJoin.room, partyJoin.server));
+    }, []);
+    const [partyInviteOpen, setPartyInviteOpen] = React.useState(false);
+    const closePartyInvite = React.useCallback(() => setPartyInviteOpen(false), []);
+    const partyMeta = React.useMemo(() => {
+        if (metaItemContent === null || typeof metaItemContent.type !== 'string' || typeof metaItemContent.id !== 'string') return null;
+        const videoId = player.selected?.streamRequest?.path?.id ?? null;
+        return { type: metaItemContent.type, id: metaItemContent.id, videoId: videoId !== null && videoId !== metaItemContent.id ? videoId : undefined };
+    }, [metaItemContent, player.selected]);
+    // This person's avatar in the party theater, chosen in "My avatar".
+    const [partyAvatar, setPartyAvatar] = React.useState(savedAvatar);
+    const [avatarEditorOpen, setAvatarEditorOpen] = React.useState(false);
+    const onAvatarSave = React.useCallback((code) => {
+        saveAvatar(code);
+        setPartyAvatar(code);
+        setAvatarEditorOpen(false);
+    }, []);
     const watchParty = useWatchParty({
         room: partyRoom,
         name: profile.auth?.user?.fullname || t('WATCH_PARTY_GUEST'),
+        avatar: partyAvatar,
+        server: partyServer,
         media: window.location.hash.split('?')[0],
         streamingServerUrl: streamingServer.baseUrl ? streamingServer.selected?.transportUrl ?? null : null,
         paused: video.state.paused,
@@ -170,9 +213,8 @@ const Player = () => {
         const room = partyRoom === null ? roomCode() : null;
         setPartyRoom(room);
         window.history.replaceState(window.history.state, '', hashWithParty(window.location.hash, room));
+        setPartyInviteOpen(room !== null);
         if (room !== null) {
-            const link = window.location.href;
-            navigator.clipboard?.writeText(link).catch(() => null);
             toast.show({ type: 'info', title: t('WATCH_PARTY_STARTED', { room }), timeout: 6000 });
         }
     }, [partyRoom, t, toast]);
@@ -220,6 +262,27 @@ const Player = () => {
             return next;
         });
     }, []);
+
+    // Watch party theater (Xbox 360 style): an option; without it the party looks as before.
+    const [partyTheater, setPartyTheater] = React.useState(() => {
+        try {
+            return globalThis.localStorage?.getItem(PARTY_THEATER_KEY) === '1';
+        } catch {
+            return false;
+        }
+    });
+    const togglePartyTheater = React.useCallback(() => {
+        setPartyTheater((on) => {
+            const next = !on;
+            try {
+                globalThis.localStorage?.setItem(PARTY_THEATER_KEY, next ? '1' : '0');
+            } catch {
+                // storage unavailable
+            }
+            return next;
+        });
+    }, []);
+    const [emoteWheelOpen, setEmoteWheelOpen] = React.useState(false);
 
     const menusOpen = React.useMemo(() => {
         return optionsMenuOpen || subtitlesMenuOpen || liveSyncMenuOpen || audioMenuOpen || speedMenuOpen || statisticsMenuOpen || castDevicesMenuOpen || sideDrawerOpen || buttonsMenuOpen || quickMenuOpen || nextVideoPopupOpen;
@@ -324,6 +387,19 @@ const Player = () => {
             null;
         return buildSections({ ...mediaInfo, selectedAudioLanguage: selectedAudio ? selectedAudio.lang : null });
     }, [mediaInfo, video.state.audioTracks, video.state.selectedAudioTrackId]);
+    // The next episode's stream, decoded from its player link (when the core has one).
+    const [nextEpisodeStream, setNextEpisodeStream] = React.useState(null);
+    const nextPlayerLink = player.nextVideo?.deepLinks?.player ?? null;
+    React.useEffect(() => {
+        setNextEpisodeStream(null);
+        const encoded = typeof nextPlayerLink === 'string' ? nextPlayerLink.match(/^#\/player\/([^/?]+)/)?.[1] : null;
+        if (!encoded) return undefined;
+        let cancelled = false;
+        core.transport.decodeStream(decodeURIComponent(encoded))
+            .then((stream) => { if (!cancelled) setNextEpisodeStream(stream); })
+            .catch(() => null);
+        return () => { cancelled = true; };
+    }, [nextPlayerLink]);
     const aiSubtitles = useSubtitleGeneration({
         stream: player.selected !== null ? player.selected.stream : null,
         streamingServerUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
@@ -332,6 +408,8 @@ const Player = () => {
         interfaceLanguage: settings.interfaceLanguage ?? null,
         addExtraSubtitlesTracks: video.addExtraSubtitlesTracks,
         onTrackSelected: subtitlesMenuProps.onExtraSubtitlesTrackSelected,
+        nextStream: nextEpisodeStream,
+        nextStremioId: player.nextVideo?.id ?? null,
     });
     React.useEffect(() => {
         setAiSubtitlesAvailable(aiSubtitles.available);
@@ -744,12 +822,17 @@ const Player = () => {
     React.useEffect(() => {
         gamepad?.on('buttonX', GAMEPAD_HANDLER_ID, onPlayPause);
         gamepad?.on('analogRight', GAMEPAD_HANDLER_ID, onGamepadSeekAndVol);
+        // Triggers: volume (held, they repeat).
+        gamepad?.on('triggerLeft', GAMEPAD_HANDLER_ID, onVolumeDown);
+        gamepad?.on('triggerRight', GAMEPAD_HANDLER_ID, onVolumeUp);
 
         return () => {
             gamepad?.off('buttonX', GAMEPAD_HANDLER_ID);
             gamepad?.off('analogRight', GAMEPAD_HANDLER_ID);
+            gamepad?.off('triggerLeft', GAMEPAD_HANDLER_ID);
+            gamepad?.off('triggerRight', GAMEPAD_HANDLER_ID);
         };
-    }, [onPlayPause, onGamepadSeekAndVol]);
+    }, [onPlayPause, onGamepadSeekAndVol, onVolumeUp, onVolumeDown]);
 
     const [torrentMetadataTimedOutFor, setTorrentMetadataTimedOutFor] = React.useState(null);
     const torrentMetadataTimedOut = torrentMetadataTimedOutFor === player.selected;
@@ -1149,6 +1232,20 @@ const Player = () => {
     useShortcut('abRepeat', onAbRepeatRequested, !menusOpen);
     useShortcut('cinemaMode', toggleCinemaMode, !menusOpen);
 
+    // Theater on: E (or Y on a controller) opens the wheel of reactions.
+    const theaterActive = partyRoom !== null && partyTheater && watchParty.status === 'on';
+    const toggleEmoteWheel = React.useCallback(() => setEmoteWheelOpen((open) => !open), []);
+    useShortcut('partyEmotes', toggleEmoteWheel, theaterActive && !menusOpen && !avatarEditorOpen);
+    React.useEffect(() => {
+        if (!theaterActive) {
+            setEmoteWheelOpen(false);
+            setAvatarEditorOpen(false);
+            return undefined;
+        }
+        gamepad?.on('buttonY', GAMEPAD_HANDLER_ID, toggleEmoteWheel);
+        return () => gamepad?.off('buttonY', GAMEPAD_HANDLER_ID);
+    }, [theaterActive, toggleEmoteWheel]);
+
     // Frame by frame (pauses first). AVPlay seeks to key frames, so it is web/desktop only.
     const frameStepAvailable = canSeek && !livePlayback && !globalThis.webapis?.avplay;
     // mpv (Windows and Android apps) steps one decoded frame itself: exact even when
@@ -1240,8 +1337,12 @@ const Player = () => {
         watchPartyAvailable: video.state.stream !== null && canSeek,
         watchPartyLabel: partyRoom === null ? null : `${partyRoom} · ${watchParty.status === 'on' ? watchParty.members.length : '…'}`,
         watchPartyError: watchParty.status === 'error',
+        partyTheater: partyRoom !== null ? partyTheater : undefined,
+        partyEmotesAvailable: theaterActive,
+        partyAvatarAvailable: theaterActive,
+        partyInviteAvailable: partyRoom !== null,
         cinemaMode,
-    }), [cinemaMode, partyRoom, watchParty.status, watchParty.members, sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat, frameStepAvailable, video.state.time]);
+    }), [cinemaMode, partyTheater, theaterActive, partyRoom, watchParty.status, watchParty.members, sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat, frameStepAvailable, video.state.time]);
 
     const onQuickMenuAction = React.useCallback(({ type, payload }) => {
         switch (type) {
@@ -1288,6 +1389,22 @@ const Player = () => {
             case 'cinemaMode':
                 toggleCinemaMode();
                 break;
+            case 'partyTheater':
+                togglePartyTheater();
+                break;
+            case 'partyEmotes':
+                closeMenus();
+                setEmoteWheelOpen(true);
+                break;
+            case 'partyInvite':
+                closeMenus();
+                setPartyInviteOpen(true);
+                break;
+            case 'partyAvatar':
+                closeMenus();
+                setEmoteWheelOpen(false);
+                setAvatarEditorOpen(true);
+                break;
             case 'openMenu':
                 closeMenus();
                 if (payload === 'subtitles') toggleSubtitlesMenu();
@@ -1296,13 +1413,18 @@ const Player = () => {
                 if (payload === 'statistics') openStatisticsMenu();
                 break;
         }
-    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onFrameStepRequested, onMarkIntroRequested, switchToNextSource, onWatchPartyToggle, toggleCinemaMode, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
+    }, [subtitlesMenuProps, onAudioTrackSelected, onPlaybackSpeedChanged, onVideoScaleChanged, onSeekStepChanged, onAbRepeatRequested, onFrameStepRequested, onMarkIntroRequested, switchToNextSource, onWatchPartyToggle, toggleCinemaMode, togglePartyTheater, closeMenus, toggleSubtitlesMenu, toggleAudioMenu, toggleSpeedMenu, openStatisticsMenu]);
 
     const toggleQuickMenu = React.useCallback(() => {
         const wasOpen = quickMenuOpen;
         closeMenus();
         if (!wasOpen) openQuickMenu();
     }, [quickMenuOpen, closeMenus, openQuickMenu]);
+    // Start / Menu on a controller: the quick menu, as OK on the TV remote.
+    React.useEffect(() => {
+        gamepad?.on('buttonStart', GAMEPAD_HANDLER_ID, toggleQuickMenu);
+        return () => gamepad?.off('buttonStart', GAMEPAD_HANDLER_ID);
+    }, [toggleQuickMenu]);
     useShortcut('quickMenu', toggleQuickMenu, routeFocused);
 
     React.useEffect(() => {
@@ -1500,17 +1622,35 @@ const Player = () => {
     }, []);
 
     return (
-        <div ref={playerRef} className={classnames(styles['player-container'], { [styles['overlayHidden']]: overlayHidden, [styles['cinema']]: cinemaMode })}
+        <div ref={playerRef} className={classnames(styles['player-container'], { [styles['overlayHidden']]: overlayHidden, [styles['cinema']]: cinemaMode, [styles['theater']]: theaterActive })}
             onMouseDown={onContainerMouseDown}
             onMouseMove={onContainerMouseMove}
             onMouseOver={onContainerMouseMove}
             onMouseLeave={onContainerMouseLeave}>
             <Video
                 ref={video.containerRef}
-                className={styles['layer']}
+                className={classnames(styles['layer'], styles['video-layer'])}
                 onClick={onVideoClick}
                 onDoubleClick={onVideoDoubleClick}
             />
+            {
+                theaterActive ?
+                    <PartyTheater
+                        className={classnames(styles['layer'], styles['theater-layer'])}
+                        people={watchParty.people}
+                        selfId={watchParty.selfId}
+                        emotes={watchParty.emotes}
+                        wheelOpen={emoteWheelOpen}
+                        onWheelToggle={setEmoteWheelOpen}
+                        onEmote={watchParty.sendEmote}
+                        avatar={partyAvatar}
+                        editorOpen={avatarEditorOpen}
+                        onEditorToggle={setAvatarEditorOpen}
+                        onAvatarSave={onAvatarSave}
+                    />
+                    :
+                    null
+            }
             {
                 !video.state.loaded ?
                     <div className={classnames(styles['layer'], styles['background-layer'])}>
@@ -1748,6 +1888,19 @@ const Player = () => {
                     onClose={closeLiveSyncMenu}
                 />
             </Transition>
+            {/* Last, so it is above the pause screen and the menus. */}
+            {
+                partyRoom !== null && partyInviteOpen ?
+                    <PartyInvite
+                        className={styles['layer']}
+                        room={partyRoom}
+                        serviceUrl={watchParty.companionUrl ?? undefined}
+                        meta={partyMeta}
+                        onClose={closePartyInvite}
+                    />
+                    :
+                    null
+            }
         </div>
     );
 };

@@ -56,6 +56,9 @@ type Preview = {
 
 const DEBOUNCE_MS = 60;
 const REQUEST_TIMEOUT_MS = 20000;
+// A source that is just slow (≈9 s a frame from abroad) is not broken: a
+// request that runs out of time is not a failure; the next one waits longer.
+const MAX_REQUEST_TIMEOUT_MS = 60000;
 const MAX_CACHE_ENTRIES = 700;
 const MAX_CONSECUTIVE_FAILURES = 3;
 // A stand-in frame farther than this is usually another scene: show none.
@@ -95,7 +98,8 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     const [version, setVersion] = useState(0);
     const cacheRef = useRef(new Map<number, string>());
     const wantedRef = useRef<number | null>(null);
-    const inFlightRef = useRef<{ bucket: number, prefetch: boolean, abort: () => void } | null>(null);
+    const inFlightRef = useRef<{ bucket: number, prefetch: boolean, abort: () => void, detached?: boolean } | null>(null);
+    const detachedAbortRef = useRef<(() => void) | null>(null);
     const timeRef = useRef<number | null>(null);
     const deltaRef = useRef(0);
     const prefetchRef = useRef(prefetch);
@@ -137,6 +141,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
     // Which of those slots hold a strip neighbour (not a grid frame).
     const stripInFlightRef = useRef(new Set<number>());
     const failuresRef = useRef(0);
+    const timeoutMsRef = useRef(REQUEST_TIMEOUT_MS);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const buildUrlRef = useRef(buildUrl);
     buildUrlRef.current = buildUrl;
@@ -251,13 +256,23 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         const { bucket } = target;
 
         const controller = typeof AbortController === 'function' ? new AbortController() : null;
-        const timeout = setTimeout(() => controller?.abort(), REQUEST_TIMEOUT_MS);
-        const request = { bucket, prefetch: target.prefetch, abort: () => controller?.abort() };
+        let timedOut = false;
+        const timeout = setTimeout(() => {
+            timedOut = true;
+            controller?.abort();
+        }, timeoutMsRef.current);
+        const request: { bucket: number, prefetch: boolean, abort: () => void, detached?: boolean } = { bucket, prefetch: target.prefetch, abort: () => controller?.abort() };
         inFlightRef.current = request;
         const started = performance.now();
         const atSeconds = Math.round((bucket + BUCKET_MS / 2) / 1000);
         fetchThumbnail(build(atSeconds), controller?.signal, companionRef.current, target.prefetch)
             .then((src) => {
+                if (request.detached && !cacheRef.current.has(bucket)) {
+                    // Finished in the background after the user moved on.
+                    store(bucket, src);
+                    setVersion((value) => value + 1);
+                    return;
+                }
                 if (inFlightRef.current !== request || cacheRef.current.has(bucket)) {
                     URL.revokeObjectURL(src);
                     return;
@@ -275,6 +290,11 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
                 if (inFlightRef.current !== request) {
                     return;
                 }
+                if (timedOut) {
+                    // Still loading, not broken: ask again with more time.
+                    timeoutMsRef.current = Math.min(timeoutMsRef.current * 1.5, MAX_REQUEST_TIMEOUT_MS);
+                    return;
+                }
                 if (request.prefetch) {
                     warmupSkipRef.current.add(bucket);
                     warmupFailuresRef.current += 1;
@@ -287,6 +307,12 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
             })
             .finally(() => {
                 clearTimeout(timeout);
+                if (request.detached) {
+                    if (warmInFlightRef.current.get(bucket) === request.abort) warmInFlightRef.current.delete(bucket);
+                    pump();
+                    warmPump();
+                    return;
+                }
                 if (inFlightRef.current === request) {
                     inFlightRef.current = null;
                     if (failuresRef.current < MAX_CONSECUTIVE_FAILURES) {
@@ -329,7 +355,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
                 return;
             }
             const controller = typeof AbortController === 'function' ? new AbortController() : null;
-            const timeout = setTimeout(() => controller?.abort(), REQUEST_TIMEOUT_MS);
+            const timeout = setTimeout(() => controller?.abort(), timeoutMsRef.current);
             const abort = () => controller?.abort();
             slots.set(bucket, abort);
             if (stripBucket !== undefined) stripInFlightRef.current.add(bucket);
@@ -374,6 +400,7 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         stripInFlightRef.current.clear();
         wantedRef.current = null;
         failuresRef.current = 0;
+        timeoutMsRef.current = REQUEST_TIMEOUT_MS;
         warmupFailuresRef.current = 0;
         warmupSkipRef.current.clear();
         clearCache();
@@ -461,10 +488,20 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         }
         // Nothing may delay the frame the user is looking at now: neither a
         // prefetch nor a frame they already slid past.
+        // The frame on the way is not thrown away (it would be asked for again
+        // later, from scratch): one may finish in the background, counted as a
+        // warm-up request so it is not asked for twice; more are cancelled.
         const inFlight = inFlightRef.current;
         if (inFlight !== null && inFlight.bucket !== bucket && !cacheRef.current.has(bucket)) {
             inFlightRef.current = null;
-            inFlight.abort();
+            const detachedCount = [...warmInFlightRef.current.values()].filter((abort) => abort === detachedAbortRef.current).length;
+            if (detachedCount === 0 && !warmInFlightRef.current.has(inFlight.bucket)) {
+                inFlight.detached = true;
+                detachedAbortRef.current = inFlight.abort;
+                warmInFlightRef.current.set(inFlight.bucket, inFlight.abort);
+            } else {
+                inFlight.abort();
+            }
         }
         // Neighbours of the scene the user left: dropped (out of the slots
         // first, so the abort is not counted as a failure).

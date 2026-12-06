@@ -8,6 +8,38 @@
 
 @background-color: rgba(0, 0, 0, 1);
 
+// Watch party theater: the film shrinks to a screen above the seats
+// (PartyTheater draws curtains and seats around it).
+.player-container.theater {
+    background-color: var(--theater-stage-color, #070304);
+
+    // The screen: a black matte around the picture, as in a real theater.
+    .video-layer {
+        top: 7%;
+        bottom: 31%;
+        left: 15.5%;
+        right: 15.5%;
+        background-color: #000;
+        box-shadow: 0 0 0 0.6vw #050505, 0 0 0 0.7vw rgba(255, 255, 255, 0.05), 0 0 6vw rgba(160, 180, 255, 0.07), 0 2vw 5vw rgba(0, 0, 0, 0.9);
+    }
+
+    .theater-layer {
+        z-index: 0;
+    }
+}
+
+@media (orientation: portrait) {
+    // Screen shaped like the film, so no black bars inside the matte; it
+    // sits just above the rows of seats (bottom third), not at the top.
+    .player-container.theater .video-layer {
+        top: ~"max(13%, calc(64% - 50.6vw - 2rem))";
+        bottom: auto;
+        left: 5%;
+        right: 5%;
+        height: 50.6vw;
+    }
+}
+
 .player-container.cinema {
     .nav-bar-layer, .side-drawer-button-layer {
         display: none;
@@ -162,4 +194,14 @@ html:not(.active-slider-within) {
             }
         }
     }
+}
+
+// TV: the bar is read from the couch over any picture (a bright sky, a
+// field), so the shade behind it is darker and taller, as on Netflix.
+:global(html.tv) .player-container .layer.control-bar-layer::before {
+    // The layer stops at the safe margins; the shade goes edge to edge.
+    left: calc(-1 * var(--safe-area-inset-left));
+    right: calc(-1 * var(--safe-area-inset-right));
+    height: 22rem;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.55) 45%, transparent 100%);
 }

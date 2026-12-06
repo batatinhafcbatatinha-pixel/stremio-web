@@ -1,6 +1,6 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
-import React, { memo, useCallback, useMemo } from 'react';
+import React, { memo, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import Icon from '@stremio/stremio-icons/react';
@@ -13,6 +13,7 @@ import ensureVideoDownloadUrl from 'stremio/common/ensureVideoDownloadUrl';
 import { useCore } from 'stremio/core';
 import useRowMenu from 'stremio/common/useRowMenu';
 import useStreamPlay from './useStreamPlay';
+import usePlayOnDevice from 'stremio/routes/Player/usePlayOnDevice';
 import styles from './Stream.less';
 
 type Props = {
@@ -62,6 +63,26 @@ const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServ
             streamingServer.selected?.transportUrl,
         ]);
     }, [externalPlayer?.download, streamingServer.baseUrl, streamingServer.remoteUrl, streamingServer.selected?.transportUrl]);
+
+    // Send to a TV or Chromecast the streaming server found on the network.
+    const { streamingUrl: castUrl, playOnDevice } = usePlayOnDevice(stream as any);
+    const castDevices = useMemo(() => {
+        const devices = streamingServer.playbackDevices?.type === 'Ready' ? streamingServer.playbackDevices.content : [];
+        return castUrl === null ? [] : devices.filter(({ type }) => type === 'chromecast' || type === 'tv');
+    }, [streamingServer.playbackDevices, castUrl]);
+    useEffect(() => {
+        if (!open || castUrl === null || card) return;
+        core.transport.dispatch({ action: 'StreamingServer', args: { action: 'RefreshPlaybackDevices' } });
+    }, [open, castUrl, card]);
+    const onCast = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        closeMenu();
+        const device = event.currentTarget.dataset.device;
+        if (!device) return;
+        playOnDevice(device, 0);
+        const name = castDevices.find(({ id }) => id === device)?.name ?? device;
+        toast.show({ type: 'success', title: t('CTX_CAST_SENT', { device: name }), timeout: 4000 });
+    }, [closeMenu, playOnDevice, castDevices, toast, t]);
 
     const onClick = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
         if (!(event.nativeEvent as Event & { togglePopupPrevented?: boolean }).togglePopupPrevented) {
@@ -189,6 +210,12 @@ const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServ
                 <Icon className={styles['menu-icon']} name={'play'} />
                 <div className={styles['menu-label']}>{t('CTX_PLAY')}</div>
             </Button>
+            {castDevices.map(({ id, name: deviceName }) => (
+                <Button key={id} className={styles['menu-option']} title={t('CTX_CAST_TO', { device: deviceName })} data-device={id} onClick={onCast}>
+                    <Icon className={styles['menu-icon']} name={'cast'} />
+                    <div className={styles['menu-label']}>{t('CTX_CAST_TO', { device: deviceName })}</div>
+                </Button>
+            ))}
             {
                 externalPlayer?.streaming ?
                     <Button className={styles['menu-option']} title={t('CTX_COPY_STREAM_LINK')} data-link={'streaming'} onClick={onCopy}>
@@ -226,7 +253,7 @@ const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServ
                     null
             }
         </div>
-    ), [menuProps, stream.description, href, target, download, onMenuPlay, externalPlayer, onCopy, card, downloadsEnabled, downloadLink, streamingServer.ipcKey, onDownload, t]);
+    ), [menuProps, stream.description, href, target, download, onMenuPlay, castDevices, onCast, externalPlayer, onCopy, card, downloadsEnabled, downloadLink, streamingServer.ipcKey, onDownload, t]);
 
     return (
         <Popup

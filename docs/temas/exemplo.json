@@ -1,0 +1,24 @@
+{
+    "name": "Meu tema",
+    "scheme": "dark",
+    "base": "night",
+    "colors": {
+        "background-color-primary": "#0e0a1f",
+        "background-color-secondary": "#2a1656",
+        "accent-background-color": "#ff4f9a",
+        "accent-foreground-color": "#ffffff",
+        "action-background-color": "#ff4f9a"
+    },
+    "font": {
+        "family": "Nunito",
+        "google": "Nunito:wght@400;600;700"
+    },
+    "cards": {
+        "radius": "1rem"
+    },
+    "theater": {
+        "curtain": "#5b1a8f",
+        "seat": "#7a2bb8",
+        "stage": "#08040f"
+    }
+}

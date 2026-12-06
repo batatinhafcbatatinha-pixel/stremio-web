@@ -11,7 +11,7 @@ const useTranslate = require('stremio/common/useTranslate');
 const MetaRowPlaceholder = require('./MetaRowPlaceholder');
 const styles = require('./styles');
 
-const MetaRow = ({ className, title, catalog, message, itemComponent, notifications }) => {
+const MetaRow = ({ className, title, catalog, message, itemComponent, notifications, autoFocus }) => {
     const t = useTranslate();
 
     const catalogTitle = React.useMemo(() => {
@@ -27,7 +27,7 @@ const MetaRow = ({ className, title, catalog, message, itemComponent, notificati
     }, [catalog]);
 
     return (
-        <div className={classnames(className, styles['meta-row-container'])}>
+        <div className={classnames(className, styles['meta-row-container'])} data-autofocus={autoFocus ? true : undefined}>
             <div className={styles['header-container']}>
                 <div className={styles['title-container']}>
                     {
@@ -80,6 +80,8 @@ MemoMetaRow.Placeholder = MetaRowPlaceholder;
 
 MetaRow.propTypes = {
     className: PropTypes.string,
+    // TV: the screen opens with this row's first card focused.
+    autoFocus: PropTypes.bool,
     title: PropTypes.string,
     message: PropTypes.string,
     catalog: PropTypes.shape({

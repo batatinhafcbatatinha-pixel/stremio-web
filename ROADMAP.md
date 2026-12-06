@@ -37,18 +37,18 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[TV]** Testado na Samsung (04/12/2026, servidor de streaming no PC da rede): seta pausa e abre a fileira de 5 cenas acima da barra; OK salta e volta a tocar; Back cancela, volta ao ponto e continua tocando, sem sair do player. Com o vídeo na rede local as cenas aparecem em menos de 0,7 s (grade já carregada), contra 2,6–5,8 s na LG.
   - Achado e corrigido: a Samsung bloqueava toda imagem `blob:`/`data:` (o `*` da política de segurança padrão dos apps Tizen não cobre esses esquemas), então as cenas ficavam vazias e, depois de 3 falhas, a prévia sumia. Agora o `tizen/config.xml` declara `<tizen:content-security-policy>` com `data:` e `blob:`.
   - [ ] O AVPlay salta para o quadro-chave seguinte: alvo 0:49 caiu em 0:56. Avaliar seek exato ou mostrar na barra onde o vídeo vai cair.
-  - [ ] Fonte lenta (ex.: HTTPS fora do país, ~9 s por quadro) estoura o limite de 20 s e 3 falhas seguidas desligam a prévia até trocar de vídeo. Tratar tempo esgotado como "ainda carregando" em vez de falha.
+  - [x] Fonte lenta (ex.: HTTPS fora do país, ~9 s por quadro) estoura o limite de 20 s e 3 falhas seguidas desligam a prévia até trocar de vídeo. Tratar tempo esgotado como "ainda carregando" em vez de falha. *(feito: tempo esgotado não conta como falha; o limite cresce 1,5x até 60 s)*
   - Reinstalar o app (`tz install` desinstala antes) apaga as configurações locais: o endereço do servidor de streaming volta a `127.0.0.1` e precisa ser posto de novo.
   - Torrent na Samsung (Night of the Living Dead, 1080p): um quadro novo leva ~1–2 s no servidor quando o torrent já tem peers (9–13 s nos primeiros minutos). Antes a fila buscava um quadro por vez: cena atual ~6 s, faixa toda exata ~12 s, e logo depois de abrir o filme as cenas ficavam vazias ~7 s (a grade começa pelo meio do filme). Agora: a grade carrega primeiro as cenas em volta de onde a pessoa está (2 min à frente, 1 min atrás, no passo das setas) e, com a cena atual pronta, as vizinhas vêm em 2 pedidos paralelos. Medido no meio do filme: 5 cenas na tela em 0,5 s, cena atual exata em ~3 s, faixa toda em ~5,5 s.
-  - [ ] Pedido repetido quando a pessoa anda e o quadro em andamento é cancelado (pouco custo).
+  - [x] Pedido repetido quando a pessoa anda e o quadro em andamento é cancelado (pouco custo). *(feito: o quadro em andamento termina em segundo plano e vai para o cache, sem ser pedido de novo)*
 - [x] **[TV]** Navegação lenta na Samsung: cada seta descendo para fileiras novas travava 0,5–0,9 s. Causa: o fundo do título focado (Board) tinha transição de `background-image`, que faz um cross-fade da tela inteira e repinta tudo a cada quadro. Agora só a opacidade anima e o fundo fica numa camada própria: 8 setas para baixo somam ~580 ms (antes 2,6 s), 50–110 ms por seta.
   - Achado de passagem: com o zoom da interface no Chrome antigo (LG 94, Samsung 120), o teste de visibilidade do polyfill de navegação espacial (`elementFromPoint` com coordenadas sem zoom) erra. Não pesa no tempo (~40 ms por seta), mas pode explicar foco que pula estranho.
 - [x] **[ALL]** Preview instantâneo: com o vídeo tocando, o player carrega em segundo plano uma grade de miniaturas da duração inteira (do meio para as pontas, cada vez mais densa; 120 quadros, ou 60 em torrent depois de 10 s). Ao passar o mouse, a mais próxima aparece na hora e o quadro exato vem por cima. Medido no app de Windows com torrent: imagem em 16–33 ms (antes ~1–3 s), quadro exato em ~1–2 s.
-  - [ ] Sprite sheet + WebVTT gerado de uma vez (servidor próprio), para não depender de um pedido por quadro.
+  - [x] Sprite sheet + WebVTT gerado de uma vez (servidor próprio), para não depender de um pedido por quadro. *(feito: `stremio-subgen` `/sprites`, folhas 10x10 de 256x144 + WebVTT; a barra usa quando cobre o vídeo inteiro. Testado: 10 min de vídeo em ~90 s)*
 - [x] **[ALL]** Miniaturas reduzidas no serviço local (`/thumb` do `stremio-subgen`): 21 KB → 7 KB no vídeo de teste; sem o serviço, usa o quadro do servidor como antes.
 
 ### 2. Navegação por controle remoto (D-pad)
-- [ ] **[ALL]** Controlar o app todo com controle de videogame (Xbox, PlayStation, genéricos): navegar, abrir, voltar, player (play/pausa, seek com a tira, menu rápido, volume nos gatilhos). *(existe parcial: `services/GamepadContext/GamepadProvider.tsx` e o modal de ajuda do controle; falta cobrir o player e testar na TV e no Android TV)*
+- [x] **[ALL]** Controlar o app todo com controle de videogame (Xbox, PlayStation, genéricos): navegar, abrir, voltar, player (play/pausa, seek com a tira, menu rápido, volume nos gatilhos). *(existe parcial: `services/GamepadContext/GamepadProvider.tsx` e o modal de ajuda do controle; falta cobrir o player e testar na TV e no Android TV)* *(player completo: gatilhos = volume, Start/Menu = menu rápido, D-pad navega; ajuda do controle atualizada)*
 - [x] **[TV]** Foco visível e consistente em todas as telas (spatial navigation): foco inicial em cada tela, setas alcançam itens fora da tela, anel de foco em campos de texto. Auditado com setas em 10 telas no navegador (modo TV); falta TV real.
 - [x] **[TV]** Teclas do controle: Back, Play/Pause, FF/RW, cores (A/B/C/D) e numéricas mapeadas. *(branch `feat/tv-player-controls`; registro das teclas no Tizen via `tvinputdevice`; testado com eventos simulados no navegador, falta TV real)*
 - [x] **[TV]** Menu rápido sobreposto no player: áudio, legenda, sincronia, velocidade, qualidade — sem sair do vídeo. *(OK/amarelo/Q; qualidade fica para quando houver troca de fonte no player)*
@@ -62,8 +62,8 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** **Sincronização automática** (branch `feat/subtitle-sync`): alinha a legenda ao áudio do vídeo (detecção de fala em 6 janelas via HLS do servidor) ou a outra legenda; corrige atraso fixo, FPS (23,976↔25) e cortes/comerciais (ajuste por trechos). Testado: atraso de 3,7 s recuperado; corte realista com 94/95 falas exatas.
 - [x] **[ALL]** **Legendas geradas por IA local** (`stremio-subgen/` + branch `feat/subtitle-ai`): Whisper `large-v3-turbo` na GPU transcreve o áudio do próprio arquivo (tempo certo por construção) e um LLM local no Ollama traduz para pt-BR em blocos com contexto. Botão "Gerar legenda com IA" no menu de legendas; cache por arquivo; também funciona como addon (`/manifest.json`) para qualquer app Stremio, inclusive o oficial da TV.
   - [ ] Avaliar modelos de tradução maiores/melhores que caibam em 8 GB; glossário por série (nomes, pratos).
-  - [ ] Gerar já ao abrir o episódio seguinte (pré-processamento em fila).
-  - [ ] Serviço como app de bandeja no Windows (iniciar com o sistema).
+  - [x] Gerar já ao abrir o episódio seguinte (pré-processamento em fila). *(feito: quando a legenda do episódio atual fica pronta, a do próximo entra na fila do serviço)*
+  - [x] Serviço como app de bandeja no Windows (iniciar com o sistema). *(feito: `start-subgen-tray.bat` / `pythonw -m subgen.tray`, ícone com menu e opção Iniciar com o Windows)*
 
 ### 4. Retomar reprodução (Smart Resume)
 - [x] **[ALL]** Retomar do ponto exato, inclusive trocando de fonte. *(o core já guarda o progresso por episódio, não por fonte; a troca automática de fonte mantém a posição)*
@@ -75,9 +75,9 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** Fonte própria de tempos: IntroDB (via serviço local, sem CORS) e TheIntroDB/skipdb (direto) + cache local de 7 dias.
 - [x] **[ALL]** Detecção automática: fingerprint de áudio (hashes de bandas, 0,064 s) dos 10 primeiros e 7 últimos minutos; o trecho comum com outros episódios da temporada vira abertura/créditos. Aprende conforme os episódios são assistidos. Testado: abertura de 35 s achada com ±0,5 s em dois arquivos AAC diferentes.
   - [ ] Recap não é detectável por fingerprint (conteúdo muda); hoje vem da base ou da marcação manual.
-  - [ ] Detecção de tela preta/rolagem para créditos sem música repetida.
+  - [x] Detecção de tela preta/rolagem para créditos sem música repetida. *(feito: sem música repetida, o trecho escuro até o fim vira créditos; quadros 32x18 a 1 por segundo)*
 - [x] **[ALL]** Marcar manualmente início/fim da abertura (menu rápido › Abertura) — vale para o episódio; sincroniza com o serviço.
-  - [ ] Reaproveitar a marcação nos outros episódios via fingerprint (usar o trecho marcado como referência).
+  - [x] Reaproveitar a marcação nos outros episódios via fingerprint (usar o trecho marcado como referência). *(feito: o áudio do trecho marcado é procurado nos outros episódios da temporada; marcação manual própria tem prioridade)*
 - [x] **[TV]** Um clique no OK pula (abertura, recap ou créditos); botão maior na TV.
 
 ### 6. Painel técnico do vídeo *(existe parcial: `StatisticsMenu` — só torrent)*
@@ -123,12 +123,16 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
   - [x] **[TV]** Títulos de seção em Detalhes maiores ("MORE LIKE THIS" 21 → ~32, o tamanho que os apps usam).
   - [x] **[TV]** Pôster focado cresce 6% (só `transform`). *(falta medir na Samsung se a seta continua sem travar)*
   - [x] **[TV]** Botão focado branco com texto escuro, como nos 5 apps (Play, Trailer, listas, pills, botões do Discover). *(antes era só contorno: o `color-mix` do foco não funciona no Chromium das TVs)*
-  - [ ] **[TV]** Margens de segurança: barra de cima fora da faixa de overscan (hoje começa em 28 px) e 80 px à direita das linhas.
-  - [ ] **[TV]** Foco inicial do Board no primeiro pôster (no PC abriu em "See All"; conferir na TV).
+  - [x] **[TV]** Margens de segurança: barra de cima fora da faixa de overscan (hoje começa em 28 px) e 80 px à direita das linhas. *(feito: margens seguras da TV 4vh / 4,2vw / 3vh)*
+  - [x] **[TV]** Foco inicial do Board no primeiro pôster (no PC abriu em "See All"; conferir na TV). *(feito: primeira linha com foco automático, pôster preferido a "See All"; conferir na TV)*
   - [x] **[WEB/MOBILE]** Mesmo estudo com 67 telas de desktop, web e celular (~15 serviços): sinopse 13 → 15 px no desktop e 12 → 14 px no celular; título das linhas do Board no celular 22 → 18 px seminegrito. O resto do que todos fazem o app já fazia (abas embaixo, 3 pôsteres e meio, botão principal cheio).
-  - [ ] **[MOBILE]** Filtros em pílula no topo da Home do celular (Tudo / Filmes / Séries), como Prime, Hulu, Tubi e Peacock. *(mudança de função, não só de tamanho)*
-  - [ ] **[ALL]** Destaque grande no topo da Home (banner com título, sinopse curta e botão), que quase todos os serviços têm. *(mudança grande: junto com os temas)*
-- [ ] **[ALL]** Temas personalizados como no Spotifast/Pestana: vários temas (cores, fontes, fundos, formato dos cartões), sincronizados em todos os aparelhos pela conta. README explicando como criar um tema. Já vir com alguns prontos, incluindo 1 ou 2 no estilo de um filme ou série (ex.: Naruto). *(existe parcial: só claro/escuro em Configurações › Interface)*
+  - [x] **[MOBILE]** Filtros em pílula no topo da Home do celular (Tudo / Filmes / Séries), como Prime, Hulu, Tubi e Peacock. *(mudança de função, não só de tamanho)*
+  - [x] **[ALL]** Destaque grande no topo da Home (banner com título, sinopse curta e botão), que quase todos os serviços têm. *(mudança grande: junto com os temas)* *(feito: sem destaque do núcleo, usa os títulos do primeiro catálogo com fundo e sinopse)*
+- [x] **[ALL]** Temas personalizados como no Spotifast/Pestana: vários temas (cores, fontes, fundos, formato dos cartões), sincronizados em todos os aparelhos pela conta. README explicando como criar um tema. Já vir com alguns prontos, incluindo 1 ou 2 no estilo de um filme ou série (ex.: Naruto).
+  - Feito: 4 temas novos (Cinema, AMOLED, Shinobi inspirado em Naruto, Código inspirado em Matrix) além dos 6 do Stremio; tema por link (`.json` em `https`) em Configurações › Interface, salvo na conta e com cópia no aparelho; a escolha de tema deixou de ser só para apoiadores. Guia em [docs/temas.md](docs/temas.md). Testado no Chrome (desktop), não na TV.
+  - [x] Vila da Folha: cena animada original (montanha com rostos, barraca de lámen, bandeiras, folhas caindo) que segue a hora do dia; mouse dá profundidade e rajada de vento. Campo `scene` no formato de tema. Testado no Chrome (desktop), não na TV.
+  - [ ] Medir a Vila da Folha na Samsung e na LG (quadros por segundo na tela inicial); se pesar, desligar as folhas na TV.
+  - [x] Fontes do Google Fonts na TV sem internet ou com o domínio bloqueado: hoje cai na fonte padrão. Avaliar embutir as fontes dos temas do fork. *(feito: fontes dos temas embutidas no app, licença OFL)*
 - [ ] **[TV]** Posters grandes, navegação horizontal, animações leves (performance Tizen). *(feito: sem desfoque de fundo na TV, o efeito mais pesado para a GPU)*
 - [x] **[TV]** Backdrop dinâmico ao focar um título na tela inicial (controle/teclado). *(sinopse/elenco/nota ficam na página de detalhes)*
 - [x] **[ALL]** Modo cinema: no player, só a barra de tempo (tecla Z ou menu rápido › Modo cinema; lembrado no aparelho). Testado no app de Windows.
@@ -215,14 +219,20 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 ## P5 — Ecossistema
 
 - [x] **[ALL]** Watch Party: menu rápido › Assistir juntos cria uma sala no serviço local (WebSocket) e copia o link `?party=CODE`; play, pausa e posição sincronizados. Testado com dois players.
-  - [ ] Visual estilo Xbox 360 (Xbox Live Party / Video Marketplace, 2009) como opção do usuário; sem ela, a Watch Party segue como hoje. Referência (capturas guardadas fora do repositório):
+  - [x] Visual estilo Xbox 360 (Xbox Live Party / Video Marketplace, 2009) como opção do usuário; sem ela, a Watch Party segue como hoje. *(Feito: menu rápido › Sala de cinema; reações com Y no controle, E no teclado ou menu rápido › Reações no controle remoto; até 8 poltronas e "+N" para o resto; cores do tema. Precisa do `stremio-subgen` atualizado para as reações. Testado no Chrome com 4 pessoas, não na TV nem no celular.)* Referência (capturas guardadas fora do repositório):
     - Sala de cinema virtual: fundo escuro, cortinas vermelhas nas laterais, o vídeo numa tela grande no centro-alto.
     - Embaixo, uma fileira de poltronas vermelhas vistas de trás, com o avatar de cada participante sentado (até 8), só cabeça e ombros aparecendo.
     - Reações: um botão abre uma roda de emotes (engraçado, triste, bravo, surpreso…) com o nome da reação no meio; o avatar de quem reagiu anima (levanta os braços, vira para o lado, ri).
     - Dica de botão discreta no canto ("Y Emotes" / "Y Menu"); nada de barra de controles por cima do filme.
     - Aqui: avatares próprios (iniciais, ícone ou imagem do perfil), sem usar arte da Microsoft; poltronas e cortinas podem variar conforme o tema (ver temas personalizados).
-- [ ] **[ALL]** Transmitir do celular para a TV com um botão no player e na página do título (escolher a TV da rede e continuar do mesmo ponto). *(existe parcial: `PlayOnDevice` do núcleo; o servidor de streaming já descobre as TVs da rede)*
-- [ ] **[ALL]** Suportar o servidor de streaming oficial do Stremio em todos os forks (web, Windows, Android, TVs), além do nosso: detectar qual está rodando e desligar só o que depender de recurso nosso (ex.: miniaturas reduzidas do `stremio-subgen`).
+  - [x] Convite por link e QR code que qualquer pessoa abre no próprio celular, PC, site ou TV: quem já está logado no Stremio entra direto na sala; quem não está, entra como convidado ou faz login. Hoje o link copiado é o endereço do próprio aparelho (na TV não abre em outro lugar) e a sala vive no `stremio-subgen` do PC de casa, então só funciona na mesma rede. Precisa de: *(feito com servidor local: o `stremio-subgen` serve o app em `/app/` (`SUBGEN_WEB_DIR`); QR e link abrem o título e entram na sala. Sem GitHub Pages por enquanto)*
+    - Link público: a versão web do fork (GitHub Pages) com `#/party/CODE`, que abre o app instalado quando houver e o site quando não.
+    - Sala acessível de fora de casa: um servidor de salas público (relay WebSocket) ou o `stremio-subgen` exposto com HTTPS.
+    - Cada pessoa toca o mesmo título com as próprias fontes (addons e servidor de streaming dela), sincronizando só play, pausa e posição.
+    - QR code na tela da TV e no menu da party para entrar pelo celular.
+  - [x] Sala de cinema testada e ajustada no celular (tela em pé e deitada), no app de desktop e na TV. *(feito no celular em pé e deitado: tela encostada nas poltronas, editor e rótulos legíveis; falta TV)*
+- [x] **[ALL]** Transmitir do celular para a TV com um botão no player e na página do título (escolher a TV da rede e continuar do mesmo ponto). *(existe parcial: `PlayOnDevice` do núcleo; o servidor de streaming já descobre as TVs da rede)* *(feito: botão no player (continua do mesmo ponto) e "Tocar em <aparelho>" no menu de cada fonte; falta testar com TV real)*
+- [x] **[ALL]** Suportar o servidor de streaming oficial do Stremio em todos os forks (web, Windows, Android, TVs), além do nosso: detectar qual está rodando e desligar só o que depender de recurso nosso (ex.: miniaturas reduzidas do `stremio-subgen`). *(feito: o fork roda com o servidor oficial; cada extra testa se existe e desliga sozinho. Configurações › Streaming › Serviços do fork mostra o estado)*
 - [ ] **[ALL]** Sincronização geral entre dispositivos (progresso, listas, preferências).
 - [ ] **[ALL]** Manter compatibilidade total com o ecossistema de addons do Stremio.
 
@@ -295,7 +305,7 @@ Pacote `.ipk` (`pnpm run build:webos`), passo a passo no README. Testado numa LG
   da outra. Num trecho já visto, as três em ~0,9 s. Ideias: pedir as três ao mesmo tempo, pré-carregar o
   passo seguinte na direção da seta, usar a grade de miniaturas na hora enquanto o quadro exato não chega
   (sprite sheet do servidor, ver P1 › 1).
-- [ ] Abrir com `?streamingServerUrl=` não aplica o servidor na TV (precisa ir em Configurações › Streaming).
+- [x] Abrir com `?streamingServerUrl=` não aplica o servidor na TV (precisa ir em Configurações › Streaming). *(feito: lido também em páginas `file:` das TVs)*
 - [ ] Testar HDR, áudio multicanal e legendas internas num arquivo real.
 
 ### Samsung (o que a LG ensinou)

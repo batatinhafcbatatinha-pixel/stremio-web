@@ -62,7 +62,8 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
         const byPage: Record<string, Candidate[]> = {
             [PAGES.INTERFACE]: [
                 row(PAGES.INTERFACE, 'lang', t('SETTINGS_UI_LANGUAGE'), 'language translation locale'),
-                ...(premium ? [row(PAGES.INTERFACE, 'theme', t('THEME'), 'color dark light')] : []),
+                row(PAGES.INTERFACE, 'theme', t('THEME'), 'color dark light tema cor'),
+                row(PAGES.INTERFACE, 'themeLink', t('SETTINGS_THEME_LINK'), 'theme link url tema'),
                 row(PAGES.INTERFACE, 'zoom', t('SETTINGS_UI_ZOOM'), 'scale size bigger smaller'),
                 row(PAGES.INTERFACE, 'spotlight', t('SETTINGS_SHOW_SPOTLIGHT'), 'hero banner'),
                 row(PAGES.INTERFACE, 'spotlightCatalogs', t('SETTINGS_SPOTLIGHT_CATALOGS_TITLE'), 'hero'),
@@ -112,6 +113,7 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
             ],
             [PAGES.STREAMING]: [
                 { terms: [`${t('SETTINGS_GROUP_STREAMING_SERVER')} url address`], label: t('SETTINGS_GROUP_STREAMING_SERVER'), page: PAGES.STREAMING, row: 'urls' },
+                row(PAGES.STREAMING, 'forkCompanion', t('SETTINGS_FORK_COMPANION'), 'subgen companion service fork official server ai subtitles'),
                 ...(streamingServer.remoteUrl !== null ? [row(PAGES.STREAMING, 'remoteUrl', t('SETTINGS_REMOTE_URL'), 'https link', t('COPY'))] : []),
                 ...(serverReady && auth !== null && auth.user !== null && streamingServer.networkInfo?.type === 'Ready' ? [row(PAGES.STREAMING, 'https', t('SETTINGS_STREAMING_HTTPS_ENDPOINT'), 'ssl')] : []),
                 ...(serverReady ? [row(PAGES.STREAMING, 'cache', t('SETTINGS_SERVER_CACHE_SIZE'), 'disk storage')] : []),

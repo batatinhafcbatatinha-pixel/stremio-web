@@ -130,6 +130,11 @@
                 "combos": [["Z"]]
             },
             {
+                "name": "partyEmotes",
+                "label": "SETTINGS_SHORTCUT_PARTY_EMOTES",
+                "combos": [["E"]]
+            },
+            {
                 "name": "quickMenu",
                 "label": "SETTINGS_SHORTCUT_MENU_QUICK",
                 "combos": [["Q"]]

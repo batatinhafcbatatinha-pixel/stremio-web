@@ -13,6 +13,7 @@ const { Button, Slider } = require('stremio/components');
 const formatTime = require('./formatTime');
 const { default: useSeekPreview } = require('./useSeekPreview');
 const { default: useKeyframePreview } = require('./useKeyframePreview');
+const { default: useSpritePreview } = require('./useSpritePreview');
 
 // Scenes beside the current one are at least this far apart (thumbnails are 5 s buckets).
 const MIN_STRIP_STEP = 10000;
@@ -108,19 +109,29 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         warm,
         stripStep,
     });
-    const frames = useSeekPreview({
+    // Next: sprite sheets the local service made for the whole video.
+    const sprites = useSpritePreview({
         stream,
         streamingServerUrl,
         time: previewSource !== null && !keyframes.available ? previewSource.time : null,
         duration: maximum,
-        enabled: previewSource !== null && !keyframes.available,
+        enabled: !keyframes.available,
+        stripStep,
+    });
+    const otherSource = keyframes.available || sprites.available;
+    const frames = useSeekPreview({
+        stream,
+        streamingServerUrl,
+        time: previewSource !== null && !otherSource ? previewSource.time : null,
+        duration: maximum,
+        enabled: previewSource !== null && !otherSource,
         prefetch: previewSource !== null && previewSource.large,
         stripStep,
-        warm: warm && !keyframes.available,
+        warm: warm && !otherSource,
         playhead: Number.isFinite(time) ? time : null,
         nearStep: Math.max(Number.isFinite(keyboardSeekStep) ? keyboardSeekStep : 0, MIN_STRIP_STEP),
     });
-    const { available: seekPreviewAvailable, preview, strip } = keyframes.available ? keyframes : frames;
+    const { available: seekPreviewAvailable, preview, strip } = keyframes.available ? keyframes : sprites.available ? sprites : frames;
     const stripSide = (item) => item === null ? null : { src: item.src, loading: !item.exact };
     const previewPosition = React.useMemo(() => {
         if (previewSource === null) {

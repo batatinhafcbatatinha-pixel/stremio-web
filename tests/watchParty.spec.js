@@ -1,4 +1,4 @@
-const { roomCode, partyFromHash, hashWithParty, followState, isLocalChange } = require('../src/routes/Player/watchParty');
+const { roomCode, partyFromHash, hashWithParty, followState, isLocalChange, inviteBase, inviteLink, serverFromHash, savePendingParty, takePendingParty, clearPendingParty } = require('../src/routes/Player/watchParty');
 
 describe('watch party', () => {
     it('makes and reads room codes', () => {
@@ -38,5 +38,38 @@ describe('watch party row', () => {
         const on = buildRows({ watchPartyAvailable: true, watchPartyLabel: 'ABC123 · 2' }).find((row) => row.id === 'watchParty');
         expect(on.value).toBe('ABC123 · 2');
         expect(buildRows({}).some((row) => row.id === 'watchParty')).toBe(false);
+    });
+});
+
+describe('watch party invites', () => {
+    const memory = () => {
+        const store = new Map();
+        return { getItem: (key) => store.get(key) ?? null, setItem: (key, value) => store.set(key, String(value)), removeItem: (key) => store.delete(key) };
+    };
+
+    it('builds a link to the title page with the room and its service', () => {
+        const link = inviteLink({ base: 'http://192.168.0.10:7861/app/', type: 'series', id: 'tt0903747', videoId: 'tt0903747:1:2', room: 'ABC234', server: 'http://192.168.0.10:7861' });
+        expect(link).toBe('http://192.168.0.10:7861/app/#/detail/series/tt0903747/tt0903747%3A1%3A2?party=ABC234&partyServer=http%3A%2F%2F192.168.0.10%3A7861');
+        expect(partyFromHash(link.slice(link.indexOf('#')))).toBe('ABC234');
+        expect(serverFromHash(link.slice(link.indexOf('#')))).toBe('http://192.168.0.10:7861');
+        expect(serverFromHash('#/x?partyServer=javascript:alert(1)')).toBeNull();
+    });
+
+    it('opens the link from the app when it is served from a real address, else from the party service', () => {
+        expect(inviteBase({ protocol: 'http:', hostname: '192.168.0.5', origin: 'http://192.168.0.5:8080', pathname: '/' }, null, 'http://192.168.0.10:7861')).toBe('http://192.168.0.5:8080/');
+        expect(inviteBase({ protocol: 'http:', hostname: '127.0.0.1', origin: 'http://127.0.0.1:11470', pathname: '/' }, null, 'http://192.168.0.10:7861')).toBe('http://192.168.0.10:7861/app/');
+        expect(inviteBase({ protocol: 'file:', hostname: '', origin: 'null', pathname: '/index.html' }, null, 'http://192.168.0.10:7861/')).toBe('http://192.168.0.10:7861/app/');
+        expect(inviteBase({ protocol: 'file:' }, 'https://my.example/app/#/x', null)).toBe('https://my.example/app/');
+    });
+
+    it('keeps an invite opened on a title page for the next video', () => {
+        const storage = memory();
+        expect(savePendingParty('#/player/abc?party=ABC234', storage)).toBe(false);
+        expect(savePendingParty('#/detail/movie/tt1?party=abc234&partyServer=http%3A%2F%2F10.0.0.2%3A7861', storage, 1000)).toBe(true);
+        expect(takePendingParty(storage, 2000)).toEqual({ room: 'ABC234', server: 'http://10.0.0.2:7861' });
+        clearPendingParty(storage);
+        expect(takePendingParty(storage, 2000)).toBeNull();
+        savePendingParty('#/detail/movie/tt1?party=ABC234', storage, 0);
+        expect(takePendingParty(storage, 2 * 60 * 60 * 1000)).toBeNull();
     });
 });

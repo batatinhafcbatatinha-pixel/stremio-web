@@ -12,6 +12,9 @@ const { default: Checkbox } = require('stremio/components/Checkbox');
 const { default: Icon } = require('@stremio/stremio-icons/react');
 const styles = require('./styles');
 
+/**
+ * @param {{ className?: string, title?: string, buttons?: any[], checkboxes?: any[], children?: any, dataset?: object, onCloseRequest?: Function, background?: string, [key: string]: any }} props
+ */
 const ModalDialog = ({ className, title, buttons, checkboxes, children, dataset, onCloseRequest, background, ...props }) => {
     const { t } = useTranslation();
     const routeFocused = useRouteFocused();

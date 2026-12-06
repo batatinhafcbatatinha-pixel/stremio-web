@@ -7,6 +7,8 @@ const React = require('react');
 const { useTranslation } = require('react-i18next');
 const { useNavigate, useLocation, createPath } = require('react-router');
 const { default: themes } = require('stremio/themes');
+const ThemeScene = require('stremio/themes/ThemeScene');
+const { savePendingParty } = require('stremio/routes/Player/watchParty');
 const { useCore } = require('stremio/core');
 const { Routes, useGoBack } = require('stremio-router');
 const { Chromecast, ServicesProvider, GamepadProvider } = require('stremio/services');
@@ -108,6 +110,15 @@ const App = () => {
         document.documentElement.classList.toggle('tv', isTV);
     }, []);
 
+    // A watch party invite opened on a title page: the next video joins the room.
+    React.useEffect(() => {
+        try {
+            savePendingParty(window.location.hash, window.sessionStorage);
+        } catch {
+            // sessionStorage unavailable
+        }
+    }, [locationPath]);
+
     // TV: each screen opens with something focused (retries while content loads).
     React.useEffect(() => {
         if (!isTV || inPlayer) return undefined;
@@ -168,8 +179,6 @@ const App = () => {
 
         if (typeof profile.settings?.interfaceTheme === 'string') {
             themes.set(profile.settings.interfaceTheme);
-            const theme = themes.list().find(({ manifest }) => manifest.id === profile.settings.interfaceTheme);
-            document.documentElement.setAttribute('data-color-scheme', theme?.manifest.scheme ?? 'dark');
         }
 
         if (typeof profile.settings?.gamepadSupport === 'boolean') {
@@ -239,6 +248,7 @@ const App = () => {
 
     return (
         <ServicesProvider services={services}>
+            <ThemeScene />
             <ToastProvider className={styles['toasts-container']}>
                 <TooltipProvider className={styles['tooltip-container']}>
                     <GamepadProvider enabled={gamepadSupportEnabled} onGuide={toggleGamepadModal}>

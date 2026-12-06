@@ -5,6 +5,7 @@ import { Group, Row } from '../components';
 import useInterfaceOptions from './useInterfaceOptions';
 import SpotlightSettings, { type SpotlightState } from './SpotlightSettings';
 import Appearance from '../Appearance';
+import ThemeLink from './ThemeLink/ThemeLink';
 
 type Props = {
     profile: Profile,
@@ -17,6 +18,7 @@ const Interface = ({ profile, spotlight }: Props) => {
     const {
         interfaceLanguageSelect,
         interfaceThemes,
+        setInterfaceTheme,
         interfaceSize,
         hideSpoilersToggle,
         gamepadSupportToggle,
@@ -28,12 +30,13 @@ const Interface = ({ profile, spotlight }: Props) => {
                 <Row rowId={'lang'} label={t('SETTINGS_UI_LANGUAGE')} control={'wide'}>
                     <MultiselectMenu className={'multiselect'} portal={true} {...interfaceLanguageSelect} />
                 </Row>
-                {
-                    profile.hasPremium &&
-                        <Row rowId={'theme'} label={t('THEME')} control={'wide'} supporters={true}>
-                            <MultiselectMenu className={'multiselect'} portal={true} {...interfaceThemes} />
-                        </Row>
-                }
+                {/* Themes are open to every account in this fork (docs/temas.md). */}
+                <Row rowId={'theme'} label={t('THEME')} control={'wide'}>
+                    <MultiselectMenu className={'multiselect'} portal={true} {...interfaceThemes} />
+                </Row>
+                <Row rowId={'themeLink'} label={t('SETTINGS_THEME_LINK')} description={t('SETTINGS_THEME_LINK_DESCRIPTION')} control={'wide'} stackOnPhone={true}>
+                    <ThemeLink onTheme={setInterfaceTheme} />
+                </Row>
                 <Row rowId={'zoom'} label={t('SETTINGS_UI_ZOOM')} control={'scale'} stackOnPhone={true}>
                     <Scale {...interfaceSize} />
                 </Row>

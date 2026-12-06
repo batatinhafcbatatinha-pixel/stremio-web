@@ -23,7 +23,7 @@ const PROPERTIES: Record<string, Property> = {
     },
     'extraSubtitlesDelay': {
         label: 'SUBTITLES_DELAY',
-        format: (value) => `${(value / 1000).toFixed(2)}s`,
+        format: (value) => `${(Number(value) / 1000).toFixed(2)}s`,
     },
     'videoScale': {
         label: 'VIDEO_SCALE',

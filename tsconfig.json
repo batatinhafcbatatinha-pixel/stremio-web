@@ -16,6 +16,9 @@
         "checkJs": false,
         "noEmit": false,
         "strict": true,
+        // Library types are not ours to check (react-i18next 15 ships types
+        // that need a newer i18next than the one the app runs on).
+        "skipLibCheck": true,
     },
     "include": [
         "src/",

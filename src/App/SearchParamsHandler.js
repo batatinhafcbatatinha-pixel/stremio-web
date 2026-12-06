@@ -5,6 +5,7 @@ const { createPath, useLocation } = require('react-router');
 const { useCore } = require('stremio/core');
 const { CONSTANTS, withCoreSuspender, useModelState, useProfile, useToast } = require('stremio/common');
 const { default: StreamingServerUrlModal } = require('./StreamingServerUrlModal');
+const { readSearchParams } = require('./searchParams');
 
 const DEFAULT_STREAMING_SERVER_URLS = new Set([
     new URL(CONSTANTS.DEFAULT_STREAMING_SERVER_URL).href,
@@ -32,7 +33,9 @@ const SearchParamsHandler = () => {
     const toast = useToast();
     const { streamingServerUrls } = useModelState({ model: 'ctx', map: map });
 
-    const { searchParams } = new URL(`${window.location.origin}${createPath(location)}${window.location.search}`);
+    // Only the query matters here. TV apps run from a file (origin "null"),
+    // which `new URL` refuses, so a fixed base is used to read it.
+    const { searchParams } = readSearchParams(createPath(location), window.location.search);
     const streamingServerUrl = searchParams.getAll('streamingServerUrl').pop() ?? null;
     const [requested, set] = React.useState(null);
     const handledStreamingServerUrlRef = React.useRef(null);

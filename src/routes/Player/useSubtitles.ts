@@ -410,7 +410,7 @@ const useSubtitles = ({
             video.state.subtitlesTracks,
             video.state.extraSubtitlesTracks,
         );
-        const selectedSource = video.state.selectedSubtitlesTrackId !== null ?
+        const selectedSource: SubtitleSource | undefined = video.state.selectedSubtitlesTrackId !== null ?
             'embedded'
             :
             video.state.selectedExtraSubtitlesTrackId !== null ?
@@ -445,7 +445,7 @@ const useSubtitles = ({
 
         // Reapply once per stream even if the controller already reports the same track.
         if (appliedTrack.current?.id === trackToApply.track.id &&
-            appliedTrack.current.source === trackToApply.source) {
+            appliedTrack.current?.source === trackToApply.source) {
             return;
         }
 

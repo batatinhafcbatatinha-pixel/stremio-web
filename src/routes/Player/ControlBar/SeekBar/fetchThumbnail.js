@@ -72,7 +72,16 @@ const storedThumbnail = async (url) => {
     return stored !== null ? URL.createObjectURL(stored) : null;
 };
 
+const abortError = () => {
+    const error = new Error('Thumbnail request cancelled');
+    error.name = 'AbortError';
+    return error;
+};
+
 const fetchThumbnailBlob = async (url, signal, companion, grid) => {
+    // Cancelled while the stored copy was being read: the abort event has
+    // already fired, so listening for it below would never stop anything.
+    if (signal?.aborted) throw abortError();
     const small = smallThumbnailUrl(url, companion);
     if (small !== null) {
         const own = typeof AbortController === 'function' ? new AbortController() : null;

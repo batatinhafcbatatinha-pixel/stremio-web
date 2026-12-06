@@ -34,6 +34,11 @@ type Args = {
     interfaceLanguage: string | null,
     addExtraSubtitlesTracks: (tracks: Track[]) => void,
     onTrackSelected: (track: Track) => void,
+    // The next episode's stream, when the core already knows it (same source
+    // group): its subtitles are generated in the background once this one's
+    // are done, so they are ready when it starts.
+    nextStream?: any,
+    nextStremioId?: string | null,
 };
 
 const POLL_MS = 3000;
@@ -67,7 +72,7 @@ const mediaKey = (stream: any, stremioId: string | null, mediaUrl: string | null
     return mediaUrl !== null ? `url:${mediaUrl.split('?')[0]}` : null;
 };
 
-const useSubtitleGeneration = ({ stream, streamingServerUrl, stremioId, subtitlesLanguage, interfaceLanguage, addExtraSubtitlesTracks, onTrackSelected }: Args) => {
+const useSubtitleGeneration = ({ stream, streamingServerUrl, stremioId, subtitlesLanguage, interfaceLanguage, addExtraSubtitlesTracks, onTrackSelected, nextStream = null, nextStremioId = null }: Args) => {
     const serviceUrl = useMemo(() => serviceUrlFor(streamingServerUrl), [streamingServerUrl]);
     const mediaUrl = useMemo(() => streamMediaUrl(stream, streamingServerUrl) as string | null, [stream, streamingServerUrl]);
     const key = useMemo(() => mediaKey(stream, stremioId, mediaUrl), [stream, stremioId, mediaUrl]);
@@ -203,6 +208,28 @@ const useSubtitleGeneration = ({ stream, streamingServerUrl, stremioId, subtitle
             setRequestError('SUBTITLES_AI_ERROR_SERVICE');
         }
     }, [serviceUrl, key, mediaUrl, targets, stremioId, stream, addTracks, poll]);
+
+    // Next episode, in the queue of the service (it works one job at a time).
+    const queuedNextRef = useRef<string | null>(null);
+    useEffect(() => {
+        if (serviceUrl === null || job === null || job.status !== 'done' || nextStream === null) return;
+        const nextUrl = streamMediaUrl(nextStream, streamingServerUrl) as string | null;
+        const nextKey = mediaKey(nextStream, nextStremioId, nextUrl);
+        if (nextUrl === null || nextKey === null || nextKey === key || queuedNextRef.current === nextKey) return;
+        queuedNextRef.current = nextKey;
+        fetch(`${serviceUrl}/jobs`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                mediaUrl: nextUrl,
+                key: nextKey,
+                targets,
+                stremioId: nextStremioId,
+                filename: nextStream?.behaviorHints?.filename ?? null,
+                videoHash: nextStream?.behaviorHints?.videoHash ?? null,
+            }),
+        }).catch((error) => console.warn('Next episode subtitles not queued', error));
+    }, [serviceUrl, job, nextStream, nextStremioId, streamingServerUrl, key, targets]);
 
     // English is the source of most content: an English target is met by the transcription itself.
     const missingTarget = job === null || targets.some((language) => !job.outputs.includes(language));

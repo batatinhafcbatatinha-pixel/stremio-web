@@ -50,6 +50,17 @@ describe('seek preview with an unreachable companion service', () => {
         const result = fetchThumbnail(SERVER_FRAME, controller.signal, COMPANION);
         controller.abort();
         await expect(result).rejects.toThrow();
+        // Cancelled before any request went out: nothing is downloaded.
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('stops a companion request that is already waiting', async () => {
+        const controller = new AbortController();
+        const result = fetchThumbnail(SERVER_FRAME, controller.signal, COMPANION);
+        await jest.advanceTimersByTimeAsync(100);
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+        controller.abort();
+        await expect(result).rejects.toThrow();
         expect(global.fetch).toHaveBeenCalledTimes(1);
     });
 });

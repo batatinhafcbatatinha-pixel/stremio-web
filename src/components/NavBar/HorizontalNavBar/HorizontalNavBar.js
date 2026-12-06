@@ -14,6 +14,9 @@ const NavMenu = require('./NavMenu');
 const styles = require('./styles');
 const { t } = require('i18next');
 
+/**
+ * @type {import('react').NamedExoticComponent<{ className?: string, route?: string, query?: string, title?: string, backButton?: boolean, searchBar?: boolean, fullscreenButton?: boolean, navMenu?: boolean, hidden?: boolean, originPath?: string, onBackButtonClick?: Function, hdrInfo?: any, [key: string]: any }>}
+ */
 const HorizontalNavBar = React.memo(({ className, route, query, title, backButton, searchBar, fullscreenButton, navMenu, hidden, originPath, onBackButtonClick, hdrInfo, ...props }) => {
     const goBack = useGoBack(originPath);
     const [fullscreen, requestFullscreen, exitFullscreen, , supported] = useFullscreen();

@@ -24,7 +24,11 @@ const readingOrder = (a, b) => (Math.abs(a.rect.top - b.rect.top) > ROW_TOLERANC
 const chooseInitial = (candidates, viewport) => {
     const usable = candidates.filter(({ rect, inNav }) => !inNav && isVisible(rect, viewport));
     const preferred = usable.filter(({ preferred }) => preferred);
-    if (preferred.length > 0) return preferred.sort(readingOrder)[0].element;
+    if (preferred.length > 0) {
+        // Inside the preferred area too, a card over its row's "See all".
+        const largePreferred = preferred.filter(({ rect }) => rect.height >= MIN_TARGET_HEIGHT);
+        return (largePreferred.length > 0 ? largePreferred : preferred).sort(readingOrder)[0].element;
+    }
     // A text field would open the TV keyboard: only if there is nothing else.
     const others = usable.filter(({ textInput }) => !textInput);
     // Cards and buttons over small header links ("See all").

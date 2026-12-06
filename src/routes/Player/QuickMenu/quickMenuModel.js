@@ -89,6 +89,19 @@ const buildRows = (state) => {
             translateValue: state.watchPartyError || !state.watchPartyLabel,
         });
     }
+    // TV remotes have no E or Y: the wheel opens from here (yellow button › OK).
+    if (state.partyInviteAvailable) {
+        rows.unshift({ id: 'partyInvite', label: 'PARTY_INVITE', value: '' });
+    }
+    if (state.partyAvatarAvailable) {
+        rows.unshift({ id: 'partyAvatar', label: 'PARTY_AVATAR', value: '' });
+    }
+    if (state.partyEmotesAvailable) {
+        rows.unshift({ id: 'partyEmotes', label: 'PARTY_EMOTES', value: '' });
+    }
+    if (typeof state.partyTheater === 'boolean') {
+        rows.push({ id: 'partyTheater', label: 'QUICK_MENU_PARTY_THEATER', value: state.partyTheater ? 'ON' : 'OFF', translateValue: true });
+    }
     if (typeof state.cinemaMode === 'boolean') {
         rows.push({ id: 'cinemaMode', label: 'QUICK_MENU_CINEMA_MODE', value: state.cinemaMode ? 'ON' : 'OFF', translateValue: true });
     }
@@ -133,6 +146,8 @@ const changeRow = (row, direction, state, fast = false) => {
             return { type: 'watchParty', payload: null };
         case 'cinemaMode':
             return { type: 'cinemaMode', payload: null };
+        case 'partyTheater':
+            return { type: 'partyTheater', payload: null };
         default:
             return null;
     }
@@ -164,6 +179,14 @@ const activateRow = (row) => {
             return { type: 'watchParty', payload: null };
         case 'cinemaMode':
             return { type: 'cinemaMode', payload: null };
+        case 'partyTheater':
+            return { type: 'partyTheater', payload: null };
+        case 'partyEmotes':
+            return { type: 'partyEmotes', payload: null };
+        case 'partyAvatar':
+            return { type: 'partyAvatar', payload: null };
+        case 'partyInvite':
+            return { type: 'partyInvite', payload: null };
         default:
             return null;
     }

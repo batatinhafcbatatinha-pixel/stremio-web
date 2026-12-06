@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import themes from 'stremio/themes';
 import { useCore } from 'stremio/core';
 import { interfaceLanguages, useLanguageSorting } from 'stremio/common';
@@ -36,8 +36,21 @@ const useInterfaceOptions = (profile: Profile) => {
         }
     }), [profile.settings, sortedOptions]);
 
+    const setInterfaceTheme = useCallback((value: string) => {
+        core.transport.dispatch({
+            action: 'Ctx',
+            args: {
+                action: 'UpdateSettings',
+                args: {
+                    ...profile.settings,
+                    interfaceTheme: value
+                }
+            }
+        });
+    }, [profile.settings, core.transport]);
+
     const interfaceThemes = useMemo(() => ({
-        options: themes.list().map((theme) => ({
+        options: themes.list(profile.settings.interfaceTheme).map((theme) => ({
             label: theme.manifest.name,
             value: theme.manifest.id,
         })),
@@ -108,6 +121,7 @@ const useInterfaceOptions = (profile: Profile) => {
     return {
         interfaceLanguageSelect,
         interfaceThemes,
+        setInterfaceTheme,
         interfaceSize,
         hideSpoilersToggle,
         gamepadSupportToggle,

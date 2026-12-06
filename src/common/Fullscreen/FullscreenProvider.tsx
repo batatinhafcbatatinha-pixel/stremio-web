@@ -12,8 +12,11 @@ type Props = {
     children: React.ReactNode,
 };
 
+// iOS Safari only: the video element's own fullscreen.
+type WebkitVideoElement = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+
 const hasWebkitFullscreen = typeof HTMLVideoElement !== 'undefined' &&
-    typeof HTMLVideoElement.prototype.webkitEnterFullscreen === 'function';
+    typeof (HTMLVideoElement.prototype as WebkitVideoElement).webkitEnterFullscreen === 'function';
 
 const FullscreenProvider = ({ children }: Props) => {
     const { shell } = usePlatform();

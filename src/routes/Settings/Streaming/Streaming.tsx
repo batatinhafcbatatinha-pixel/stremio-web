@@ -6,6 +6,7 @@ import { useToast } from 'stremio/common';
 import { Group, Row, RowButton } from '../components';
 import URLsManager from './URLsManager';
 import useStreamingOptions from './useStreamingOptions';
+import useCompanionStatus from './useCompanionStatus';
 import styles from './Streaming.less';
 
 type Props = {
@@ -27,6 +28,8 @@ const Streaming = ({ profile, streamingServer }: Props) => {
         torrentProfileSelect,
         transcodingProfileSelect,
     } = useStreamingOptions(streamingServer);
+    const companion = useCompanionStatus(profile.settings.streamingServerUrl ?? null);
+    const serverVersion = streamingServer.settings?.type === 'Ready' ? streamingServer.settings.content.serverVersion : null;
 
     const onCopyRemoteUrl = useCallback(() => {
         if (streamingServer.remoteUrl) {
@@ -94,6 +97,18 @@ const Streaming = ({ profile, streamingServer }: Props) => {
                         }
                     </Group>
             }
+            <Group rowId={'fork'} title={t('SETTINGS_GROUP_FORK_SERVICES')} description={t('SETTINGS_FORK_SERVICES_DESC')}>
+                <Row
+                    rowId={'forkServer'}
+                    label={t('SETTINGS_FORK_STREAMING_SERVER')}
+                    description={streamingServer.settings?.type === 'Ready' ? t('SETTINGS_FORK_SERVER_READY', { version: serverVersion ?? '?' }) : t('SETTINGS_FORK_SERVER_OFF')}
+                />
+                <Row
+                    rowId={'forkCompanion'}
+                    label={t('SETTINGS_FORK_COMPANION')}
+                    description={companion.state === 'on' ? t('SETTINGS_FORK_COMPANION_ON', { version: companion.version ?? '?' }) : companion.state === 'off' ? t('SETTINGS_FORK_COMPANION_OFF') : t('SETTINGS_FORK_CHECKING')}
+                />
+            </Group>
             {
                 streamingServer.settings?.type === 'Err' &&
                     <Group>

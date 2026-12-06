@@ -6,15 +6,23 @@ const { followState, isLocalChange, expectedTime } = require('./watchParty');
 
 const HEARTBEAT_MS = 5000;
 const ECHO_MS = 1500;
+const EMOTE_SHOW_MS = 3500;
 
 const socketUrl = (companionUrl, room) => `${companionUrl.replace(/^http/, 'ws')}/party/${encodeURIComponent(room)}`;
 
 // Keeps this player in step with a watch party room.
-// Returns { room, members, status } ('off' | 'connecting' | 'on' | 'error').
-const useWatchParty = ({ room, name, media, streamingServerUrl, paused, time, setPaused, setTime }) => {
-    // Without a streaming server, the companion on this machine.
-    const companionUrl = React.useMemo(() => companionServiceUrl(streamingServerUrl ?? 'http://127.0.0.1:11470'), [streamingServerUrl]);
+// Returns { room, members, people, selfId, emotes, sendEmote, status }
+// (status: 'off' | 'connecting' | 'on' | 'error'). `people` is [{ id, name, avatar }]
+// in join order and `emotes` the reactions of the last few seconds, for the
+// theater view. `avatar` is this person's look code (PartyTheater/avatarModel.js).
+const useWatchParty = ({ room, name, avatar = null, media, server = null, streamingServerUrl, paused, time, setPaused, setTime }) => {
+    // The room's service from an invite; else the companion next to the
+    // streaming server (or on this machine without one).
+    const companionUrl = React.useMemo(() => server ?? companionServiceUrl(streamingServerUrl ?? 'http://127.0.0.1:11470'), [server, streamingServerUrl]);
     const [members, setMembers] = React.useState([]);
+    const [people, setPeople] = React.useState([]);
+    const [selfId, setSelfId] = React.useState(null);
+    const [emotes, setEmotes] = React.useState([]);
     const [status, setStatus] = React.useState('off');
     const socketRef = React.useRef(null);
     const localRef = React.useRef({ paused, time });
@@ -22,6 +30,8 @@ const useWatchParty = ({ room, name, media, streamingServerUrl, paused, time, se
     const applyingUntilRef = React.useRef(0);
     const leaderRef = React.useRef(false);
     const controlsRef = React.useRef({ setPaused, setTime });
+    const avatarRef = React.useRef(avatar);
+    avatarRef.current = avatar;
     localRef.current = { paused, time };
     controlsRef.current = { setPaused, setTime };
 
@@ -50,6 +60,9 @@ const useWatchParty = ({ room, name, media, streamingServerUrl, paused, time, se
 
     React.useEffect(() => {
         setMembers([]);
+        setPeople([]);
+        setSelfId(null);
+        setEmotes([]);
         if (room === null || companionUrl === null) {
             setStatus('off');
             return undefined;
@@ -65,7 +78,7 @@ const useWatchParty = ({ room, name, media, streamingServerUrl, paused, time, se
         }
         socketRef.current = socket;
         socket.onopen = () => {
-            socket.send(JSON.stringify({ type: 'join', name, media }));
+            socket.send(JSON.stringify({ type: 'join', name, media, avatar: avatarRef.current }));
         };
         socket.onmessage = (event) => {
             let message;
@@ -76,12 +89,18 @@ const useWatchParty = ({ room, name, media, streamingServerUrl, paused, time, se
             }
             if (message.type === 'welcome') {
                 setStatus('on');
+                setSelfId(typeof message.id === 'number' ? message.id : null);
                 if (message.state) follow(message.state);
                 else sendState();
             } else if (message.type === 'members') {
                 setMembers(Array.isArray(message.members) ? message.members : []);
+                // Older companion services send only names.
+                setPeople(Array.isArray(message.people) ? message.people : (Array.isArray(message.members) ? message.members.map((name, index) => ({ id: -1 - index, name })) : []));
             } else if (message.type === 'state') {
                 follow(message);
+            } else if (message.type === 'emote' && typeof message.emote === 'string') {
+                const at = Date.now();
+                setEmotes((list) => [...list.filter((emote) => at - emote.at < EMOTE_SHOW_MS && emote.id !== message.id), { id: message.id, name: message.name, emote: message.emote, at }]);
             }
         };
         socket.onerror = () => {
@@ -117,7 +136,24 @@ const useWatchParty = ({ room, name, media, streamingServerUrl, paused, time, se
         return () => clearInterval(timer);
     }, [status, sendState]);
 
-    return { room, members, status };
+    // Reactions fade out on their own.
+    React.useEffect(() => {
+        if (emotes.length === 0) return undefined;
+        const timer = setTimeout(() => {
+            const now = Date.now();
+            setEmotes((list) => list.filter((emote) => now - emote.at < EMOTE_SHOW_MS));
+        }, EMOTE_SHOW_MS);
+        return () => clearTimeout(timer);
+    }, [emotes]);
+
+    // A new look chosen during the party goes to everyone.
+    React.useEffect(() => {
+        if (status === 'on' && typeof avatar === 'string') send({ type: 'avatar', avatar });
+    }, [status, avatar, send]);
+
+    const sendEmote = React.useCallback((emote) => send({ type: 'emote', emote }), [send]);
+
+    return { room, members, people, selfId, emotes, sendEmote, status, companionUrl };
 };
 
 module.exports = useWatchParty;

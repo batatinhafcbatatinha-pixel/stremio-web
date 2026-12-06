@@ -4,7 +4,9 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
 
 ## O que este fork adiciona
 
-- **Preview de frames na barra de progresso** (estilo Netflix): miniatura ao passar o mouse ou arrastar; pelas setas, tira com a cena anterior, a atual e a próxima. As teclas de avançar e voltar do controle da TV também funcionam.
+- **Preview de frames na barra de progresso** (estilo Netflix): miniatura ao passar o mouse ou arrastar; pelas setas, tira com a cena anterior, a atual e a próxima. As teclas de avançar e voltar do controle da TV também funcionam. Com o serviço local (`stremio-subgen`) rodando, ele monta de uma vez folhas com os quadros do vídeo inteiro, e a tira aparece na hora, sem um pedido por quadro.
+
+  ![Barra no estilo TV: tira de cenas ao avançar pelo controle](docs/img/barra-tv.jpg)
 - **Sincronização automática de legenda:** alinha a legenda ao áudio do vídeo ou a outra legenda. Corrige atraso, diferença de FPS (23,976 ↔ 25) e cortes ou comerciais diferentes entre releases.
 - **Controle remoto da TV:** OK (ou o botão amarelo) abre um menu rápido sobre o vídeo, com legenda, atraso, áudio, velocidade, proporção e informações técnicas. Voltar fecha o menu antes de sair do player. Play, Pause e Stop funcionam. Vermelho abre as legendas, verde o áudio, azul as estatísticas e Info os detalhes. Os números 0–9 pulam para 0–90% do vídeo e Canal+ vai para o próximo episódio (ou canal).
 - **Interface para TV:** foco, fontes e menus maiores (10-foot UI). Cada tela já abre com algo selecionado, as setas alcançam itens fora da tela e campos de texto mostram o foco. Sem desfoque de fundo, que pesa na GPU da TV.
@@ -20,6 +22,27 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
 - **Tela inicial e detalhes:** recomendações pelo que você assiste (nunca o que você já viu), títulos semelhantes, filmografia do diretor, fundo do título em foco e listas Favoritos / Assistir novamente / Abandonei.
 - **Estatísticas:** horas assistidas, por tipo, por mês, mais assistidos, gêneros e pessoas favoritas.
 - **Assistir juntos:** menu rápido › Assistir juntos cria uma sala no serviço local e copia o link; quem abre assiste sincronizado (play, pausa, posição).
+- **Sala de cinema (estilo party do Xbox 360):** durante o Assistir juntos, o vídeo vira a tela de um cinema e cada pessoa aparece como avatar numa poltrona, de costas, assistindo. Y no controle, E no teclado ou menu rápido › Reações abre a roda com 8 reações (engraçado, amei, uau, medo, triste, bravo, tédio, aplausos), e o avatar reage na hora para todo mundo. Em "Meu avatar" você monta o seu peça por peça (rosto, pele, corpo, cabelo, olhos, roupa, óculos, chapéu…); ↑ ↓ escolhe a peça e ← → troca. O visual fica salvo no aparelho e vai junto para a sala. Liga e desliga em menu rápido › Sala de cinema.
+
+  ![Sala de cinema com os avatares reagindo](docs/img/sala-de-cinema.jpg)
+
+  ![Editor "Meu avatar"](docs/img/meu-avatar.jpg)
+
+- **Temas:** além dos 6 temas do Stremio, o fork traz Cinema, AMOLED, Shinobi, Código e **Vila da Folha** (Configurações › Interface › Tema), e aceita tema por link. O tema fica salvo na conta e vale em todos os aparelhos que usam este app: TV, PC (app desktop), navegador e celular. Como criar um: [docs/temas.md](docs/temas.md).
+
+  A **Vila da Folha** é um desenho animado original, inspirado na vila de Naruto: a montanha com os rostos esculpidos, a barraca de lámen, bandeiras ao vento e folhas caindo. Segue o relógio (dia, pôr do sol e noite, com as janelas acesas). No PC, o mouse dá profundidade às camadas e um movimento rápido solta uma rajada de vento nas folhas. Na TV fica mais leve: menos folhas e sem o efeito de profundidade.
+
+  | Dia | Pôr do sol | Noite |
+  | --- | --- | --- |
+  | ![Vila da Folha de dia](docs/img/vila-da-folha-dia.jpg) | ![Vila da Folha no pôr do sol](docs/img/vila-da-folha-por-do-sol.jpg) | ![Vila da Folha à noite](docs/img/vila-da-folha-noite.jpg) |
+
+  | Vila da Folha | Cinema |
+  | --- | --- |
+  | ![Tema Vila da Folha](docs/img/tema-vila-da-folha.jpg) | ![Tema Cinema](docs/img/tema-cinema.jpg) |
+  | **Shinobi** | **Código** |
+  | ![Tema Shinobi](docs/img/tema-shinobi.jpg) | ![Tema Código](docs/img/tema-codigo.jpg) |
+  | **AMOLED** | |
+  | ![Tema AMOLED](docs/img/tema-amoled.jpg) | |
 - **App de Windows em Rust:** interface do fork dentro do [stremio-shell-ng](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng) (WebView2 + mpv), com **Anime4K** no player (modos A, B, C e versões rápidas, em Configurações › Aparelho) e janela que vai até 400×260.
 - **Legendas por IA local (opcional):** o botão "Gerar legenda com IA" transcreve e traduz o arquivo atual pelo serviço local `stremio-subgen`, que roda no seu PC. Só aparece se o serviço estiver rodando.
 

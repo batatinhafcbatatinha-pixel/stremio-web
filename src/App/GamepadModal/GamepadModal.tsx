@@ -24,6 +24,10 @@ type FaceLabels = {
     rb: string;
     lStick: string;
     rStick: string;
+    lt: string;
+    rt: string;
+    start: string;
+    dpad: string;
 };
 
 const LABELS: Record<ControllerType, FaceLabels> = {
@@ -31,16 +35,19 @@ const LABELS: Record<ControllerType, FaceLabels> = {
         bottom: '✕', right: '○', left: '□', top: '△',
         lb: 'L1', rb: 'R1',
         lStick: 'L stick', rStick: 'R stick',
+        lt: 'L2', rt: 'R2', start: 'Options', dpad: 'D-pad',
     },
     xbox: {
         bottom: 'A', right: 'B', left: 'X', top: 'Y',
         lb: 'LB', rb: 'RB',
         lStick: 'L stick', rStick: 'R stick',
+        lt: 'LT', rt: 'RT', start: 'Menu', dpad: 'D-pad',
     },
     generic: {
         bottom: '✕', right: '○', left: '□', top: '△',
         lb: 'L1', rb: 'R1',
         lStick: 'L stick', rStick: 'R stick',
+        lt: 'L2', rt: 'R2', start: 'Start', dpad: 'D-pad',
     },
 };
 
@@ -92,6 +99,11 @@ const GamepadModal = ({ onClose }: Props) => {
                             <div className={styles['section-title']}>{t('GAMEPAD_SECTION_NAVIGATION')}</div>
                             <div className={styles['mapping']}>
                                 <kbd className={styles['kbd']}>{labels.lStick}</kbd>
+                                <span className={styles['dir']} />
+                                <span className={styles['action']}>{t('GAMEPAD_ACTION_NAVIGATE')}</span>
+                            </div>
+                            <div className={styles['mapping']}>
+                                <kbd className={styles['kbd']}>{labels.dpad}</kbd>
                                 <span className={styles['dir']} />
                                 <span className={styles['action']}>{t('GAMEPAD_ACTION_NAVIGATE')}</span>
                             </div>
@@ -153,6 +165,21 @@ const GamepadModal = ({ onClose }: Props) => {
                                 <kbd className={styles['kbd']}>{labels.rStick}</kbd>
                                 <span className={styles['dir']}>{DOWN}</span>
                                 <span className={styles['action']}>{t('GAMEPAD_ACTION_VOL_DOWN')}</span>
+                            </div>
+                            <div className={styles['mapping']}>
+                                <kbd className={styles['kbd']}>{labels.rt}</kbd>
+                                <span className={styles['dir']} />
+                                <span className={styles['action']}>{t('GAMEPAD_ACTION_VOL_UP')}</span>
+                            </div>
+                            <div className={styles['mapping']}>
+                                <kbd className={styles['kbd']}>{labels.lt}</kbd>
+                                <span className={styles['dir']} />
+                                <span className={styles['action']}>{t('GAMEPAD_ACTION_VOL_DOWN')}</span>
+                            </div>
+                            <div className={styles['mapping']}>
+                                <kbd className={styles['kbd']}>{labels.start}</kbd>
+                                <span className={styles['dir']} />
+                                <span className={styles['action']}>{t('GAMEPAD_ACTION_QUICK_MENU')}</span>
                             </div>
                         </div>
                     </div>

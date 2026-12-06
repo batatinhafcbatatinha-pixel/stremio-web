@@ -97,6 +97,11 @@
             padding-bottom: var(--floating-nav-clearance, 0rem);
             overflow-y: auto;
 
+            :global(html.tv) & {
+                padding-right: calc(1rem + var(--safe-area-inset-right));
+                padding-bottom: var(--safe-area-inset-bottom);
+            }
+
             .board-row {
                 margin-top: 1rem;
                 margin-bottom: 2rem;
@@ -164,7 +169,36 @@
     }
 }
 
+// Movie / series pills: phones only.
+.board-filters {
+    display: none;
+}
+
 @media @mobile {
+    .board-container .board-content-container .board-content .board-filters {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        gap: 0.5rem;
+        padding: 0.75rem 0 0.25rem;
+
+        .board-filter {
+            padding: 0.45rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--foreground-color-primary);
+            background-color: var(--overlay-background-color);
+            box-shadow: inset 0 0 0 1px var(--surface-background-color);
+            cursor: pointer;
+
+            &.selected {
+                color: var(--background-color-primary);
+                background-color: var(--foreground-color-primary);
+            }
+        }
+    }
+
     .board-container {
         .board-content-container.with-spotlight {
             .board-content {

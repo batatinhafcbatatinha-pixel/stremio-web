@@ -89,7 +89,6 @@ const GamepadProvider = ({ enabled, onGuide, children }: GamepadProviderProps) =
 
     const onGamepadConnected = useCallback((e: GamepadEvent) => {
         setControllerType(detectControllerType(e.gamepad));
-        // @ts-expect-error show() expects no arguments
         toast.show({
             type: 'info',
             title: t('GAMEPAD_CONNECTED'),
@@ -102,7 +101,6 @@ const GamepadProvider = ({ enabled, onGuide, children }: GamepadProviderProps) =
             (gp) => gp !== null
         ) as Gamepad[];
         setControllerType(remaining.length > 0 ? detectControllerType(remaining[0]) : 'generic');
-        // @ts-expect-error show() expects no arguments
         toast.show({
             type: 'info',
             title: t('GAMEPAD_DISCONNECTED'),
@@ -175,6 +173,15 @@ const GamepadProvider = ({ enabled, onGuide, children }: GamepadProviderProps) =
                         if (buttonsState & (1 << 3)) emit('buttonY');
                         if (buttonsState & (1 << 4)) emit('buttonLT');
                         if (buttonsState & (1 << 5)) emit('buttonRT');
+                        // Standard mapping: 6/7 the triggers, 8 Back/Select,
+                        // 9 Start/Menu, 12-15 the D-pad (moves like the left stick).
+                        if (buttonsState & (1 << 6)) emit('triggerLeft');
+                        if (buttonsState & (1 << 7)) emit('triggerRight');
+                        if (buttonsState & (1 << 9)) emit('buttonStart');
+                        if (buttonsState & (1 << 12)) emit('analog', 'up');
+                        if (buttonsState & (1 << 13)) emit('analog', 'down');
+                        if (buttonsState & (1 << 14)) emit('analog', 'left');
+                        if (buttonsState & (1 << 15)) emit('analog', 'right');
                     }
 
                     const deadZone = 0.05;
