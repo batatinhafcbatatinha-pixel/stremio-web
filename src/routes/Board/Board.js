@@ -9,7 +9,7 @@ const classnames = require('classnames');
 const useTranslate = require('stremio/common/useTranslate');
 const { default: useVisibleCatalogs } = require('stremio/common/useVisibleCatalogs');
 const { useStreamingServer, useNotifications, withCoreSuspender, useProfile } = require('stremio/common');
-const { ContinueWatchingItem, EventModal, LiveTvContinueWatchingItem, MainNavBars, MetaItem, MetaRow } = require('stremio/components');
+const { ContinueWatchingItem, LiveTvContinueWatchingItem, MainNavBars, MetaItem, MetaRow } = require('stremio/components');
 const useBoard = require('./useBoard');
 const useContinueWatchingPreview = require('./useContinueWatchingPreview');
 const { default: useLiveTvContinueWatching } = require('./useLiveTvContinueWatching');
@@ -21,7 +21,6 @@ const { default: useScrolledPast } = require('./Spotlight/useScrolledPast');
 const styles = require('./styles');
 const { default: StreamingServerWarning } = require('./StreamingServerWarning');
 const { default: WelcomeSupportersModal } = require('stremio/components/WelcomeSupportersModal');
-const { default: RemoteNotification } = require('stremio/components/RemoteNotification');
 
 const THRESHOLD = 5;
 const SPOTLIGHT_FALLBACK_ITEMS = 6;
@@ -150,8 +149,9 @@ const Board = () => {
     return (
         <div className={styles['board-container']} onFocusCapture={onFocusCapture}>
             {backdropEnabled ? <BoardBackdrop setterRef={backdropRef} /> : null}
-            <EventModal />
-            <RemoteNotification catalogs={board.catalogs} watching={continueWatchingPreview.items} />
+            {/* No Stremio announcements or promotions (Black Friday plan and the
+                like): they took the focus on the TV and their button opened the
+                website. Removed on purpose; do not bring back. */}
             <MainNavBars className={classnames(styles['board-content-container'], { [styles['with-spotlight']]: spotlightVisible, [styles['scrolled']]: scrolledPastSpotlight })} route={'board'}>
                 <div ref={scrollContainerRef} className={styles['board-content']} onScroll={onScroll}>
                     <div className={styles['board-filters']} role={'tablist'}>
