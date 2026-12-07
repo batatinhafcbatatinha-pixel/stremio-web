@@ -1,7 +1,7 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
 const { parseDubbingTable, plainText, sameName, withDubbing } = require('../src/common/xray/dubbing');
-const { isAnimation } = require('../src/common/xray');
+const { isAnimation, isDubbedAudio } = require('../src/common/xray');
 
 // An excerpt of the Dublagem Wiki's "Shrek" page: images, links, {{w}},
 // cells merged over two rows and a row with only an image.
@@ -81,5 +81,15 @@ describe('x-ray dubbing', () => {
         expect(isAnimation(['Animação'])).toBe(true);
         expect(isAnimation(['Drama'])).toBe(false);
         expect(isAnimation(undefined)).toBe(false);
+    });
+
+    it('shows the dub only when the Portuguese audio is playing', () => {
+        expect(isDubbedAudio('por', 'Movie 1080p')).toBe(true);
+        expect(isDubbedAudio('pt-BR', null)).toBe(true);
+        expect(isDubbedAudio('eng', 'Shrek DUBLADO 1080p')).toBe(false);
+        expect(isDubbedAudio(null, 'Shrek 2001 1080p Dublado')).toBe(true);
+        expect(isDubbedAudio('und', 'Shrek PT-BR 720p')).toBe(true);
+        expect(isDubbedAudio(null, 'Shrek 1080p Legendado')).toBe(false);
+        expect(isDubbedAudio(null, 'Shrek 1080p BluRay')).toBe(false);
     });
 });

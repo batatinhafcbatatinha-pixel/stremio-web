@@ -13,6 +13,7 @@ type Props = {
     videoId: string | null,
     subtitlesUrl: string | null,
     timeMs: number | null,
+    dubbed?: boolean, // the audio playing is Portuguese
 };
 
 const MAX_SCENE = 4;
@@ -44,11 +45,11 @@ const CastCard = ({ member }: { member: CastMember }) => {
 // Title, episode and people over the paused video, like a cinema pause screen.
 // X-Ray: the cast with photos and characters; whoever the last minutes of
 // dialogue named comes first.
-const PauseInfo = ({ className, metaItem, videoId, subtitlesUrl, timeMs }: Props) => {
+const PauseInfo = ({ className, metaItem, videoId, subtitlesUrl, timeMs, dubbed = false }: Props) => {
     const { t } = useTranslation();
     const info = useMemo(() => pauseInfo(metaItem, videoId), [metaItem, videoId]);
     const [logoFailed, setLogoFailed] = useState(false);
-    const xray = useXray(true, metaItem as Parameters<typeof useXray>[1], videoId, subtitlesUrl, timeMs);
+    const xray = useXray(true, metaItem as Parameters<typeof useXray>[1], videoId, subtitlesUrl, timeMs, dubbed);
     if (info === null || info.name.length === 0) return null;
     const scene = xray !== null ? xray.scene.slice(0, MAX_SCENE) : [];
     const rest = xray !== null ? xray.cast.slice(0, MAX_CARDS - scene.length) : [];
@@ -105,7 +106,7 @@ const PauseInfo = ({ className, metaItem, videoId, subtitlesUrl, timeMs }: Props
                         {
                             rest.length > 0 ?
                                 <div className={styles['xray-group']}>
-                                    <div className={styles['xray-title']}>{t(xray.voices ? 'XRAY_VOICES' : 'LINKS_CAST')}</div>
+                                    <div className={styles['xray-title']}>{t(xray.dubbed ? 'XRAY_VOICES_DUBBED' : xray.voices ? 'XRAY_VOICES' : 'LINKS_CAST')}</div>
                                     <div className={styles['cast-row']}>
                                         {rest.map((member) => <CastCard key={member.actor} member={member} />)}
                                     </div>

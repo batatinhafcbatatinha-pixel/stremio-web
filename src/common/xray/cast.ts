@@ -77,14 +77,16 @@ const seriesCast = async (imdbId: string, season: number | null, episode: number
     return main.concat(guests.filter((member) => !seen.has(member.actor)));
 };
 
-const movieCast = async (imdbId: string, billing: string[]): Promise<CastMember[]> => {
+// Character names in the language being heard: Portuguese for the dub,
+// otherwise English (the original, or the closest to it Wikidata has).
+const movieCast = async (imdbId: string, billing: string[], dubbed: boolean): Promise<CastMember[]> => {
     const query = `SELECT ?actor ?actorLabel ?roleLabel ?image WHERE {
         ?film wdt:P345 "${imdbId.replace(/[^a-z0-9]/gi, '')}" .
         { ?film p:P161 ?statement . ?statement ps:P161 ?actor . }
         UNION { ?film p:P725 ?statement . ?statement ps:P725 ?actor . }
         OPTIONAL { ?statement pq:P453 ?role . }
         OPTIONAL { ?actor wdt:P18 ?image . }
-        SERVICE wikibase:label { bd:serviceParam wikibase:language "pt,en". }
+        SERVICE wikibase:label { bd:serviceParam wikibase:language "${dubbed ? 'pt-br,pt,en' : 'en,pt'}". }
     }`;
     const data = await getJson(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`, {
         headers: { accept: 'application/sparql-results+json' },
@@ -137,17 +139,17 @@ const writeCache = (key: string, cast: CastMember[]) => {
 const inFlight = new Map<string, Promise<CastMember[]>>();
 
 // `videoId` is the episode id ("tt0903747:1:3") or the movie's own id.
-export const loadCast = (type: string, imdbId: string, videoId: string | null, billing: string[]): Promise<CastMember[]> => {
+export const loadCast = (type: string, imdbId: string, videoId: string | null, billing: string[], dubbed = false): Promise<CastMember[]> => {
     if (!/^tt\d+$/.test(imdbId)) return Promise.resolve([]);
     const parts = (videoId ?? '').split(':');
     const season = type === 'series' && parts.length === 3 ? Number(parts[1]) : null;
     const episode = type === 'series' && parts.length === 3 ? Number(parts[2]) : null;
-    const key = type === 'series' ? `${imdbId}:${season ?? ''}:${episode ?? ''}` : imdbId;
+    const key = type === 'series' ? `${imdbId}:${season ?? ''}:${episode ?? ''}` : `${imdbId}:${dubbed ? 'pt' : 'en'}`;
     const cached = readCache(key);
     if (cached) return Promise.resolve(cached);
     const running = inFlight.get(key);
     if (running) return running;
-    const request = (type === 'series' ? seriesCast(imdbId, season, episode) : movieCast(imdbId, billing))
+    const request = (type === 'series' ? seriesCast(imdbId, season, episode) : movieCast(imdbId, billing, dubbed))
         .then((cast) => {
             const trimmed = cast.slice(0, MAX_CAST);
             if (trimmed.length > 0) writeCache(key, trimmed);

@@ -38,6 +38,7 @@ const { startAnime4kWeb, setAnime4kStreamingServer } = require('stremio/common/a
 const { default: SideDrawerButton } = require('./SideDrawerButton');
 const { default: SideDrawer } = require('./SideDrawer');
 const { default: PauseInfo } = require('./PauseInfo');
+const { isDubbedAudio } = require('stremio/common/xray');
 const usePlayer = require('./usePlayer');
 const { usePlaybackPositionSync, startTimeFor } = require('./usePlaybackPositionSync');
 const formatTime = require('./ControlBar/SeekBar/formatTime');
@@ -1827,6 +1828,10 @@ const Player = () => {
                         videoId={player.selected?.streamRequest?.path?.id ?? null}
                         subtitlesUrl={(extraSubtitleTracks || []).find((track) => track.id === selectedExtraSubtitleTrackId)?.url ?? null}
                         timeMs={Number.isFinite(video.state.time) ? video.state.time : null}
+                        dubbed={isDubbedAudio(
+                            (Array.isArray(video.state.audioTracks) ? video.state.audioTracks.find(({ id }) => id === video.state.selectedAudioTrackId) : null)?.lang,
+                            [player.selected?.stream?.name, player.selected?.stream?.title, player.selected?.stream?.description].filter(Boolean).join(' ')
+                        )}
                     />
                     :
                     null
