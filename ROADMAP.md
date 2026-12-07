@@ -134,7 +134,8 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
   - [x] Vila da Folha: cena animada original (montanha com rostos, barraca de lámen, bandeiras, folhas caindo) que segue a hora do dia; mouse dá profundidade e rajada de vento. Campo `scene` no formato de tema. Testado no Chrome (desktop), não na TV.
   - [ ] Medir a Vila da Folha na Samsung e na LG (quadros por segundo na tela inicial); se pesar, desligar as folhas na TV.
   - [x] Fontes do Google Fonts na TV sem internet ou com o domínio bloqueado: hoje cai na fonte padrão. Avaliar embutir as fontes dos temas do fork. *(feito: fontes dos temas embutidas no app, licença OFL)*
-- [ ] **[TV]** Posters grandes, navegação horizontal, animações leves (performance Tizen). *(feito: sem desfoque de fundo na TV, o efeito mais pesado para a GPU)*
+- [x] **[TV]** Posters grandes, navegação horizontal, animações leves (performance Tizen). *(feito: sem desfoque de fundo na TV, o efeito mais pesado para a GPU; na tela inicial, 5 pôsteres por linha (257 px, antes 6 de 237) e a linha anda para o lado pelo controle com os 10 títulos que o núcleo manda, sempre num cartão inteiro, com o próximo cortado na borda. Testado na Samsung: ~10 ms por seta)*
+  - [ ] Mais de 10 títulos por linha: o núcleo corta a prévia do catálogo em 10 (precisa mudar o `stremio-core-web`).
 - [x] **[TV]** Backdrop dinâmico ao focar um título na tela inicial (controle/teclado). *(sinopse/elenco/nota ficam na página de detalhes)*
 - [x] **[ALL]** Modo cinema: no player, só a barra de tempo (tecla Z ou menu rápido › Modo cinema; lembrado no aparelho). Testado no app de Windows.
 - [x] **[ALL]** Multi-view: informações do título durante a reprodução. Pausado por 2,5 s, o player mostra logo, episódio, ano, duração, IMDb, gêneros, sinopse (do episódio, se houver), direção e elenco; a gaveta lateral continua com episódios e links. Testado com vídeo real no app de Windows.

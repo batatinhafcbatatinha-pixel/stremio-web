@@ -1,4 +1,4 @@
-const { findTarget } = require('../src/common/tvRowNav');
+const { findTarget, revealInRow } = require('../src/common/tvRowNav');
 
 // Minimal stand-ins for the DOM: rows of posters 100 px wide; the second row
 // starts 50 px to the right; the third row has no posters (TV channel cards).
@@ -48,5 +48,26 @@ describe('tv row navigation', () => {
         const { doc, a, b } = build();
         expect(findTarget(b[0], 'ArrowDown', doc)).toBeUndefined();
         expect(findTarget(a[1], 'ArrowUp', doc)).toBeUndefined();
+    });
+
+    it('scrolls a sideways row by whole cards, the focused one fully in view', () => {
+        // A row 540 px wide (5 cards and a bit of the 6th) with ten 100 px cards.
+        const row = { scrollLeft: 0, clientWidth: 540, scrollWidth: 1000 };
+        row.children = Array.from({ length: 10 }, (_, index) => ({ offsetLeft: index * 100, offsetWidth: 100, parentElement: row }));
+        const link = (index) => ({ parentElement: row.children[index], closest: () => row });
+        revealInRow(link(4));
+        expect(row.scrollLeft).toBe(0);
+        revealInRow(link(5));
+        expect(row.scrollLeft).toBe(100);
+        revealInRow(link(9));
+        expect(row.scrollLeft).toBe(500);
+        revealInRow(link(6));
+        expect(row.scrollLeft).toBe(500);
+        revealInRow(link(2));
+        expect(row.scrollLeft).toBe(200);
+        // focus() nudged the row by a few pixels: back to a whole card.
+        row.scrollLeft = 20;
+        revealInRow(link(3));
+        expect(row.scrollLeft).toBe(0);
     });
 });

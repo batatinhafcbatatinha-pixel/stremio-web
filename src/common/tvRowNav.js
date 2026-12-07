@@ -54,6 +54,35 @@ const findTarget = (current, key, doc) => {
     return best;
 };
 
+// The row's child that holds the poster.
+const rowChild = (row, element) => {
+    let child = element;
+    while (child.parentElement !== null && child.parentElement !== row) child = child.parentElement;
+    return child.parentElement === row ? child : null;
+};
+
+// Rows that scroll sideways (TV Home): the row starts at a whole card and the
+// focused poster is one of the cards fully in view (the next one shows cut at
+// the edge), as in Netflix. Runs after focus(), which may have scrolled the
+// row by a few pixels to show the focus ring. Offsets, not client rects: the
+// TV page is zoomed and old TV engines measure rects without the zoom.
+const revealInRow = (target) => {
+    const row = target.closest(ROW);
+    if (row === null || row.scrollWidth <= row.clientWidth) return;
+    const item = rowChild(row, target);
+    if (item === null || item.offsetWidth === 0) return;
+    const cards = Array.from(row.children);
+    const index = cards.indexOf(item);
+    const full = Math.max(1, Math.floor(row.clientWidth / item.offsetWidth));
+    let first = 0;
+    cards.forEach((card, position) => {
+        if (Math.abs(card.offsetLeft - row.scrollLeft) < Math.abs(cards[first].offsetLeft - row.scrollLeft)) first = position;
+    });
+    if (index < first) first = index;
+    else if (index > first + full - 1) first = index - full + 1;
+    row.scrollLeft = cards[first].offsetLeft;
+};
+
 const onKeyDown = (event) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !ARROWS.has(event.key)) return;
     const doc = event.currentTarget.document;
@@ -63,7 +92,9 @@ const onKeyDown = (event) => {
     if (target === undefined) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (target !== null) target.focus();
+    if (target === null) return;
+    target.focus();
+    revealInRow(target);
 };
 
 const installTvRowNav = (win = window) => {
@@ -71,4 +102,4 @@ const installTvRowNav = (win = window) => {
     return () => win.removeEventListener('keydown', onKeyDown, true);
 };
 
-module.exports = { installTvRowNav, findTarget };
+module.exports = { installTvRowNav, findTarget, revealInRow };
