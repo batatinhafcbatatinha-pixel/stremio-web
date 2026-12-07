@@ -5,6 +5,7 @@ import classNames from 'classnames';
 import Icon from '@stremio/stremio-icons/react';
 import Button from 'stremio/components/Button';
 import type { MetaLink } from 'stremio/common/useMetaLinks';
+import { isTV } from 'stremio/common/Platform/device';
 import styles from './Facts.less';
 
 type Props = {
@@ -28,7 +29,18 @@ const Facts = ({ className, items, imdb, children }: Props) => {
                 ))
             }
             {
-                imdb !== null ?
+                // TV: the rating only, not a link to imdb.com (a stop for the
+                // focus that left the app for the browser).
+                imdb !== null && isTV ?
+                    <div className={styles['imdb']} title={imdb.label}>
+                        <div className={styles['rating']}>{imdb.label}</div>
+                        <Icon className={styles['icon']} name={'imdb'} />
+                    </div>
+                    :
+                    null
+            }
+            {
+                imdb !== null && !isTV ?
                     <Button className={styles['imdb']} title={imdb.label} href={imdb.href} target={'_blank'}>
                         <div className={styles['rating']}>{imdb.label}</div>
                         <Icon className={styles['icon']} name={'imdb'} />

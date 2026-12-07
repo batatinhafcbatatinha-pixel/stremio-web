@@ -18,7 +18,43 @@ type WebOS = {
     },
 };
 
+// Leaving for the browser closes the app on the Samsung: a first OK only asks,
+// a second one on the same link within a few seconds opens it.
+const CONFIRM_MS = 6000;
+let pending: { url: string, at: number, banner: HTMLElement | null } | null = null;
+
+const ask = (url: string): boolean => {
+    const now = Date.now();
+    if (pending !== null && pending.url === url && now - pending.at < CONFIRM_MS) {
+        pending.banner?.remove();
+        pending = null;
+        return true;
+    }
+    pending?.banner?.remove();
+    let banner: HTMLElement | null = null;
+    try {
+        const portuguese = /^pt/i.test(document.documentElement.lang || navigator.language || '');
+        banner = document.createElement('div');
+        banner.setAttribute('role', 'alert');
+        banner.textContent = portuguese ?
+            'Isso abre o navegador da TV e sai do app. Aperte OK de novo para abrir.'
+            :
+            'This opens the TV browser and leaves the app. Press OK again to open it.';
+        banner.style.cssText = 'position:fixed;left:50%;bottom:8vh;transform:translateX(-50%);z-index:2147483647;' +
+            'padding:1.2rem 2rem;border-radius:1rem;background:rgba(20,20,30,0.95);color:#fff;font-size:1.6rem;' +
+            'box-shadow:0 0.5rem 2rem rgba(0,0,0,0.6);max-width:80vw;text-align:center;pointer-events:none;';
+        document.body.appendChild(banner);
+        const shown = banner;
+        setTimeout(() => shown.remove(), CONFIRM_MS);
+    } catch {
+        // no page to show it on: still asks for the second OK
+    }
+    pending = { url, at: now, banner };
+    return false;
+};
+
 const tvOpenExternal = (url: string): boolean => {
+    if (!ask(url)) return true;
     const { tizen, webOS } = window as unknown as { tizen?: Tizen, webOS?: WebOS };
     try {
         if (tizen?.application && tizen.ApplicationControl) {

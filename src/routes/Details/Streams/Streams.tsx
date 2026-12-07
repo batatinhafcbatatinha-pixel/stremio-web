@@ -44,6 +44,17 @@ const loadSort = (): string => {
 
 type Analyzed = { stream: Stream, index: number, facts: unknown, issues: string[], addonName: string };
 
+// A source that only opens a website (WatchHub: Netflix, Disney+...): on the
+// TV it would leave the app for the browser.
+const opensWebsite = (stream: Stream) => typeof stream.externalUrl === 'string' && !stream.url && !stream.infoHash && !stream.ytId;
+
+// TV: the sources that play in the app first, websites last, so the focus and
+// a distracted OK never land on a link out of the app.
+const websitesLast = <T extends { stream: Stream }>(items: T[]): T[] => isTV ?
+    items.filter((item) => !opensWebsite(item.stream)).concat(items.filter((item) => opensWebsite(item.stream)))
+    :
+    items;
+
 type Props = {
     streams: MetaDetails['streams'],
     video: Video | null,
@@ -86,7 +97,15 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
             .map((item: Analyzed) => ({ ...item, addonName: flat[item.index].addonName }));
     }, [groups, preferredLanguages]);
     const chipsByStream = useMemo(() => new Map(analyzed.map((item) => [item.stream, chipsFor(item)])), [analyzed]);
-    const sorted: Analyzed[] = useMemo(() => sortAnalyzed(analyzed, sort), [analyzed, sort]);
+    const sorted: Analyzed[] = useMemo(() => websitesLast(sortAnalyzed(analyzed, sort)), [analyzed, sort]);
+    // TV: where the page starts. The source played last time, else the first
+    // that plays in the app (never a website when there is another choice).
+    const focusStream = useMemo(() => {
+        if (!isTV) return null;
+        const order = sort === 'addon' ? websitesLast(analyzed) : sorted;
+        const playable = order.filter((item) => !opensWebsite(item.stream));
+        return (playable.find((item) => item.stream.lastUsed === true) ?? playable[0] ?? order[0])?.stream ?? null;
+    }, [analyzed, sorted, sort]);
 
     // Remember the other sources in display order: the player falls back to them.
     const onPlay = useCallback((stream: Stream) => {
@@ -97,8 +116,8 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
     let drawn = 0;
     const total = analyzed.length;
     const renderStream = (stream: Stream, addonName: string, key: React.Key) => drawn >= limit ? null : (
-        // TV: the first source is where the page starts (OK plays it).
-        <div key={key} className={styles['stream-slot']} data-autofocus={isTV && drawn === 0 ? true : undefined} data-stream-pos={drawn++}>
+        // TV: the page starts on focusStream (OK plays it).
+        <div key={key} className={styles['stream-slot']} data-autofocus={isTV && stream === focusStream ? true : undefined} data-stream-pos={drawn++}>
             <Stream
                 key={key}
                 stream={stream}
@@ -133,7 +152,8 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
     return (
         <div className={styles['ready']} onFocusCapture={onFocusCapture}>
             {
-                groups.map(({ addon, name, streams }) => drawn >= limit ? null : (
+                // TV: add-ons that only list websites after the others.
+                (isTV ? groups.filter((group) => !group.streams.every(opensWebsite)).concat(groups.filter((group) => group.streams.every(opensWebsite))) : groups).map(({ addon, name, streams }) => drawn >= limit ? null : (
                     <section key={addon.transportUrl} className={styles['group']} aria-label={name}>
                         {
                             showAddonName ?

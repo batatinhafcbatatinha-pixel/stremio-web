@@ -16,7 +16,7 @@ export const isDubbedAudio = (trackLang: string | null | undefined, streamText: 
     if (typeof trackLang === 'string' && trackLang.trim().length > 0 && !/^(und|unknown|default)$/i.test(trackLang.trim())) {
         return PORTUGUESE.test(trackLang.trim());
     }
-    return typeof streamText === 'string' && /dublad[oa]|pt[-_. ]?br|portugu[eê]s|🇧🇷/i.test(streamText) && !/legendad[oa]/i.test(streamText);
+    return typeof streamText === 'string' && /\bdublad[oa]\b|\bpt[-_. ]?br\b|portugu[eê]s|🇧🇷/i.test(streamText) && !/\blegendad[oa]\b/i.test(streamText);
 };
 
 export const isAnimation = (genres: unknown) => Array.isArray(genres) && genres.some((genre) => /^(animation|anima[cç][aã]o)$/i.test(String(genre)));
