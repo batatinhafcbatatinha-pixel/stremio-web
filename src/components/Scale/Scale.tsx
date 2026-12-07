@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import Button from 'stremio/components/Button';
+import { isTV } from 'stremio/common/Platform/device';
 import styles from './Scale.less';
 
 type Props = {
@@ -60,8 +61,19 @@ const Scale = ({ options, value, onChange }: Props) => {
             commit(focused);
             return;
         }
-        const next = getTickIndex(event.key, options.indexOf(focused), options.length);
+        const index = options.indexOf(focused);
+        const next = getTickIndex(event.key, index, options.length);
         if (next === null) return;
+        // TV: the arrows only move along the scale (OK picks), and past either
+        // end they leave it. Passing through used to change the zoom and the
+        // focus could not get out.
+        if (isTV) {
+            if (next === index) return;
+            event.preventDefault();
+            event.stopPropagation();
+            groupRef.current?.querySelectorAll<HTMLElement>('[role="radio"]')[next]?.focus();
+            return;
+        }
         event.preventDefault();
         event.stopPropagation();
         commit(options[next]);
