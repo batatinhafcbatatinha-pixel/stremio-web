@@ -8,6 +8,7 @@ import screenSizes from 'stremio/common/screen-sizes.less';
 import { MainNavBars } from 'stremio/components';
 import { Page } from './components';
 import { PAGES } from './constants';
+import { isTV } from 'stremio/common/Platform/device';
 import useSettingsPages from './useSettingsPages';
 import useTraktAuth from './useTraktAuth';
 import useAccountExport from './useAccountExport';
@@ -140,6 +141,30 @@ const Settings = () => {
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [routeFocused, searching]);
+
+    // TV: → from the side menu goes to the page's first option on screen. The
+    // arrows' own search took the nearest control, skipping the first row
+    // ("Som surround") whose switch sits far to the right.
+    useEffect(() => {
+        if (!isTV) return undefined;
+        const onKeyDown = (event: KeyboardEvent) => {
+            const pane = paneRef.current;
+            const active = document.activeElement as HTMLElement | null;
+            if (event.key !== 'ArrowRight' || event.defaultPrevented || !pane || !active || active.tagName === 'INPUT' || pane.contains(active) || active.closest('nav') === null) return;
+            const box = pane.getBoundingClientRect();
+            const first = Array.from(pane.querySelectorAll<HTMLElement>('[tabindex="0"], a[href], button:not([disabled]), input:not([disabled])'))
+                .find((element) => {
+                    const rect = element.getBoundingClientRect();
+                    return rect.width > 0 && rect.height > 0 && rect.bottom > box.top && rect.top < box.bottom;
+                });
+            if (!first) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            first.focus();
+        };
+        window.addEventListener('keydown', onKeyDown, true);
+        return () => window.removeEventListener('keydown', onKeyDown, true);
+    }, []);
 
     useEffect(() => {
         const hitPage = profileId ? `${page?.id}/${profileId}` : page?.id;

@@ -167,8 +167,18 @@ Library.propTypes = {
     model: PropTypes.oneOf(['library', 'continue_watching']),
 };
 
+// While the core loads (about 1 s on the TV): the grid's shape in grey
+// instead of a dark, empty screen.
+const SKELETON_COUNT = 20;
 const LibraryFallback = ({ model }) => (
-    <MainNavBars className={styles['library-container']} route={model} />
+    <MainNavBars className={styles['library-container']} route={model}>
+        <div className={styles['library-content']}>
+            <div className={styles['selectable-inputs-container']} />
+            <div className={styles['meta-items-container']} aria-hidden={'true'}>
+                {Array.from({ length: SKELETON_COUNT }, (_, index) => <div key={index} className={styles['skeleton-poster']} />)}
+            </div>
+        </div>
+    </MainNavBars>
 );
 
 LibraryFallback.propTypes = Library.propTypes;

@@ -131,6 +131,8 @@ const en = {
     SOURCE_ISSUE_TONEMAP: 'HDR shown as SDR',
     SOURCE_FAILED_SWITCHING: 'Source failed: trying the next one',
     SOURCE_SWITCHING: 'Switching source',
+    ADDONS_LOADING_ONE: '1 add-on is still loading',
+    ADDONS_LOADING_MANY: '{{count}} add-ons are still loading',
     CLIPBOARD_NO_URL: 'Clipboard does not contain a valid URL or magnet link.',
     TV_SERVER_UNAVAILABLE: 'On a TV, the streaming server runs on your PC. Enter its address (e.g. http://192.168.0.10:11470) to play torrents.',
     TV_SERVER_SET_ADDRESS: "Enter the PC's address",
@@ -433,6 +435,8 @@ const pt = {
     SOURCE_ISSUE_TONEMAP: 'HDR exibido como SDR',
     SOURCE_FAILED_SWITCHING: 'A fonte falhou: tentando a próxima',
     SOURCE_SWITCHING: 'Trocando de fonte',
+    ADDONS_LOADING_ONE: '1 add-on ainda carregando',
+    ADDONS_LOADING_MANY: '{{count}} add-ons ainda carregando',
     CLIPBOARD_NO_URL: 'A área de transferência não tem um endereço ou link magnet válido.',
     // Missing from the Portuguese translations (they came up in English).
     SETTINGS_ACCOUNT_GUEST: 'Convidado',

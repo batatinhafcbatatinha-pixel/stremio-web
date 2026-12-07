@@ -231,7 +231,7 @@ const Streams = ({ streams, video, videoId, type, canMarkWatched, title, onBack,
         }
     }, [hasLastUsed]);
 
-    const loadingLabel = `${loadingCount} ${t('MOBILE_ADDONS_LOADING')}`;
+    const loadingLabel = t(loadingCount === 1 ? 'ADDONS_LOADING_ONE' : 'ADDONS_LOADING_MANY', { count: loadingCount });
     const heading = video !== null || typeof title === 'string' ?
         [video !== null ? getEpisodeLabel(video) : null, title ?? video?.title].filter((part) => typeof part === 'string' && part.length > 0).join(' · ')
         :
