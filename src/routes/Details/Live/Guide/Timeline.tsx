@@ -10,6 +10,7 @@ import LiveFlag from 'stremio/components/LiveFlag';
 import getProgrammeKey from 'stremio/common/EPG/getProgrammeKey';
 import useFormatters from 'stremio/common/EPG/useFormatters';
 import useReveal from 'stremio/common/EPG/useReveal';
+import { isTV } from 'stremio/common/Platform/device';
 import useLiveVisible from 'stremio/common/EPG/useLiveVisible';
 import getScrollParent from 'stremio/common/getScrollParent';
 import { scrollToFraction } from 'stremio/common/EPG/scroll';
@@ -155,6 +156,9 @@ const Timeline = ({ programmes, now, selectedKey, nowToken, fitToken, scale, onS
                             title={`${programme.title} · ${timeRange(programme)}`}
                             aria-pressed={key === selectedKey}
                             aria-current={live ? 'true' : undefined}
+                            // TV: the page starts on the programme on air (or the next one),
+                            // not on a past block at the top of the view.
+                            data-autofocus={isTV && key === selectedKey ? true : undefined}
                             aria-label={`${programme.title}, ${timeRange(programme)}`}
                             data-key={key}
                             data-minutes={length}
