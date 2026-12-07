@@ -72,7 +72,10 @@ const Board = () => {
     }), [liveTvContinueWatching.items]);
     // Big highlight at the top, as in every streaming app. Without one from the
     // core, the first catalog's titles that have a backdrop and a synopsis.
+    // "Show Spotlight" off: none at all (the fallback below used to bring it back).
+    const spotlightEnabled = profile.settings.boardSpotlight?.enabled !== false;
     const spotlightItems = React.useMemo(() => {
+        if (!spotlightEnabled) return [];
         if (board.spotlight?.type === 'Ready' && board.spotlight.content.filter(byType(filter)).length > 0) return board.spotlight.content.filter(byType(filter));
         const first = board.catalogs.find((catalog) => catalog.content?.type === 'Ready' && byType(filter)(catalog));
         if (!first) return [];
@@ -80,8 +83,8 @@ const Board = () => {
             .filter(byType(filter))
             .filter((item) => typeof item.background === 'string' && typeof item.description === 'string' && item.description.length > 0 && item.deepLinks)
             .slice(0, SPOTLIGHT_FALLBACK_ITEMS);
-    }, [board.spotlight, board.catalogs, filter]);
-    const spotlightVisible = spotlightItems.length > 0 || board.spotlight?.type === 'Loading';
+    }, [board.spotlight, board.catalogs, filter, spotlightEnabled]);
+    const spotlightVisible = spotlightItems.length > 0 || (spotlightEnabled && board.spotlight?.type === 'Loading');
     const boardCatalogsOffset =
         (spotlightVisible ? 1 : 0) +
         (continueWatchingPreview.items.length > 0 ? 1 : 0) +
