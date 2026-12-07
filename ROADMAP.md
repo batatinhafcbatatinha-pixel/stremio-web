@@ -22,7 +22,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[TV]** Ambiente de build/sideload Tizen: `pnpm run build:tizen` gera e assina o `StremioFork.wgt`; passo a passo no README. Instalado e testado na Samsung UN55DU7700 (Tizen 9, Chrome 120, 1920x1080) em 04/12/2026. O script usa o `tz` do Tizen Studio 6 (o CLI `tizen` antigo continua aceito). O certificado precisa ser **Samsung** (Certificate Manager, conta Samsung, DUID da TV): com o distribuidor público do Tizen a TV recusa com "Invalid certificate chain".
 - [x] **[TV]** Mapear o que o `TizenVideo` (AVPlay) expõe hoje (ver [Mapeamento do player da Samsung](#mapeamento-do-player-da-samsung)). Achado: o `onerror` do AVPlay não era tratado, então erro no meio do vídeo não aparecia nem trocava de fonte; corrigido.
 - [ ] **[TV]** Levantar modelo/ano da TV alvo e matriz de codecs/HDR/áudio suportados.
-- [ ] **[TV]** Validar se é possível ler frames decodificados do AVPlay (define viabilidade de preview gerado na TV e shaders).
+- [x] **[TV]** Validar se é possível ler frames decodificados do AVPlay (define viabilidade de preview gerado na TV e shaders). *Medido na Samsung (Tizen 9) em 07/12/2026: o AVPlay e até o `<video>` comum desenham num plano de hardware, e a página lê só preto. Mas a TV tem WebCodecs (H.264, HEVC e VP9 em 1080p, por hardware, 141 quadros/s): decodificando os quadros na página e desenhando num canvas 2D, o WebGL2 recebe a imagem real a 41 quadros/s em 1080p. O `VideoFrame` direto no WebGL custa 250 ms por quadro e o WebGPU não tem adaptador, então o caminho é o canvas 2D.*
 
 ## P1 — Player e navegação na TV (prioridade máxima)
 
@@ -182,9 +182,9 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 > AVPlay não expõe API pública para shaders na saída de vídeo. Tudo aqui depende do resultado do P0.
 
 ### 20. Arquitetura de 3 modos de reprodução
-- [ ] **[TV]** Modo 1 — *Native Player* (AVPlay): compatibilidade, eficiência, HDR nativo. Padrão.
-- [ ] **[TV]** Modo 2 — *Enhanced Renderer*: renderer WebGL próprio com shaders, só se der para acessar frames sem prejudicar decodificação.
-- [ ] **[ALL]** Modo 3 — *External Processing*: servidor opcional no PC rodando mpv (shaders, Anime4K, tone mapping) e enviando o resultado para a TV.
+- [x] **[TV]** Modo 1 — *Native Player* (AVPlay): compatibilidade, eficiência, HDR nativo. Padrão. *(é o player de hoje)*
+- [ ] **[TV]** Modo 2 — *Enhanced Renderer*: renderer WebGL próprio com shaders, só se der para acessar frames sem prejudicar decodificação. *Viável só para filtros leves. Medido na Samsung com os shaders oficiais (540p ampliado para 1080p): sem shader 37 quadros/s; Anime4K C rápido 8,6; A rápido 5,5; A rápido em 720p 3,1. O GPU da TV não aguenta Anime4K em tempo real; nitidez e debanding de uma passada cabem. Caminho: o servidor de streaming entrega o vídeo em HLS (segmentos MPEG-TS, vídeo copiado); a TV separa o H.264 dos segmentos, decodifica com WebCodecs e desenha com shaders; o som e o relógio vêm do player de sempre por baixo.*
+- [ ] **[ALL]** Modo 3 — *External Processing*: servidor opcional no PC rodando mpv (shaders, Anime4K, tone mapping) e enviando o resultado para a TV. *Precisa de um PC com GPU de verdade: aplicar os shaders, recodificar (NVENC/QSV) e mandar em HLS para a TV. O PC de testes (i5-4210U, HD 4400, GeForce 820M sem NVENC nem Vulkan) não dá conta nem do Anime4K na própria tela; o ffmpeg que vem junto (4.4) não tem libplacebo.*
 
 ### 21. Shaders / filtros (Modos 2 e 3)
 - [ ] **[ALL]** Anime4K (Fast e HQ), FSRCNNX, RAVU, SSimSuperRes. *(Anime4K feito no app de Windows — mpv com os shaders oficiais — e no navegador — os mesmos shaders em WebGL2 sobre o vídeo, mesmos modos; nas TVs não dá: Tizen e webOS tocam pelo player nativo, que não entrega os quadros para a página)*
