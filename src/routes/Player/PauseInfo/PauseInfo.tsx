@@ -17,7 +17,6 @@ type Props = {
 };
 
 const MAX_SCENE = 4;
-const MAX_CARDS = 8;
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
 
@@ -50,8 +49,9 @@ const PauseInfo = ({ className, metaItem, videoId, subtitlesUrl, timeMs, dubbed 
     const [logoFailed, setLogoFailed] = useState(false);
     const xray = useXray(true, metaItem as Parameters<typeof useXray>[1], videoId, subtitlesUrl, timeMs, dubbed);
     if (info === null || info.name.length === 0) return null;
+    // Only who the last minutes of dialogue named: the whole cast showed
+    // people who were nowhere in the scene.
     const scene = xray !== null ? xray.scene.slice(0, MAX_SCENE) : [];
-    const rest = xray !== null ? xray.cast.slice(0, MAX_CARDS - scene.length) : [];
     return (
         <div className={classNames(className, styles['pause-info'])}>
             <div className={styles['label']}>{t('PAUSE_INFO_WATCHING')}</div>
@@ -90,35 +90,19 @@ const PauseInfo = ({ className, metaItem, videoId, subtitlesUrl, timeMs, dubbed 
             }
             {
                 xray !== null ?
-                    <div className={styles['xray']}>
-                        {
-                            scene.length > 0 ?
-                                <div className={styles['xray-group']}>
-                                    <div className={styles['xray-title']}>{t('XRAY_IN_SCENE')}</div>
-                                    <div className={styles['cast-row']}>
-                                        {scene.map((member) => <CastCard key={member.actor} member={member} />)}
-                                    </div>
+                    scene.length > 0 ?
+                        <div className={styles['xray']}>
+                            <div className={styles['xray-group']}>
+                                <div className={styles['xray-title']}>{t(xray.dubbed ? 'XRAY_VOICES_DUBBED' : 'XRAY_IN_SCENE')}</div>
+                                <div className={styles['cast-row']}>
+                                    {scene.map((member) => <CastCard key={member.actor} member={member} />)}
                                 </div>
-                                :
-                                null
-                        }
-                        {
-                            rest.length > 0 ?
-                                <div className={styles['xray-group']}>
-                                    <div className={styles['xray-title']}>{t(xray.dubbed ? 'XRAY_VOICES_DUBBED' : xray.voices ? 'XRAY_VOICES' : 'LINKS_CAST')}</div>
-                                    <div className={styles['cast-row']}>
-                                        {rest.map((member) => <CastCard key={member.actor} member={member} />)}
-                                    </div>
-                                </div>
-                                :
-                                null
-                        }
-                    </div>
-                    :
-                    info.cast.length > 0 ?
-                        <div className={styles['people']}><span className={styles['people-label']}>{t('LINKS_CAST')}</span>{info.cast.join(', ')}</div>
+                            </div>
+                        </div>
                         :
                         null
+                    :
+                    null
             }
         </div>
     );

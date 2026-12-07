@@ -42,10 +42,22 @@
             }
 
             // TV: the button the remote is on (↓ from the video).
+            // A filled white circle: an outline on the rounded button was
+            // drawn as two brackets by the TV's browser.
+            :global(html.tv) & {
+                border-radius: 50%;
+                transition: background-color 120ms ease, transform 120ms ease;
+            }
+
             :global(html.tv) &:focus {
-                outline: 0.25rem solid #ffffff;
-                outline-offset: 0.15rem;
-                background-color: var(--surface-background-color);
+                outline: none;
+                background-color: #ffffff;
+                transform: scale(1.12);
+
+                .icon {
+                    color: #111111;
+                    opacity: 1;
+                }
             }
 
             &:global(.disabled) {

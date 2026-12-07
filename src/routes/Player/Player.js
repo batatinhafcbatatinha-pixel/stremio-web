@@ -480,6 +480,17 @@ const Player = () => {
         setBarFocused(false);
         if (controlBarRef.current?.contains(document.activeElement)) document.activeElement.blur();
     }, []);
+    // However the focus got into the bar (↓ from the seek bar landed on
+    // Play), the bar's arrows take over: → did nothing there before.
+    React.useEffect(() => {
+        const bar = controlBarRef.current;
+        if (!isTV || bar === null) return undefined;
+        const onFocusIn = (event) => {
+            if (controlBarButtons().includes(event.target)) setBarFocused(true);
+        };
+        bar.addEventListener('focusin', onFocusIn);
+        return () => bar.removeEventListener('focusin', onFocusIn);
+    }, [controlBarButtons]);
 
     const HOLD_DELAY = 400;
 
@@ -1872,13 +1883,6 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     <div className={classnames(styles['layer'], styles['background-layer'])}>
                         <img className={styles['image']} src={metaItemContent?.background} />
                     </div>
-                    :
-                    null
-            }
-            {
-                // TV: while choosing where to jump, what OK and Back do.
-                isTV && keyboardSeekTime !== null ?
-                    <div className={styles['scrub-hint']} role={'status'}>{t('PLAYER_SCRUB_HINT')}</div>
                     :
                     null
             }
