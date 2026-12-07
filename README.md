@@ -131,7 +131,7 @@ Anote o nome do aparelho que aparece em `sdb devices`.
 npx pnpm@11 install
 npx pnpm@11 run build:tizen -- --profile stremio-fork
 ```
-O `.wgt` assinado fica em `dist-tizen/`.
+O `.wgt` assinado fica em `dist-tizen/`. Antes, gere uma vez o núcleo das TVs (`core-legacy/`, o mesmo da LG; veja o passo do `build-core-legacy.js` na seção da LG): ele roda nas Samsung com navegador antigo (até 2022) e é lido por XHR, porque o app abre de `file://`.
 
 **6. Instale**
 ```

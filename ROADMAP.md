@@ -314,9 +314,10 @@ Pacote `.ipk` (`pnpm run build:webos`), passo a passo no README. Testado numa LG
 
 ### Samsung (o que a LG ensinou)
 
-- [ ] Usar no `build:tizen` o mesmo núcleo sem reference types e a leitura por XHR: as Samsung até 2022
-  têm navegador anterior ao Chrome 96 e o app também roda de `file://`.
-- [ ] Testar numa Samsung real (pacote pronto, nunca instalado).
+- [x] O `build:tizen` usa o mesmo núcleo sem reference types, a leitura do `.wasm` por XHR e o CSS sem
+  `color-mix()` da LG: as Samsung até 2022 têm navegador anterior ao Chrome 96 e o app roda de `file://`.
+  Testado numa Samsung com Tizen 9 (Chrome 120): abre, cores certas, posters em 8 s.
+- [x] Testar numa Samsung real.
 
 ### Depois
 

@@ -74,7 +74,7 @@ const main = () => {
     if (!fs.existsSync(path.join(legacyCore, 'stremio_core_web_bg.wasm'))) {
         throw new Error('core-legacy/ not found: run node scripts/build-core-legacy.js first (see scripts/build-webos.js)');
     }
-    if (!skipBuild) execSync('node node_modules/webpack/bin/webpack.js --mode production', { cwd: ROOT, stdio: 'inherit', env: { ...process.env, CORE_WEB_DIR: legacyCore } });
+    if (!skipBuild) execSync('node node_modules/webpack/bin/webpack.js --mode production', { cwd: ROOT, stdio: 'inherit', env: { ...process.env, CORE_WEB_DIR: legacyCore, LEGACY_CSS: '1' } });
     if (!fs.existsSync(path.join(BUILD, 'index.html'))) throw new Error('build/index.html not found: run without --skip-build');
 
     fs.rmSync(OUT, { recursive: true, force: true });
