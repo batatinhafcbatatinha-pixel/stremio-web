@@ -12,6 +12,7 @@ const { default: useInstallPrompt } = require('stremio/common/useInstallPrompt')
 const { withCoreSuspender } = require('stremio/common/CoreSuspender');
 const useStreamingServer = require('stremio/common/useStreamingServer');
 const { default: useAccountMenu } = require('stremio/common/useAccountMenu');
+const { isTV } = require('stremio/common/Platform/device');
 const styles = require('./styles.less');
 
 const NavMenuContent = ({ onClick, onClose }) => {
@@ -85,14 +86,23 @@ const NavMenuContent = ({ onClick, onClose }) => {
                         </Button>
                         : null
                 }
-                <Button className={styles['nav-menu-option-container']} title={ t('PLAY_URL_MAGNET_LINK') } onClick={playClipboard}>
-                    <Icon className={styles['icon']} name={'magnet-link'} />
-                    <div className={styles['nav-menu-option-label']}>{ t('PLAY_URL_MAGNET_LINK') }</div>
-                </Button>
-                <Button className={styles['nav-menu-option-container']} title={ t('HELP_FEEDBACK') } href={'https://stremio.zendesk.com/'} target={'_blank'} rel={'noreferrer'}>
-                    <Icon className={styles['icon']} name={'help'} />
-                    <div className={styles['nav-menu-option-label']}>{ t('HELP_FEEDBACK') }</div>
-                </Button>
+                {
+                    // TV: no clipboard to play from, and Help only opens the
+                    // TV's browser (leaving the app).
+                    !isTV ?
+                        <React.Fragment>
+                            <Button className={styles['nav-menu-option-container']} title={ t('PLAY_URL_MAGNET_LINK') } onClick={playClipboard}>
+                                <Icon className={styles['icon']} name={'magnet-link'} />
+                                <div className={styles['nav-menu-option-label']}>{ t('PLAY_URL_MAGNET_LINK') }</div>
+                            </Button>
+                            <Button className={styles['nav-menu-option-container']} title={ t('HELP_FEEDBACK') } href={'https://stremio.zendesk.com/'} target={'_blank'} rel={'noreferrer'}>
+                                <Icon className={styles['icon']} name={'help'} />
+                                <div className={styles['nav-menu-option-label']}>{ t('HELP_FEEDBACK') }</div>
+                            </Button>
+                        </React.Fragment>
+                        :
+                        null
+                }
             </div>
         </div>
     );

@@ -14,6 +14,7 @@ import { useCore } from 'stremio/core';
 import useRowMenu from 'stremio/common/useRowMenu';
 import useStreamPlay from './useStreamPlay';
 import usePlayOnDevice from 'stremio/routes/Player/usePlayOnDevice';
+import { isTV } from 'stremio/common/Platform/device';
 import styles from './Stream.less';
 
 type Props = {
@@ -225,7 +226,8 @@ const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServ
                 </Button>
             ))}
             {
-                externalPlayer?.streaming ?
+                // TV: no clipboard to copy to.
+                externalPlayer?.streaming && !isTV ?
                     <Button className={styles['menu-option']} title={t('CTX_COPY_STREAM_LINK')} data-link={'streaming'} onClick={onCopy}>
                         <Icon className={styles['menu-icon']} name={'link'} />
                         <div className={styles['menu-label']}>{t('CTX_COPY_STREAM_LINK')}</div>
@@ -234,7 +236,7 @@ const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServ
                     null
             }
             {
-                externalPlayer?.magnet ?
+                externalPlayer?.magnet && !isTV ?
                     <Button className={styles['menu-option']} title={t('CTX_COPY_MAGNET_LINK')} data-link={'magnet'} onClick={onCopy}>
                         <Icon className={styles['menu-icon']} name={'magnet-link'} />
                         <div className={styles['menu-label']}>{t('CTX_COPY_MAGNET_LINK')}</div>

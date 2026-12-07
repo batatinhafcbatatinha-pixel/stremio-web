@@ -4,6 +4,7 @@ import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePlatform, useToast } from 'stremio/common';
 import { Group, LinkRow, Row, RowButton } from '../components';
+import { isTV } from 'stremio/common/Platform/device';
 import styles from './Help.less';
 
 type Props = {
@@ -50,9 +51,15 @@ const Help = ({ streamingServer }: Props) => {
                         </Row>
                     ))
                 }
-                <Row rowId={'copyDetails'} variant={'end'}>
-                    <RowButton label={t('SETTINGS_COPY_DETAILS')} onClick={onCopyDetails} />
-                </Row>
+                {
+                    // TV: no clipboard to copy to.
+                    !isTV ?
+                        <Row rowId={'copyDetails'} variant={'end'}>
+                            <RowButton label={t('SETTINGS_COPY_DETAILS')} onClick={onCopyDetails} />
+                        </Row>
+                        :
+                        null
+                }
             </Group>
             <Group title={t('SETTINGS_GROUP_LEGAL')}>
                 <LinkRow label={t('TERMS_OF_SERVICE')} href={'https://www.stremio.com/tos'} />

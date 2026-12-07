@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useDiscord, usePlatform, useShortcuts } from 'stremio/common';
 import { useProfiles } from 'stremio/common/useProfiles';
 import { PAGES } from './constants';
+import { isTV } from 'stremio/common/Platform/device';
 import isTraktAuthenticated from './isTraktAuthenticated';
 import { isCacheLocationSupported } from './Streaming/useCacheLocation';
 import type { SettingsGroup } from './useSettingsPages';
@@ -138,7 +139,7 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
                     { terms: [`${t('SETTINGS_ACCOUNT_DELETION')} ${t('SETTINGS_DELETE_ACCOUNT')} delete remove close request`], label: t('SETTINGS_DELETE_ACCOUNT'), page: PAGES.ACCOUNT, row: 'deletion' },
                 ] : []),
             ],
-            [PAGES.SHORTCUTS]: shortcutGroups.flatMap(({ label, shortcuts }) => [
+            [PAGES.SHORTCUTS]: isTV ? [] : shortcutGroups.flatMap(({ label, shortcuts }) => [
                 { terms: [`${t(label)} keyboard`], label: t(label), page: PAGES.SHORTCUTS },
                 ...shortcuts.map((shortcut) => row(PAGES.SHORTCUTS, shortcut.name, t(shortcut.label), SHORTCUT_KEYS[shortcut.name])),
             ]),
@@ -150,7 +151,7 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
                 row(PAGES.HELP, 'vBuild', t('SETTINGS_BUILD_VERSION')),
                 ...(serverSettings?.serverVersion ? [row(PAGES.HELP, 'vServer', t('SETTINGS_SERVER_VERSION'))] : []),
                 ...(typeof shell.state.version === 'string' ? [row(PAGES.HELP, 'vShell', t('SETTINGS_SHELL_VERSION'))] : []),
-                row(PAGES.HELP, 'copyDetails', t('SETTINGS_COPY_DETAILS')),
+                ...(isTV ? [] : [row(PAGES.HELP, 'copyDetails', t('SETTINGS_COPY_DETAILS'))]),
                 { terms: [t('SETTINGS_GROUP_LEGAL')], label: t('SETTINGS_GROUP_LEGAL'), page: PAGES.HELP },
                 { terms: [t('TERMS_OF_SERVICE')], label: t('TERMS_OF_SERVICE'), page: PAGES.HELP },
                 { terms: [t('PRIVACY_POLICY')], label: t('PRIVACY_POLICY'), page: PAGES.HELP },

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { usePlatform, useProfile } from 'stremio/common';
 import { useProfiles } from 'stremio/common/useProfiles';
 import { PAGES } from './constants';
+import { isTV } from 'stremio/common/Platform/device';
 import useInstalled from './useInstalled';
 
 type SettingsPage = {
@@ -72,7 +73,8 @@ const useSettingsPages = () => {
                 id: 'help',
                 label: t('SETTINGS_GROUP_HELP'),
                 pages: [
-                    ...(!platform.isMobile ? [{ id: PAGES.SHORTCUTS, icon: 'keyboard', label: t('SETTINGS_NAV_SHORTCUTS'), scope: null }] : []),
+                    // TV: keyboard shortcuts (Ctrl, Space, Esc) mean nothing on a remote.
+                    ...(!platform.isMobile && !isTV ? [{ id: PAGES.SHORTCUTS, icon: 'keyboard', label: t('SETTINGS_NAV_SHORTCUTS'), scope: null }] : []),
                     { id: PAGES.HELP, icon: 'help', label: t('SETTINGS_NAV_HELP_AND_ABOUT'), scope: null },
                 ],
             },

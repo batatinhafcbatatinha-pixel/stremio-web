@@ -14,6 +14,7 @@ import { withCoreSuspender } from 'stremio/common/CoreSuspender';
 import { useTranslation } from 'react-i18next';
 import classnames from 'classnames';
 import { Link } from 'react-router-dom';
+import { isTV } from 'stremio/common/Platform/device';
 import styles from './FloatingNavBar.less';
 
 type Props = {
@@ -132,14 +133,22 @@ const PillMenuDropdown = ({ onClose }: DropdownProps) => {
                     {profile.hasPremium && <SupporterBadge size={'icon-only'} />}
                 </Link>
             )}
-            <Button className={styles['profile-menu-item']} onClick={playClipboard}>
-                <Icon className={styles['profile-menu-icon']} name={'magnet-link'} />
-                <span>{t('PLAY_URL_MAGNET_LINK')}</span>
-            </Button>
-            <a href={'https://stremio.zendesk.com/'} target={'_blank'} rel={'noreferrer'} className={styles['profile-menu-item']} onClick={onClose}>
-                <Icon className={styles['profile-menu-icon']} name={'help'} />
-                <span>{t('HELP_FEEDBACK')}</span>
-            </a>
+            {
+                // TV: no clipboard to play from, and Help only opens the browser.
+                !isTV ?
+                    <React.Fragment>
+                        <Button className={styles['profile-menu-item']} onClick={playClipboard}>
+                            <Icon className={styles['profile-menu-icon']} name={'magnet-link'} />
+                            <span>{t('PLAY_URL_MAGNET_LINK')}</span>
+                        </Button>
+                        <a href={'https://stremio.zendesk.com/'} target={'_blank'} rel={'noreferrer'} className={styles['profile-menu-item']} onClick={onClose}>
+                            <Icon className={styles['profile-menu-icon']} name={'help'} />
+                            <span>{t('HELP_FEEDBACK')}</span>
+                        </a>
+                    </React.Fragment>
+                    :
+                    null
+            }
         </div>
     );
 };
