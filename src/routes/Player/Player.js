@@ -39,6 +39,8 @@ const { default: SideDrawerButton } = require('./SideDrawerButton');
 const { default: SideDrawer } = require('./SideDrawer');
 const { default: PauseInfo } = require('./PauseInfo');
 const usePlayer = require('./usePlayer');
+const { usePlaybackPositionSync, startTimeFor } = require('./usePlaybackPositionSync');
+const formatTime = require('./ControlBar/SeekBar/formatTime');
 const { default: usePlayOnDevice } = require('./usePlayOnDevice');
 const { default: useCastDevice } = require('./useCastDevice');
 const { default: useKeyboardSeek } = require('./useKeyboardSeek');
@@ -564,6 +566,19 @@ const Player = () => {
     }, [canSeek, seekStart, seekEnd, video.state.duration, video.state.manifest]);
     const commitSeekRef = React.useRef(commitSeek);
     commitSeekRef.current = commitSeek;
+    // The exact point between the account's devices (not live TV, not in a
+    // party, where the room decides).
+    const positionVideoId = player.selected?.streamRequest?.path?.id ?? null;
+    usePlaybackPositionSync({
+        videoId: positionVideoId,
+        enabled: !isEpg && partyRoom === null && typeof positionVideoId === 'string',
+        time: video.state.time,
+        duration: video.state.duration,
+        paused: video.state.paused,
+        libraryItem: player.libraryItem ?? null,
+        seekTo: (time) => commitSeekRef.current(time),
+        notify: (time) => toast.show({ type: 'info', title: t('RESUMED_FROM_OTHER_DEVICE', { time }), timeout: 5000 }),
+    });
     const {
         time: keyboardSeekTime,
         seekBy: seekByKeyboard,
@@ -885,19 +900,27 @@ const Player = () => {
         video.unload();
 
         if (player.selected && player.stream?.type === 'Ready' && streamingServer.settings?.type !== 'Loading' && !waitingForTorrentEpisode) {
+            const videoId = player.selected.streamRequest?.path?.id ?? null;
+            const libraryItem = player.libraryItem ?? null;
+            // The core's point, or the exact one another device synced when it
+            // is newer (usePlaybackPositionSync).
+            const start = isEpg || videoId === null ?
+                { time: 0, fromOtherDevice: false }
+                : partyRoom !== null ?
+                    { time: libraryItem !== null && libraryItem.state.video_id === videoId ? libraryItem.state.timeOffset : 0, fromOtherDevice: false }
+                    :
+                    startTimeFor({ videoId, libraryItem });
+            const startTime = start.time;
+            if (start.fromOtherDevice) {
+                toast.show({ type: 'info', title: t('RESUMED_FROM_OTHER_DEVICE', { time: formatTime(startTime) }), timeout: 5000 });
+            }
             video.load({
                 stream: {
                     ...player.stream.content,
                     subtitles: streamSubtitles
                 },
                 autoplay: true,
-                time: !isEpg && player.libraryItem !== null &&
-                    player.selected.streamRequest !== null &&
-                    player.selected.streamRequest.path !== null &&
-                    player.libraryItem.state.video_id === player.selected.streamRequest.path.id ?
-                    player.libraryItem.state.timeOffset
-                    :
-                    0,
+                time: startTime,
                 forceTranscoding: forceTranscoding || casting,
                 maxAudioChannels: settings.surroundSound ? 32 : 2,
                 audioPassthrough: platform.shell.capabilities.audioPassthrough ? settings.audioPassthrough : undefined,

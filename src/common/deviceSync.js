@@ -4,7 +4,10 @@
 // per-series choices, intro marks, shortcuts, filters, extensions...) travel
 // between the devices of the same account through the local service
 // (stremio-subgen /sync, on the PC). Library and progress already sync through
-// the Stremio account. Entry by entry, the most recent change wins.
+// the Stremio account; the exact playback point goes here too
+// (playbackPositions.js). Entry by entry, the most recent change wins.
+
+const { POSITIONS_KEY, mergePositions } = require('./playbackPositions');
 
 // What a person chose, not what fits one device (HDR, Anime4K, server address
 // and interface size stay on each device).
@@ -17,7 +20,14 @@ const SYNCED_KEYS = [
     'discover.filters',
     'stremioExtensions',
     'party.avatar',
+    POSITIONS_KEY,
 ];
+
+// Keys that hold one entry per title: the two copies are merged, so two
+// devices playing different titles do not overwrite each other.
+const MERGED_KEYS = {
+    [POSITIONS_KEY]: mergePositions,
+};
 
 const STAMPS_KEY = 'deviceSync.stamps'; // when each key last changed here
 const ENABLED_KEY = 'deviceSync.enabled';
@@ -60,8 +70,21 @@ const createDeviceSync = ({ storage, request, now = () => Date.now(), onApplied 
             if (!remote) return;
             known[key] = remote.updatedAt;
             const local = stamps[key] ?? 0;
-            if (remote.updatedAt <= local) return;
             const current = storage.getItem(key);
+            const merge = MERGED_KEYS[key];
+            // Merged keys: whichever copy is newer, both are combined.
+            if (merge && current !== null && remote.value !== null) {
+                const merged = merge(current, remote.value);
+                if (merged !== current) {
+                    setItem.call(storage, key, merged);
+                    changed.push(key);
+                }
+                // Entries only this device has go back up with the merge.
+                if (merged === remote.value) stamps = { ...stamps, [key]: Math.max(local, remote.updatedAt) };
+                else stamps = { ...stamps, [key]: Math.max(now(), local, remote.updatedAt + 1) };
+                return;
+            }
+            if (remote.updatedAt <= local) return;
             if (current !== remote.value) {
                 // First time this device meets the account's copy: what it
                 // had is kept aside, not lost.
@@ -172,9 +195,9 @@ const startDeviceSync = ({ serviceUrl, account }) => {
         }
     };
 
-    const onVisible = () => {
-        if (document.visibilityState === 'visible') run();
-    };
+    // Back on screen: what the others changed. Leaving (TV app closed, phone
+    // locked): what changed here goes up now, not 1.5 s later.
+    const onVisible = () => run();
     document.addEventListener('visibilitychange', onVisible);
     const interval = setInterval(run, PULL_EVERY_MS);
     run();
@@ -200,6 +223,7 @@ const subscribeDeviceSync = (listener) => {
     return () => statusListeners.delete(listener);
 };
 
+// The sync's promise, or undefined when sync is off.
 const syncNow = () => running?.run();
 
 const setSyncEnabled = (enabled) => {

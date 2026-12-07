@@ -68,7 +68,8 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 
 ### 4. Retomar reprodução (Smart Resume)
 - [x] **[ALL]** Retomar do ponto exato, inclusive trocando de fonte. *(o core já guarda o progresso por episódio, não por fonte; a troca automática de fonte mantém a posição)*
-- [ ] **[ALL]** Sincronização precisa entre dispositivos.
+- [x] **[ALL]** Sincronização precisa entre dispositivos. *(feito: o player grava o ponto exato (pausa, a cada 20 s, ao sair ou esconder o app) por episódio e aparelho, e a sincronização do serviço local junta título por título; ao abrir, vale o ponto mais novo, e um ponto que chega com o vídeo já aberto ainda move nos primeiros 20 s, com aviso. Nada é gravado antes de chegar o ponto dos outros aparelhos, para o começo do vídeo não apagar o que vai ser retomado. Testado nos dois sentidos entre o navegador e a Samsung, com a conta logada: 5:04 e 8:04 do navegador na TV, 2:34 da TV no navegador)*
+  - [ ] Às vezes aparecem dois avisos (o ponto que o aparelho já tinha e, logo depois, o mais novo).
 
 ### 5. Skip Intro / Recap / Créditos
 > No código do `stremio-web` existe só o botão (`IntroOutroPopup`, desde 2024-06) e as marcas na barra; ele só aparece se o core receber os tempos de abertura/créditos do servidor, o que quase nunca acontece. Na prática, o recurso não existe.

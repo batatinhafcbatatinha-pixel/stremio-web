@@ -99,4 +99,27 @@ describe('device sync', () => {
         await engine.sync();
         expect(engine.status()).toMatchObject({ state: 'error', error: 'offline' });
     });
+
+    it('merges playback positions title by title instead of replacing them', async () => {
+        const server = service();
+        let clock = 1000;
+        const now = () => clock;
+        const tv = new MemoryStorage();
+        const pc = new MemoryStorage();
+        const tvSync = createDeviceSync({ storage: tv, request: server.request, now });
+        const pcSync = createDeviceSync({ storage: pc, request: server.request, now });
+        tv.setItem('playback.positions', JSON.stringify({ 'tt1:1:1': { t: 60000, at: 1000, dev: 'tv' } }));
+        tvSync.markChanged('playback.positions');
+        await tvSync.sync();
+        // Meanwhile the PC played another title without seeing the TV's.
+        clock = 2000;
+        pc.setItem('playback.positions', JSON.stringify({ tt2: { t: 90000, at: 2000, dev: 'pc' } }));
+        pcSync.markChanged('playback.positions');
+        await pcSync.sync();
+        await tvSync.sync();
+        const both = { 'tt1:1:1': { t: 60000, at: 1000, dev: 'tv' }, tt2: { t: 90000, at: 2000, dev: 'pc' } };
+        expect(JSON.parse(pc.getItem('playback.positions'))).toEqual(both);
+        expect(JSON.parse(tv.getItem('playback.positions'))).toEqual(both);
+        expect(JSON.parse(server.entries['playback.positions'].value)).toEqual(both);
+    });
 });
