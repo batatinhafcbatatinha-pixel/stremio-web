@@ -136,7 +136,8 @@ const Guide = ({ channels, programs, loading, selectedDate, today, dayWindow, er
                                                 visibleStart={visibleStart}
                                                 visibleEnd={visibleEnd}
                                                 pixelsPerHour={pixelsPerHour}
-                                                selectedProgram={selectedProgram}
+                                                // Only the row that has it: the others (memo) skip re-rendering on each arrow.
+                                                selectedProgram={selectedProgram !== null && channelPrograms.includes(selectedProgram) ? selectedProgram : null}
                                                 onProgramClick={onProgramClick}
                                                 onProgramFocus={onProgramFocus}
                                             />

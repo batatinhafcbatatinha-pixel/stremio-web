@@ -23,6 +23,7 @@ const { default: Guide } = require('./Guide');
 const { default: DaySelector } = require('./Guide/DaySelector');
 const { default: ProgramPreview } = require('./Guide/ProgramPreview');
 const { default: useLiveTvGuide } = require('./useLiveTvGuide');
+const { isTV } = require('stremio/common/Platform/device');
 const styles = require('./styles');
 
 const SCROLL_TO_BOTTOM_THRESHOLD = 400;
@@ -128,8 +129,18 @@ const Discover = () => {
             return nextParams;
         }, { replace: true });
     }, [setQueryParams]);
+    // TV: the preview follows the focus once the arrows stop. Updating it on
+    // every press re-rendered the whole screen (~400 ms per arrow).
+    const epgFocusTimerRef = React.useRef(0);
+    React.useEffect(() => () => clearTimeout(epgFocusTimerRef.current), []);
     const onEpgProgramFocus = React.useCallback((program, channel) => {
-        setEpgSelection({ channelId: channel.id, start: program.startTime.getTime() });
+        const select = () => setEpgSelection({ channelId: channel.id, start: program.startTime.getTime() });
+        clearTimeout(epgFocusTimerRef.current);
+        if (isTV) {
+            epgFocusTimerRef.current = setTimeout(select, 150);
+        } else {
+            select();
+        }
     }, []);
 
     React.useEffect(() => {
