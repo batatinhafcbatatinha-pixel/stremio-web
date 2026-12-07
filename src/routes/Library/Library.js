@@ -97,8 +97,17 @@ const Library = ({ model }) => {
     return (
         <MainNavBars className={styles['library-container']} route={model}>
             {
-                profile.auth !== null ?
+                // Without an account the core still keeps a library on this
+                // device ("Add to library" works): show it instead of the
+                // sign-in page as soon as it has something.
+                profile.auth !== null || (library.selected !== null && library.catalog.length > 0) ?
                     <div className={styles['library-content']}>
+                        {
+                            profile.auth === null ?
+                                <div className={styles['guest-note']}>{t('LIBRARY_GUEST_LOCAL')}</div>
+                                :
+                                null
+                        }
                         <div className={styles['selectable-inputs-container']}>
                             <MultiselectMenu {...typeSelect} className={styles['select-input-container']} />
                             {
