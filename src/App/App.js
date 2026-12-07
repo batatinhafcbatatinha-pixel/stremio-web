@@ -4,6 +4,7 @@ require('spatial-navigation-polyfill');
 const { installFocusMemory, installFocusRecovery, watchInitialFocus } = require('stremio/common/tvFocus');
 const { installTvRowNav } = require('stremio/common/tvRowNav');
 const { installTvScrollReveal } = require('stremio/common/tvScrollReveal');
+const { languageToApply } = require('stremio/common/deviceLanguage');
 const { installTvExternalLinks } = require('stremio/common/Platform/tvOpenExternal');
 const { loadAnimations, applyAnimations } = require('stremio/common/animations');
 const { registerVoice } = require('stremio/common/tvVoice');
@@ -181,6 +182,17 @@ const App = () => {
             services.chromecast.off('stateChanged', onChromecastStateChange);
         };
     }, [services]);
+
+    // First run on a device: its own language instead of the default English.
+    React.useEffect(() => {
+        if (typeof profile.settings?.interfaceLanguage !== 'string') return;
+        const language = languageToApply(profile.settings.interfaceLanguage, navigator.language);
+        if (language === null) return;
+        core.transport.dispatch({
+            action: 'Ctx',
+            args: { action: 'UpdateSettings', args: { ...profile.settings, interfaceLanguage: language } },
+        });
+    }, [typeof profile.settings?.interfaceLanguage === 'string']);
 
     React.useEffect(() => {
         if (typeof profile.settings?.interfaceLanguage === 'string') {

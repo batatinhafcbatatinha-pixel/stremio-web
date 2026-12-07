@@ -43,7 +43,7 @@ const useAccountMenu = (onClose: () => void) => {
         try {
             const text = await navigator.clipboard.readText();
             if (!await handlePlayUrl(text)) {
-                toast.show({ type: 'error', title: 'Clipboard does not contain a valid URL or magnet link.', timeout: 5000 });
+                toast.show({ type: 'error', title: t('CLIPBOARD_NO_URL'), timeout: 5000 });
             }
         } catch (error) {
             console.error(error);

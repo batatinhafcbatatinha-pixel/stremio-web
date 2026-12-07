@@ -131,6 +131,7 @@ const en = {
     SOURCE_ISSUE_TONEMAP: 'HDR shown as SDR',
     SOURCE_FAILED_SWITCHING: 'Source failed: trying the next one',
     SOURCE_SWITCHING: 'Switching source',
+    CLIPBOARD_NO_URL: 'Clipboard does not contain a valid URL or magnet link.',
     TV_SERVER_UNAVAILABLE: 'On a TV, the streaming server runs on your PC. Enter its address (e.g. http://192.168.0.10:11470) to play torrents.',
     TV_SERVER_SET_ADDRESS: "Enter the PC's address",
     LIBRARY_GUEST_LOCAL: 'Without an account, your library stays on this device only. Sign in to keep it on all of them.',
@@ -432,6 +433,12 @@ const pt = {
     SOURCE_ISSUE_TONEMAP: 'HDR exibido como SDR',
     SOURCE_FAILED_SWITCHING: 'A fonte falhou: tentando a próxima',
     SOURCE_SWITCHING: 'Trocando de fonte',
+    CLIPBOARD_NO_URL: 'A área de transferência não tem um endereço ou link magnet válido.',
+    // Missing from the Portuguese translations (they came up in English).
+    SETTINGS_ACCOUNT_GUEST: 'Convidado',
+    SETTINGS_ACCOUNT_LOG_IN_SIGN_UP: 'Entrar ou criar conta',
+    // Shorter: cut in the settings search box on the TV.
+    SETTINGS_SEARCH: 'Buscar configuração',
     TV_SERVER_UNAVAILABLE: 'Na TV, o servidor de streaming roda no seu PC. Informe o endereço dele (ex.: http://192.168.0.10:11470) para tocar torrents.',
     TV_SERVER_SET_ADDRESS: 'Informar o endereço do PC',
     LIBRARY_GUEST_LOCAL: 'Sem conta, sua biblioteca fica só neste aparelho. Entre na sua conta para tê-la em todos.',

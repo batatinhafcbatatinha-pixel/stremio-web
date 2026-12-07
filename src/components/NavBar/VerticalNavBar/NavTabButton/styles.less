@@ -77,6 +77,14 @@
     }
 }
 
+// TV: the Portuguese names ("Biblioteca", "Calendário") were cut with "…":
+// less side padding and a slightly tighter letter, still one line.
+:global(html.tv) .nav-tab-button-container .label {
+    padding: 0 0.1rem;
+    letter-spacing: -0.01rem;
+    font-size: 0.75rem;
+}
+
 @media only screen and (max-width: @minimum) {
     .nav-tab-button-container {
         .label {
