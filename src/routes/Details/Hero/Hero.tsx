@@ -46,7 +46,8 @@ const Hero = ({ className, metaItem, video, libraryItem, compact = false, childr
                         <Facts
                             className={styles['facts']}
                             items={[
-                                metaItem.releaseInfo || (released !== null ? String(released.getFullYear()) : null),
+                                // A live channel has no release year (it showed the current one).
+                                metaItem.type === 'tv' ? null : metaItem.releaseInfo || (released !== null ? String(released.getFullYear()) : null),
                                 metaItem.runtime,
                             ]}
                             imdb={imdb}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { loadCast, type CastMember } from './cast';
 import { loadDubbing, withDubbing } from './dubbing';
 import { namedInScene, parseCues, type Cue } from './scene';
+import decodeEntities from 'stremio/common/decodeEntities';
 
 export type { CastMember } from './cast';
 export { parseCues, namedInScene, nameWords } from './scene';
@@ -52,7 +53,7 @@ export const useXray = (active: boolean, meta: Meta, videoId: string | null, sub
     const [cues, setCues] = useState<Cue[]>([]);
     const imdbId = meta?.id ?? '';
     const type = meta?.type ?? '';
-    const billing = useMemo(() => (meta?.links ?? []).filter((link) => link.category === 'Cast').map((link) => link.name), [meta]);
+    const billing = useMemo(() => (meta?.links ?? []).filter((link) => link.category === 'Cast').map((link) => decodeEntities(link.name)), [meta]);
     // The core keeps the genres in the links (category "Genres").
     const animation = isAnimation(meta?.genres ?? (meta?.links ?? []).filter((link) => link.category === 'Genres').map((link) => link.name));
     const name = meta?.name ?? '';

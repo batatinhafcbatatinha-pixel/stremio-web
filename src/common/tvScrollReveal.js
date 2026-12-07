@@ -7,6 +7,8 @@
 //   of it to the side menu or doing nothing.
 // - → from a title page's left side, with nothing to its right there, goes
 //   to the episode list (it was only reachable from "Similar").
+// - A focused item under a fixed or sticky bar (the top bar, a page's own
+//   header) is scrolled out from under it.
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const SCROLL_SHARE = 0.6;
@@ -77,9 +79,45 @@ const onKeyDown = (event) => {
     area.scrollBy({ top: (direction === 'down' ? 1 : -1) * area.clientHeight * SCROLL_SHARE, behavior: 'smooth' });
 };
 
+const REVEAL_MARGIN = 16;
+
+// The bottom of the fixed or sticky bar drawn over `element`'s top, or null.
+const coveringBottom = (element, doc) => {
+    const win = doc.defaultView;
+    const rect = element.getBoundingClientRect();
+    if (rect.height === 0 || rect.top < 0) return null;
+    const point = doc.elementFromPoint(rect.left + rect.width / 2, rect.top + 2);
+    if (point === null || element.contains(point) || point.contains(element)) return null;
+    for (let node = point; node !== null && node !== doc.body; node = node.parentElement) {
+        const position = win.getComputedStyle(node).position;
+        if (position === 'fixed' || position === 'sticky') return node.getBoundingClientRect().bottom;
+    }
+    return null;
+};
+
+const revealFocused = (event) => {
+    const element = event.target;
+    const doc = element?.ownerDocument;
+    const win = doc?.defaultView;
+    if (!win || !(element instanceof win.HTMLElement) || (win.location.hash || '').startsWith('#/player')) return;
+    // After the focus move's own scrolling.
+    win.requestAnimationFrame(() => {
+        if (doc.activeElement !== element) return;
+        const area = scrollParent(element);
+        const bottom = coveringBottom(element, doc);
+        if (area === null || bottom === null || area.scrollTop === 0) return;
+        const hidden = bottom - element.getBoundingClientRect().top;
+        if (hidden > 0) area.scrollBy({ top: -(hidden + REVEAL_MARGIN), behavior: 'smooth' });
+    });
+};
+
 const installTvScrollReveal = (win = window) => {
     win.addEventListener('keydown', onKeyDown, true);
-    return () => win.removeEventListener('keydown', onKeyDown, true);
+    win.document.addEventListener('focusin', revealFocused, true);
+    return () => {
+        win.removeEventListener('keydown', onKeyDown, true);
+        win.document.removeEventListener('focusin', revealFocused, true);
+    };
 };
 
 module.exports = { installTvScrollReveal, canScroll };

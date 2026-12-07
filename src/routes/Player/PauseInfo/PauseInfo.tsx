@@ -25,7 +25,6 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 const prettyQuotes = (text: string) => text.replace(/'([^']+)'/g, '‘$1’').replace(/"([^"]+)"/g, '“$1”');
 
 const CastCard = ({ member }: { member: CastMember }) => {
-    const { t } = useTranslation();
     const [failed, setFailed] = useState(false);
     return (
         <div className={styles['cast-card']}>

@@ -6,13 +6,14 @@ const PropTypes = require('prop-types');
 const classnames = require('classnames');
 const { default: Icon } = require('@stremio/stremio-icons/react');
 const { default: Image } = require('stremio/components/Image');
+const { default: AddonMonogram } = require('stremio/components/AddonMonogram');
 const styles = require('./styles');
 
 const AddonDetails = ({ className, id, name, version, logo, description, types, transportUrl, official, receivesWatchActivity }) => {
     const { t } = useTranslation();
     const renderLogoFallback = React.useCallback(() => (
-        <Icon className={styles['icon']} name={'addons'} />
-    ), []);
+        <AddonMonogram className={styles['icon']} name={typeof name === 'string' && name.length > 0 ? name : String(id)} />
+    ), [name, id]);
     return (
         <div className={classnames(className, styles['addon-details-container'])}>
             <div className={styles['title-container']}>

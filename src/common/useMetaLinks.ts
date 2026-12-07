@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import CONSTANTS from 'stremio/common/CONSTANTS';
 import routesRegexp from 'stremio/common/routesRegexp';
+import decodeEntities from 'stremio/common/decodeEntities';
 
 export type MetaLink = {
     label: string,
@@ -69,10 +70,10 @@ const useMetaLinks = (links: Link[] | null | undefined): MetaLinks => {
                 // path "///search": genres, cast and directors were dropped.
                 const pathname = url.pathname.replace(/^\/{2,}/, '/');
                 if (ALLOWED_REDIRECTS.some((regexp) => regexp.test(pathname))) {
-                    push(link.category, { label: link.name, href: `#${pathname}${url.search}` });
+                    push(link.category, { label: decodeEntities(link.name), href: `#${pathname}${url.search}` });
                 }
             } else if (url.hostname.length > 0) {
-                push(link.category, { label: link.name, href: toWarningHref(link.url) });
+                push(link.category, { label: decodeEntities(link.name), href: toWarningHref(link.url) });
             }
         });
 

@@ -5,15 +5,7 @@
 const MAX_PEOPLE = 4;
 const MAX_GENRES = 3;
 
-// Cinemeta sends some names with HTML entities ("O&apos;Dea").
-const ENTITIES = { amp: '&', apos: '\'', quot: '"', lt: '<', gt: '>', nbsp: ' ' };
-const decodeEntities = (value) => value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code) => {
-    if (code[0] === '#') {
-        const point = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-        return Number.isFinite(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : match;
-    }
-    return ENTITIES[code.toLowerCase()] ?? match;
-});
+const decodeEntities = require('stremio/common/decodeEntities');
 
 const namesIn = (links, category) => (Array.isArray(links) ? links : [])
     .filter((link) => link && link.category === category && typeof link.name === 'string')

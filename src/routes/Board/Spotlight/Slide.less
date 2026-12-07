@@ -56,6 +56,16 @@
         }
     }
 
+    // TV: the title (logo) focused glows instead of sitting in a rectangle.
+    :global(html.tv) & .title:focus {
+        outline: none;
+        border-radius: 0.75rem;
+
+        .logo {
+            filter: drop-shadow(0 0 0.6rem rgba(255, 255, 255, 0.85));
+        }
+    }
+
     .facts {
         justify-content: flex-start;
         gap: 0.25rem 2rem;

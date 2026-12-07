@@ -20,8 +20,11 @@
     padding: 1rem;
     overflow: visible;
 
+    // Grows from its bottom edge: grown from the centre, the poster and its
+    // ring covered the title under it.
     :global(html.tv) & .poster-container {
         transition: transform 150ms ease-out;
+        transform-origin: center bottom;
     }
 
     :global(html.tv) &:focus-within {

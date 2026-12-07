@@ -5,6 +5,7 @@ const { installFocusMemory, installFocusRecovery, watchInitialFocus } = require(
 const { installTvRowNav } = require('stremio/common/tvRowNav');
 const { installTvScrollReveal } = require('stremio/common/tvScrollReveal');
 const { languageToApply } = require('stremio/common/deviceLanguage');
+const { onHomeBack } = require('stremio/common/tvHomeBack');
 const { installTvExternalLinks } = require('stremio/common/Platform/tvOpenExternal');
 const { loadAnimations, applyAnimations } = require('stremio/common/animations');
 const { registerVoice } = require('stremio/common/tvVoice');
@@ -143,12 +144,17 @@ const App = () => {
         const onKeyDown = (event) => {
             if (isRemoteBack(event) && !event.defaultPrevented && !isModalOpen()) {
                 event.preventDefault();
+                // The Home has nothing before it: to its top, then exit.
+                if (isTV && (location.pathname === '/' || location.pathname === '/board')) {
+                    onHomeBack();
+                    return;
+                }
                 goBack();
             }
         };
         document.addEventListener('keydown', onKeyDown);
         return () => document.removeEventListener('keydown', onKeyDown);
-    }, [inPlayer, goBack]);
+    }, [inPlayer, goBack, location.pathname]);
 
     React.useEffect(() => {
         const prevPath = previousPathRef.current;

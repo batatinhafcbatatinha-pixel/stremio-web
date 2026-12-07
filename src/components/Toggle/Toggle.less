@@ -46,3 +46,16 @@
 :global(html.tv) .toggle-container:not(:global(.checked)) .toggle {
     box-shadow: inset 0 0 0 0.125rem color-mix(in srgb, var(--foreground-color-primary) 35%, transparent);
 }
+
+// TV: the focus as a ring hugging the pill, not a rectangle around the box.
+:global(html.tv) .toggle-container {
+    border-radius: @height;
+
+    &:focus {
+        outline: none;
+
+        .toggle {
+            box-shadow: 0 0 0 0.25rem var(--foreground-color-primary);
+        }
+    }
+}

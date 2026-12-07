@@ -53,6 +53,14 @@ const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServ
     const { href, target, download, external, play } = useStreamPlay(stream, playerType, { videoId, videoReleased, canMarkWatched, onPlay });
     const externalPlayer = stream.deepLinks?.externalPlayer;
     const name = stream.name || addonName;
+    // Chips that repeat what the source's own text says ("480p", the size)
+    // showed it twice.
+    const shownChips = useMemo(() => {
+        if (!Array.isArray(chips)) return [];
+        const squash = (text: string) => text.toLowerCase().replace(/[\s,.]+/g, '');
+        const own = squash(`${stream.name ?? ''} ${stream.description ?? ''}`);
+        return chips.filter((chip) => chip.translate || !own.includes(squash(chip.label)));
+    }, [chips, stream.name, stream.description]);
     const lastUsed = stream.lastUsed === true;
     const progress = typeof stream.progress === 'number' && stream.progress > 0 ? stream.progress : null;
     const thumbnail = typeof stream.thumbnail === 'string' && stream.thumbnail.length > 0 ? stream.thumbnail : null;
@@ -166,9 +174,9 @@ const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServ
                         null
                 }
                 {
-                    Array.isArray(chips) && chips.length > 0 ?
+                    shownChips.length > 0 ?
                         <div className={styles['chips']}>
-                            {chips.map((chip, index) => (
+                            {shownChips.map((chip, index) => (
                                 <span key={index} className={classNames(styles['chip'], styles[`chip-${chip.kind}`])}>
                                     {chip.translate ? t(chip.label) : chip.label}
                                 </span>
@@ -189,7 +197,7 @@ const Stream = ({ className, stream, playerType, downloadsEnabled, streamingServ
             </div>
             {children}
         </Button>
-    ), [lastUsed, card, addonName, href, target, download, onClick, thumbnail, name, stream.description, chips, progress, external, t]);
+    ), [lastUsed, card, addonName, href, target, download, onClick, thumbnail, name, stream.description, shownChips, progress, external, t]);
 
     const renderMenu = useCallback(() => (
         <div className={styles['menu']} {...menuProps}>

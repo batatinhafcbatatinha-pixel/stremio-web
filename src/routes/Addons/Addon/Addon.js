@@ -6,6 +6,7 @@ const classnames = require('classnames');
 const { useTranslation } = require('react-i18next');
 const { default: Icon } = require('@stremio/stremio-icons/react');
 const { Button, Image } = require('stremio/components');
+const { default: AddonMonogram } = require('stremio/components/AddonMonogram');
 const styles = require('./styles');
 
 const Addon = ({ className, id, name, version, logo, description, types, behaviorHints, installed, onInstall, onUninstall, onConfigure, onOpen, onShare, dataset }) => {
@@ -71,8 +72,8 @@ const Addon = ({ className, id, name, version, logo, description, types, behavio
         }
     }, [onOpenClick]);
     const renderLogoFallback = React.useCallback(() => (
-        <Icon className={styles['icon']} name={'addons'} />
-    ), []);
+        <AddonMonogram className={styles['icon']} name={typeof name === 'string' && name.length > 0 ? name : String(id)} />
+    ), [name, id]);
     return (
         <Button className={classnames(className, styles['addon-container'])} onKeyDown={onKeyDown} onClick={onOpenClick}>
             <div className={styles['logo-container']}>
