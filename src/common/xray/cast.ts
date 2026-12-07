@@ -2,23 +2,37 @@
 
 // X-Ray cast: actor, character and photo for a title, from open sources that
 // need no key: TVmaze for series (with the guests of the episode) and
-// Wikidata for movies. Cinemeta only has the actors' names.
+// Wikidata for movies (cast, or voice actors in animation). Cinemeta only
+// has the actors' names.
 
 export type CastMember = {
     actor: string,
     character: string | null,
     photo: string | null,
     guest: boolean, // only in this episode
+    dubber?: string | null, // animation: the Brazilian voice (dubbing.ts)
 };
 
 const CACHE_PREFIX = 'xray.cast.';
 const CACHE_DAYS = 7;
 const MAX_CAST = 30;
 
-const getJson = async (url: string, init?: RequestInit) => {
-    const response = await fetch(url, init);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return response.json();
+// Wikidata's query service often answers 502/503 for a moment: one more try.
+// Each request gives up after 10 s so a slow source does not hold the rest.
+const getJson = async (url: string, init?: RequestInit, retries = 1): Promise<any> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+        const response = await fetch(url, { ...init, signal: controller.signal });
+        if (response.status >= 500 && retries > 0) {
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            return getJson(url, init, retries - 1);
+        }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+    } finally {
+        clearTimeout(timer);
+    }
 };
 
 const https = (url: unknown) => typeof url === 'string' && url.length > 0 ? url.replace(/^http:/, 'https:') : null;
@@ -66,7 +80,8 @@ const seriesCast = async (imdbId: string, season: number | null, episode: number
 const movieCast = async (imdbId: string, billing: string[]): Promise<CastMember[]> => {
     const query = `SELECT ?actor ?actorLabel ?roleLabel ?image WHERE {
         ?film wdt:P345 "${imdbId.replace(/[^a-z0-9]/gi, '')}" .
-        ?film p:P161 ?statement . ?statement ps:P161 ?actor .
+        { ?film p:P161 ?statement . ?statement ps:P161 ?actor . }
+        UNION { ?film p:P725 ?statement . ?statement ps:P725 ?actor . }
         OPTIONAL { ?statement pq:P453 ?role . }
         OPTIONAL { ?actor wdt:P18 ?image . }
         SERVICE wikibase:label { bd:serviceParam wikibase:language "pt,en". }

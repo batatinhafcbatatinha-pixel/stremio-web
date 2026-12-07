@@ -24,6 +24,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 const prettyQuotes = (text: string) => text.replace(/'([^']+)'/g, '‘$1’').replace(/"([^"]+)"/g, '“$1”');
 
 const CastCard = ({ member }: { member: CastMember }) => {
+    const { t } = useTranslation();
     const [failed, setFailed] = useState(false);
     return (
         <div className={styles['cast-card']}>
@@ -35,6 +36,7 @@ const CastCard = ({ member }: { member: CastMember }) => {
             }
             <div className={styles['cast-actor']}>{member.actor}</div>
             {member.character !== null ? <div className={styles['cast-character']}>{prettyQuotes(member.character)}</div> : null}
+            {member.dubber ? <div className={styles['cast-dubber']}>{member.dubber}</div> : null}
         </div>
     );
 };
@@ -103,7 +105,7 @@ const PauseInfo = ({ className, metaItem, videoId, subtitlesUrl, timeMs }: Props
                         {
                             rest.length > 0 ?
                                 <div className={styles['xray-group']}>
-                                    <div className={styles['xray-title']}>{t('LINKS_CAST')}</div>
+                                    <div className={styles['xray-title']}>{t(xray.voices ? 'XRAY_VOICES' : 'LINKS_CAST')}</div>
                                     <div className={styles['cast-row']}>
                                         {rest.map((member) => <CastCard key={member.actor} member={member} />)}
                                     </div>
