@@ -7,6 +7,7 @@ import { Button } from 'stremio/components';
 import { useCore } from 'stremio/core';
 import useProfile from 'stremio/common/useProfile';
 import { withCoreSuspender } from 'stremio/common/CoreSuspender';
+import { isTV } from 'stremio/common/Platform/device';
 import styles from './StreamingServerWarning.less';
 
 type Props = {
@@ -55,10 +56,21 @@ const StreamingServerWarning = ({ className }: Props) => {
     return (
         <div className={classnames(className, styles['warning-container'])}>
             <div className={styles['warning-statement']}>
-                {t('SETTINGS_SERVER_UNAVAILABLE')}
+                {isTV ? t('TV_SERVER_UNAVAILABLE') : t('SETTINGS_SERVER_UNAVAILABLE')}
             </div>
             <div className={styles['actions']}>
-                <a
+                {
+                    // TV: the server runs on a PC (a TV cannot run it): go and
+                    // enter its address. Installing it from stremio.com only
+                    // opened the TV's browser.
+                    isTV ?
+                        <Button className={styles['action']} title={t('TV_SERVER_SET_ADDRESS')} href={'#/settings/streaming'}>
+                            <div className={styles['label']}>{t('TV_SERVER_SET_ADDRESS')}</div>
+                        </Button>
+                        :
+                        null
+                }
+                {!isTV && <a
                     href='https://www.stremio.com/download-service'
                     target='_blank'
                     rel='noreferrer'
@@ -72,7 +84,7 @@ const StreamingServerWarning = ({ className }: Props) => {
                             {t('SERVICE_INSTALL')}
                         </div>
                     </Button>
-                </a>
+                </a>}
                 <Button
                     className={styles['action']}
                     title={t('WARNING_STREAMING_SERVER_LATER')}

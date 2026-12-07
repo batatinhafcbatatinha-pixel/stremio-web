@@ -40,7 +40,13 @@ const URLsManager = ({ selectedUrl, settings }: Props) => {
             </div>
             <div className={styles['content']}>
                 {
-                    streamingServerUrls.map((item: StreamingServerUrl) => (
+                    // The server in use always shows, selected, even when it was set
+                    // elsewhere and is missing from the saved list.
+                    (streamingServerUrls.some((item: StreamingServerUrl) => item.url === selectedUrl) || !selectedUrl ?
+                        streamingServerUrls
+                        :
+                        [{ url: selectedUrl } as StreamingServerUrl, ...streamingServerUrls]
+                    ).map((item: StreamingServerUrl) => (
                         <Item
                             key={item.url}
                             url={item.url}
