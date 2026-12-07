@@ -82,6 +82,8 @@ const TORRENT_METADATA_TIMEOUT_MS = 5000;
 const CINEMA_MODE_KEY = 'player.cinema';
 const PARTY_THEATER_KEY = 'party.theater';
 const PAUSE_INFO_DELAY_MS = 2500;
+// TV: the arrows' jump happens by itself this long after the last press.
+const SCRUB_AUTO_CONFIRM_MS = 2000;
 
 const Player = () => {
     const { stream, streamTransportUrl, metaTransportUrl, type, id, videoId } = useParams();
@@ -463,6 +465,21 @@ const Player = () => {
     } = usePlaybackSpeedHold(routeFocused && !menusOpen, video.state.stream, video.state.playbackSpeed, video.setPlaybackSpeed);
     const detailsHold = React.useRef(null);
     const controlBarRef = React.useRef(null);
+    // TV: the remote is in the control bar (↓ from the video).
+    const [barFocused, setBarFocused] = React.useState(false);
+    const controlBarButtons = React.useCallback(() => controlBarRef.current === null ? [] :
+        Array.from(controlBarRef.current.querySelectorAll('[class*="control-bar-button"]'))
+            .filter((button) => button.offsetWidth > 0 && !button.classList.contains('disabled')), []);
+    const enterControlBar = React.useCallback(() => {
+        const buttons = controlBarButtons();
+        if (buttons.length === 0) return;
+        setBarFocused(true);
+        buttons[0].focus();
+    }, [controlBarButtons]);
+    const leaveControlBar = React.useCallback(() => {
+        setBarFocused(false);
+        if (controlBarRef.current?.contains(document.activeElement)) document.activeElement.blur();
+    }, []);
 
     const HOLD_DELAY = 400;
 
@@ -614,6 +631,14 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         }
         seekByKeyboard(offset);
     }, [canSeek, seekByKeyboard, keyboardSeekTime, video.state.paused, onPauseRequested]);
+    // Without OK, the jump happens by itself 2 s after the last arrow (the
+    // video stayed paused on the target until OK, with no hint).
+    const finishScrubRef = React.useRef(null);
+    React.useEffect(() => {
+        if (!isTV || keyboardSeekTime === null) return undefined;
+        const timer = setTimeout(() => finishScrubRef.current?.(true), SCRUB_AUTO_CONFIRM_MS);
+        return () => clearTimeout(timer);
+    }, [keyboardSeekTime]);
     React.useEffect(() => {
         if (!isTV || keyboardSeekTime === null) return undefined;
         const finish = (seek) => {
@@ -623,6 +648,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 onPlayRequested();
             }
         };
+        finishScrubRef.current = finish;
         const onKeyDown = (event) => {
             const action = getRemoteAction(event);
             const ok = event.key === 'Enter' || event.keyCode === 13;
@@ -636,7 +662,10 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             finish(!back);
         };
         window.addEventListener('keydown', onKeyDown, true);
-        return () => window.removeEventListener('keydown', onKeyDown, true);
+        return () => {
+            finishScrubRef.current = null;
+            window.removeEventListener('keydown', onKeyDown, true);
+        };
     }, [keyboardSeekTime === null, confirmKeyboardSeek, cancelKeyboardSeek, onPlayRequested]);
     const overlayHidden = React.useMemo(() => {
         // The party's avatar editor and invite take the whole screen: the
@@ -1177,12 +1206,12 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
     useShortcut('seekForward', React.useCallback((combo) => {
         const seekDuration = combo === 1 ? settings.seekShortTimeDuration : settings.seekTimeDuration;
         onKeyboardSeekRequested(seekDuration);
-    }, [settings.seekShortTimeDuration, settings.seekTimeDuration, onKeyboardSeekRequested]), !menusOpen && canSeek);
+    }, [settings.seekShortTimeDuration, settings.seekTimeDuration, onKeyboardSeekRequested]), !menusOpen && canSeek && !barFocused);
 
     useShortcut('seekBackward', React.useCallback((combo) => {
         const seekDuration = combo === 1 ? settings.seekShortTimeDuration : settings.seekTimeDuration;
         onKeyboardSeekRequested(-seekDuration);
-    }, [settings.seekShortTimeDuration, settings.seekTimeDuration, onKeyboardSeekRequested]), !menusOpen && canSeek);
+    }, [settings.seekShortTimeDuration, settings.seekTimeDuration, onKeyboardSeekRequested]), !menusOpen && canSeek && !barFocused);
 
     useShortcut('mute', React.useCallback(() => {
         video.state.muted === true ? onUnmuteRequested() : onMuteRequested();
@@ -1573,7 +1602,20 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 return;
             }
             if (menusOpen) return;
-            // OK / Enter on the bare video opens the quick menu.
+            // TV: ↓ on the bare video goes to the control bar (its buttons
+            // were out of the remote's reach).
+            if (isTV && !barFocused && (event.key === 'ArrowDown' || event.keyCode === 40) && !event.repeat) {
+                const target = document.activeElement;
+                const inside = target instanceof HTMLElement && target !== document.body && controlBarRef.current?.contains(target) === false && target.closest('button, a, input, [role="button"], [tabindex]:not([tabindex="-1"])');
+                if (!inside) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    enterControlBar();
+                    return;
+                }
+            }
+            // OK / Enter on the bare video: play/pause on the TV (the quick
+            // menu is on the yellow key and the bar's ⋯), the quick menu elsewhere.
             const target = document.activeElement;
             const onControl = target instanceof HTMLElement && target !== document.body && target.closest('button, a, input, [role="button"], [tabindex]:not([tabindex="-1"])');
             if ((event.key === 'Enter' || event.keyCode === 13) && !onControl && !event.repeat) {
@@ -1581,6 +1623,10 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 // While the skip button is up, one OK skips (intro, recap or credits).
                 if (introOutroPopupOpen) {
                     onIntroOutroButtonClicked();
+                } else if (isTV && video.state.paused !== null) {
+                    if (video.state.paused) onPlayRequested(); else onPauseRequested();
+                    setImmersed(false);
+                    setImmersedDebounced(true);
                 } else {
                     openQuickMenu();
                 }
@@ -1595,7 +1641,52 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         };
         document.addEventListener('keydown', onKeyDown);
         return () => document.removeEventListener('keydown', onKeyDown);
-    }, [routeFocused, menusOpen, canSeek, video.state.duration, onPlayRequested, onPauseRequested, onNextVideoRequested, onSeekRequested, openQuickMenu, goBack, introOutroPopupOpen, onIntroOutroButtonClicked, metaItemContent]);
+    }, [routeFocused, menusOpen, canSeek, video.state.duration, video.state.paused, onPlayRequested, onPauseRequested, onNextVideoRequested, onSeekRequested, openQuickMenu, goBack, introOutroPopupOpen, onIntroOutroButtonClicked, metaItemContent, barFocused, enterControlBar]);
+
+    // TV: in the control bar, ←/→ walk its buttons (OK presses one), ↑ or
+    // Back return to the video. The bar stays up meanwhile.
+    React.useEffect(() => {
+        if (!isTV || !barFocused) return undefined;
+        setImmersedDebounced.cancel();
+        setImmersed(false);
+        if (menusOpen) {
+            setBarFocused(false);
+            return undefined;
+        }
+        const onKeyDown = (event) => {
+            const key = event.key;
+            const left = key === 'ArrowLeft' || event.keyCode === 37;
+            const right = key === 'ArrowRight' || event.keyCode === 39;
+            const up = key === 'ArrowUp' || event.keyCode === 38;
+            const down = key === 'ArrowDown' || event.keyCode === 40;
+            if (!left && !right && !up && !down && !isRemoteBack(event)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (left || right) {
+                const buttons = controlBarButtons();
+                const index = buttons.indexOf(document.activeElement);
+                const next = buttons[Math.min(buttons.length - 1, Math.max(0, (index === -1 ? 0 : index) + (right ? 1 : -1)))];
+                next?.focus();
+                return;
+            }
+            if (down) return;
+            leaveControlBar();
+        };
+        const onFocusOut = () => {
+            // Focus went elsewhere (a menu opened): the bar's mode ends.
+            setTimeout(() => {
+                if (!controlBarRef.current?.contains(document.activeElement)) setBarFocused(false);
+            }, 0);
+        };
+        const bar = controlBarRef.current;
+        window.addEventListener('keydown', onKeyDown, true);
+        bar?.addEventListener('focusout', onFocusOut);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown, true);
+            bar?.removeEventListener('focusout', onFocusOut);
+            setImmersedDebounced(true);
+        };
+    }, [barFocused, menusOpen]);
 
     React.useLayoutEffect(() => {
         if (!routeFocused) {
@@ -1780,6 +1871,13 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     <div className={classnames(styles['layer'], styles['background-layer'])}>
                         <img className={styles['image']} src={metaItemContent?.background} />
                     </div>
+                    :
+                    null
+            }
+            {
+                // TV: while choosing where to jump, what OK and Back do.
+                isTV && keyboardSeekTime !== null ?
+                    <div className={styles['scrub-hint']} role={'status'}>{t('PLAYER_SCRUB_HINT')}</div>
                     :
                     null
             }

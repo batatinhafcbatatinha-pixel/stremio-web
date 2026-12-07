@@ -41,6 +41,13 @@
                 background-color: var(--surface-background-color);
             }
 
+            // TV: the button the remote is on (↓ from the video).
+            :global(html.tv) &:focus {
+                outline: 0.25rem solid #ffffff;
+                outline-offset: 0.15rem;
+                background-color: var(--surface-background-color);
+            }
+
             &:global(.disabled) {
                 .icon {
                     opacity: 0.4;
