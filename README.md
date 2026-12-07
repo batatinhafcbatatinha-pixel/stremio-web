@@ -57,13 +57,14 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
 | Plataforma | Situação |
 |---|---|
 | PC Windows | ✅ App do fork ([abaixo](#pc-windows)) |
-| PC Linux / macOS | ⚠️ Pelo navegador, montando você mesmo ([abaixo](#pc-linux-e-macos)) |
+| PC Linux | ✅ App do fork com o servidor de streaming junto ([abaixo](#pc-linux-e-macos)); testado no Ubuntu 24.04 |
+| PC macOS | ⚠️ Pelo navegador, montando você mesmo ([abaixo](#pc-linux-e-macos)) |
 | Samsung TV (Tizen) | ✅ Pacote pronto, instalação pelo modo desenvolvedor ([abaixo](#samsung-tv-tizen)); ainda não testado numa TV |
 | LG TV (webOS) | ✅ Testado numa LG 32LR600BPSA (webOS 8.5): instalação pelo modo desenvolvedor ([abaixo](#lg-tv-webos)) |
 | Android (celular) / Android TV | ✅ App com player mpv ([stremio-mobile](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile)); testado em celular |
-| iPhone / iPad | 🚧 Sem previsão (a Apple só permite instalar fora da loja assinando o app) |
+| iPhone / iPad | 🚧 `.ipa` sem assinatura para AltStore/SideStore/Sideloadly ([stremio-mobile](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile#iphone-e-ipad)); usa o servidor do PC; compila, mas ainda não testado num aparelho |
 
-Em todos os aparelhos, os torrents e as conversões de formato passam pelo **servidor de streaming**, que roda no PC. Nas TVs e no celular, deixe o app do PC aberto e, em Configurações › Streaming, use `http://IP_DO_PC:11470`.
+Em todos os aparelhos, os torrents e as conversões de formato passam pelo **servidor de streaming**. Os apps de PC (Windows e Linux) e o de Android trazem o seu; nas TVs e no iPhone, deixe o app do PC aberto e, em Configurações › Streaming, use `http://IP_DO_PC:11470`.
 
 ### PC Windows
 
@@ -86,7 +87,9 @@ cargo build --release
 
 ### PC Linux e macOS
 
-Ainda não há app nativo (o shell em Rust é só de Windows). Dá para usar a interface do fork no navegador com o servidor de streaming oficial em Docker. O servidor só aceita a interface oficial; `NO_CORS=1` libera a sua, mas libera também qualquer site aberto no navegador, por isso deixe-o preso ao `127.0.0.1`:
+**Linux:** o app do fork fica no [stremio-shell-ng](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng#linux), ao lado do de Windows: a mesma interface sobre o mpv, com o servidor de streaming junto. Baixe `stremio-fork-linux-x86_64.tar.gz` nos artefatos do workflow "Linux", extraia e rode `./install.sh` (precisa do WebKitGTK 4.1 e do libmpv: no Ubuntu, `sudo apt install libwebkit2gtk-4.1-0 libmpv2`).
+
+**macOS** (ou Linux sem o app): ainda não há app nativo. Dá para usar a interface do fork no navegador com o servidor de streaming oficial em Docker. O servidor só aceita a interface oficial; `NO_CORS=1` libera a sua, mas libera também qualquer site aberto no navegador, por isso deixe-o preso ao `127.0.0.1`:
 ```sh
 docker run -d --name stremio-server -p 127.0.0.1:11470:11470 -e NO_CORS=1 stremio/server
 npx pnpm@11 install && npx pnpm@11 run build

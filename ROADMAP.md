@@ -320,7 +320,10 @@ Pacote `.ipk` (`pnpm run build:webos`), passo a passo no README. Testado numa LG
 ### Depois
 
 - [x] Anime4K no navegador (WebGL2 sobre o `<video>`): lê o formato de shader do mpv (passes, BIND/SAVE/WIDTH/HEIGHT/WHEN) e roda os 115 passes oficiais; cada shader vira um pedaço baixado só quando o modo é ligado. Só em vídeos do servidor de streaming (precisa de CORS). Se a placa não der conta (mais de 25% dos quadros perdidos por 6 s), desliga sozinho naquele vídeo e avisa. Num Intel HD antigo (Haswell) nem o A rápido acompanha (~15 de 24 quadros/s), então ele desliga; feito para placas de vídeo de verdade.
-- [ ] Linux e macOS nativos (o shell é só de Windows).
+- [x] Linux nativo: `linux/` no stremio-shell-ng, WebKitGTK transparente sobre o mpv (render API numa GtkGLArea), o núcleo do stremio-mobile para o protocolo do player e o servidor de streaming junto (fecha com o app). Abre magnet e `stremio://`. O CI monta o `.tar.gz` e o abre num display virtual. Testado no Ubuntu 24.04 (WSL): magnet, Sintel tocando pelo mpv, encerramento.
+- [x] iPhone e iPad (`ios/` no stremio-mobile): mesma interface sobre o mpv (MPVKit), núcleo pela ABI em C; `.ipa` sem assinatura pelo CI do macOS. Usa o servidor do PC (o iOS não roda Node num app).
+  - [ ] Testar num iPhone de verdade.
+- [ ] macOS nativo.
 
 ## Notas técnicas
 
