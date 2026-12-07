@@ -110,7 +110,7 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
     // Remember the other sources in display order: the player falls back to them.
     const onPlay = useCallback((stream: Stream) => {
         const order = sort === 'addon' ? analyzed : sorted;
-        saveSourceQueue(queueId ?? video?.id ?? null, stream.deepLinks?.player, order.map((item) => ({ href: item.stream.deepLinks?.player, label: item.stream.name || item.addonName })));
+        saveSourceQueue(queueId ?? video?.id ?? null, stream.deepLinks?.player, order.map((item) => ({ href: item.stream.deepLinks?.player, label: item.stream.name || item.addonName, languages: (item.facts as { languages?: string[] })?.languages ?? [] })));
     }, [analyzed, sorted, sort, video, queueId]);
 
     let drawn = 0;

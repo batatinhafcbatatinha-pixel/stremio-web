@@ -511,7 +511,10 @@ const Player = () => {
     const switchToNextSource = React.useCallback((reason) => {
         const next = takeNextSource(sourceQueueId);
         if (next === null) return false;
-        toast.show({ type: 'info', title: t(reason === 'error' ? 'SOURCE_FAILED_SWITCHING' : 'SOURCE_SWITCHING'), message: next.label, timeout: 4000 });
+        // Long enough to read from the sofa; says when the dub could not be kept.
+        const message = next.keptLanguage === false ? `${next.label}
+${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
+        toast.show({ type: next.keptLanguage === false ? 'alert' : 'info', title: t(reason === 'error' ? 'SOURCE_FAILED_SWITCHING' : 'SOURCE_SWITCHING'), message, timeout: 9000 });
         window.location.replace(next.href);
         return true;
     }, [sourceQueueId, t, toast]);
@@ -1787,6 +1790,9 @@ const Player = () => {
                         className={classnames(styles['layer'], styles['buffering-layer'])}
                         logo={metaItemContent?.logo}
                         progress={statistics.progress}
+                        torrent={typeof statistics.infoHash === 'string'}
+                        peers={statistics.peers}
+                        speed={statistics.speed}
                     />
                     :
                     null

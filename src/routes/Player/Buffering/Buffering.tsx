@@ -1,4 +1,5 @@
-import React, { forwardRef, useMemo } from 'react';
+import React, { forwardRef, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import { Image } from 'stremio/components';
 import styles from './Buffering.less';
@@ -7,9 +8,32 @@ type Props = {
     className: string,
     logo: string,
     progress: number,
+    torrent?: boolean,
+    peers?: number,
+    speed?: number,
 };
 
-const Buffering = forwardRef<HTMLDivElement, Props>(({ className, logo, progress }, ref) => {
+// After this long without anyone sharing a torrent, say so.
+const NO_PEERS_MS = 15000;
+
+const Buffering = forwardRef<HTMLDivElement, Props>(({ className, logo, progress, torrent = false, peers = 0, speed = 0 }, ref) => {
+    const { t } = useTranslation();
+    // What is going on, in words: the pulsing logo alone looked frozen on the
+    // TV (50 s on a source nobody shared, with no hint).
+    const [startedAt] = useState(() => Date.now());
+    const [, setTick] = useState(0);
+    useEffect(() => {
+        const timer = setInterval(() => setTick((tick) => tick + 1), 1000);
+        return () => clearInterval(timer);
+    }, []);
+    const waited = Date.now() - startedAt;
+    const status = !torrent ?
+        t('BUFFERING_LOADING')
+        :
+        peers > 0 ?
+            t('BUFFERING_PEERS', { peers, speed: speed.toFixed(1) })
+            :
+            waited > NO_PEERS_MS ? t('BUFFERING_NO_PEERS') : t('BUFFERING_CONNECTING');
     const style = useMemo(() => {
         return {
             clipPath: `inset(0 ${100 - progress}% 0 0)`,
@@ -31,6 +55,10 @@ const Buffering = forwardRef<HTMLDivElement, Props>(({ className, logo, progress
                 alt={' '}
                 fallbackSrc={require('/assets/images/stremio_symbol.png')}
             />
+            <div className={styles['status']} role={'status'}>
+                {status}
+                {torrent && progress > 0 ? <span className={styles['percent']}>{` · ${Math.round(progress)}%`}</span> : null}
+            </div>
         </div>
     );
 });
