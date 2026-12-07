@@ -132,7 +132,7 @@ const Videos = ({
                     :
                     null
             }
-            <div ref={listRef} className={styles['list']}>
+            <div ref={listRef} className={styles['list']} data-tv-episodes={true}>
                 {
                     filteredVideos.map(({ video, releasedLabel }) => (
                         <VideoRow

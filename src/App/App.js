@@ -3,6 +3,7 @@
 require('spatial-navigation-polyfill');
 const { installFocusMemory, installFocusRecovery, watchInitialFocus } = require('stremio/common/tvFocus');
 const { installTvRowNav } = require('stremio/common/tvRowNav');
+const { installTvScrollReveal } = require('stremio/common/tvScrollReveal');
 const { installTvExternalLinks } = require('stremio/common/Platform/tvOpenExternal');
 const { loadAnimations, applyAnimations } = require('stremio/common/animations');
 const { registerVoice } = require('stremio/common/tvVoice');
@@ -116,7 +117,7 @@ const App = () => {
         document.documentElement.classList.toggle('tv', isTV);
         applyAnimations(loadAnimations(isTV));
         if (!isTV) return undefined;
-        const uninstall = [installTvRowNav(), installTvExternalLinks(), installFocusMemory(), installFocusRecovery()];
+        const uninstall = [installTvRowNav(), installTvScrollReveal(), installTvExternalLinks(), installFocusMemory(), installFocusRecovery()];
         return () => uninstall.forEach((fn) => fn());
     }, []);
 
