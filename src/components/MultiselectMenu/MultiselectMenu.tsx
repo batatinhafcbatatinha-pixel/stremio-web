@@ -3,6 +3,7 @@
 import React from 'react';
 import classNames from 'classnames';
 import useBinaryState from 'stremio/common/useBinaryState';
+import { isRemoteBack } from 'stremio/common/Shortcuts/keyboard';
 import useOutsideClick from 'stremio/common/useOutsideClick';
 import { useRouteActive } from 'stremio/common/useRouteFocused';
 import Popup from 'stremio/components/Popup';
@@ -47,6 +48,22 @@ const MultiselectMenu = ({ className, title, icon, options, value, disabled, por
     React.useEffect(() => {
         if (portal && !routeActive) closeMenu();
     }, [portal, routeActive, closeMenu]);
+
+    // TV remote Back closes the open menu before it can leave the page (the
+    // portal version gets this from Popup).
+    React.useEffect(() => {
+        if (portal || !menuOpen) return undefined;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (!isRemoteBack(event) && event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            closeMenu();
+            const label = multiselectMenuRef.current?.querySelector<HTMLElement>('[tabindex]');
+            label?.focus();
+        };
+        window.addEventListener('keydown', onKeyDown, true);
+        return () => window.removeEventListener('keydown', onKeyDown, true);
+    }, [portal, menuOpen, closeMenu]);
 
     const containerClassName = classNames(styles['multiselect-menu'], { [styles['active']]: menuOpen }, className);
     const renderLabel = React.useCallback(({ ref, className: popupClassName }: { ref: React.Ref<HTMLDivElement>; className?: string }) => (

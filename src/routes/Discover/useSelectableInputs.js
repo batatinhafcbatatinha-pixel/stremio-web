@@ -4,6 +4,7 @@ const React = require('react');
 const { useNavigate } = require('react-router');
 const { useTranslate } = require('stremio/common');
 const { default: toPath } = require('stremio-router/toPath');
+const { isTV } = require('stremio/common/Platform/device');
 
 const mapSelectableInputs = (discover, t, navigate) => {
     const selectedType = discover.selectable.types.find(({ selected }) => selected);
@@ -84,7 +85,10 @@ const mapSelectableInputs = (discover, t, navigate) => {
 
 const useSelectableInputs = (discover) => {
     const t = useTranslate();
-    const navigate = useNavigate();
+    const routerNavigate = useNavigate();
+    // TV: a filter change replaces the page in the history, so Back leaves
+    // Discover instead of undoing the filters one by one.
+    const navigate = React.useCallback((path) => routerNavigate(path, isTV ? { replace: true } : undefined), [routerNavigate]);
     const selectableInputs = React.useMemo(() => {
         return mapSelectableInputs(discover, t, navigate);
     }, [discover.selected, discover.selectable]);
