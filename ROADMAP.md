@@ -197,7 +197,8 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** Addon de Live TV (`stremio-livetv/`, sem dependências): catálogos BR e US, filtro por categoria, canais numerados, cartaz gerado. Fontes: HLS do próprio canal, live oficial no YouTube (resolvida na hora) ou link para o site/app oficial.
   - [x] HLS ao vivo tocava pelo conversor do servidor (erro 500): corrigido no `stremio-video` (fork + patch no web). Testado: TV Câmara 1080p.
 - [x] **[ALL]** Guia de programação: o addon é `epgProvider`, então o Stremio mostra a grade de canais (guia do próprio core). Sem dados de grade oficiais ainda: blocos de 3 h "ao vivo".
-  - [ ] Programação real (XMLTV) quando houver fonte oficial aberta.
+  - [x] Programação real: a grade publicada pela própria emissora (JSON oficial da TV Senado com episódio e sinopse; página de programação da TV Brasil) e qualquer XMLTV (`EPG_XMLTV` ou por canal); `/epg.xml` serve a guia em XMLTV para outros apps. O addon é instalado sozinho quando roda no PC do servidor (porta 7862), uma vez só (remoção respeitada). Testado no navegador: TV Brasil e TV Senado com o programa do momento na guia.
+  - [ ] Achar a grade oficial dos outros canais (TV Câmara, TV Cultura, Canal Gov e os dos EUA).
 - [x] **[TV]** Grade de canais navegável pelo controle, troca de canal com CH+/CH− (branch `feat/live-channels`), número do canal. Testado: TV Brasil → Canal Gov → TV Brasil.
 - [x] **[ALL]** Favoritos (biblioteca na página do canal), último canal ("continuar assistindo" de TV do core), filtros por país/categoria.
 - [x] **[ALL]** Lista curada com origem de cada canal documentada (`channels.json`); remover link que deixar de ser oficial.
