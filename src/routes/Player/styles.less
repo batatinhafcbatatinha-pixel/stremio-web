@@ -6,7 +6,14 @@
     active-slider-within: active-slider-within;
 }
 
+:import('~stremio/components/BottomSheet/BottomSheet.less') {
+    sheet-open: open;
+    sheet-backdrop: backdrop;
+    sheet-container: container;
+}
+
 @background-color: rgba(0, 0, 0, 1);
+@subtitles-sheet-height: 64%;
 
 // Watch party theater: the film shrinks to a screen above the seats
 // (PartyTheater draws curtains and seats around it).
@@ -78,6 +85,14 @@ html:not(.active-slider-within) {
         right: 0;
         bottom: 0;
         z-index: 0;
+
+        &.video-layer {
+            transition: bottom 0.25s ease-out;
+
+            &.raised {
+                bottom: @subtitles-sheet-height;
+            }
+        }
 
         &.buffering-layer, &.error-layer {
             background: transparent;
@@ -195,6 +210,15 @@ html:not(.active-slider-within) {
     }
 }
 
+.subtitles-sheet {
+    &.sheet-open .sheet-backdrop {
+        opacity: 0;
+    }
+
+    .sheet-container {
+        height: @subtitles-sheet-height;
+    }
+}
 
 @media screen and (max-width: @xsmall) {
     .player-container {

@@ -10,11 +10,11 @@ const { default: useRouteFocused } = require('stremio/common/useRouteFocused');
 const { useCore } = require('stremio/core');
 const { useServices, useGamepad } = require('stremio/services');
 const { useContentGamepadNavigation } = require('stremio/services/GamepadNavigation');
-const { useSettings, useProfile, useFullscreen, useBinaryState, useToast, useStreamingServer, withCoreSuspender, usePlatform, useShortcut, getKeyboardShortcutKey, getKeyboardShortcutKeys, useDiscord, EMPTY_DISCORD_TIMESTAMPS, getPlaybackDiscordActivity } = require('stremio/common');
+const { useSettings, useProfile, useFullscreen, useBinaryState, useToast, useStreamingServer, withCoreSuspender, usePlatform, useShortcut, getKeyboardShortcutKey, getKeyboardShortcutKeys, useDiscord, EMPTY_DISCORD_TIMESTAMPS, getPlaybackDiscordActivity, useMediaQuery } = require('stremio/common');
 const { EPG_PLAYER_NOW_REFRESH_INTERVAL, getEpgTimeRange, useLiveRefresh } = require('stremio/common/EPG');
 const { default: toPath } = require('stremio-router/toPath');
 const { useGoBack } = require('stremio-router');
-const { Transition, ContextMenu } = require('stremio/components');
+const { Transition, ContextMenu, BottomSheet } = require('stremio/components');
 const { default: PlayerNavBar } = require('stremio/components/FloatingNavBar/PlayerNavBar');
 const { default: Buffering } = require('./Buffering');
 const VolumeChangeIndicator = require('./VolumeChangeIndicator');
@@ -74,6 +74,7 @@ const { default: Indicator } = require('./Indicator/Indicator');
 const { IntroOutroPopup } = require('./IntroOutroPopup');
 const { DISMISS_INTRO_TIME, MINIMUM_OUTRO_DURATION } = require('stremio/common/CONSTANTS');
 const { default: useMediaSession } = require('./useMediaSession');
+const screenSizes = require('stremio/common/screen-sizes.less');
 
 const GAMEPAD_HANDLER_ID = 'player';
 
@@ -84,6 +85,9 @@ const PARTY_THEATER_KEY = 'party.theater';
 const PAUSE_INFO_DELAY_MS = 2500;
 // TV: the arrows' jump happens by itself this long after the last press.
 const SCRUB_AUTO_CONFIRM_MS = 2000;
+
+const SUBTITLES_SHEET_QUERY = `(orientation: portrait) and (max-width: ${screenSizes.minimum})`;
+const SUBTITLES_PANEL_QUERY = `(orientation: landscape) and (max-width: ${screenSizes.xsmall}) and (max-height: ${screenSizes['phone-landscape-size']})`;
 
 const Player = () => {
     const { stream, streamTransportUrl, metaTransportUrl, type, id, videoId } = useParams();
@@ -106,14 +110,16 @@ const Player = () => {
         return queryParams.has('forceTranscoding');
     }, [queryParams]);
     const profile = useProfile();
-    const [player, videoParamsChanged, streamStateChanged, timeChanged, seek, pausedChanged, ended, nextVideo] = usePlayer(urlParams);
+    const [player, videoParamsChanged, streamStateChanged, timeChanged, seek, pausedChanged, ended, nextVideo, syncSubtitles] = usePlayer(urlParams);
     const [settings] = useSettings();
     const streamingServer = useStreamingServer();
     const isTorrent = typeof player.selected?.stream.infoHash === 'string' ||
         player.selected?.stream.url?.startsWith('magnet:') === true;
     const streamingServerOffline = streamingServer.settings?.type === 'Err';
-    const statistics = useStatistics(player, streamingServer);
     const video = useVideo();
+    const videoLoading = video.state.buffering || !video.state.loaded;
+    const loadingStatisticsEnabled = settings.playerLoadingStatistics === true;
+    const statistics = useStatistics(player, streamingServer, loadingStatisticsEnabled && videoLoading ? 1000 : 5000);
     const routeFocused = useRouteFocused();
     const platform = usePlatform();
     const toast = useToast();
@@ -145,6 +151,9 @@ const Player = () => {
 
     const [optionsMenuOpen, , closeOptionsMenu, toggleOptionsMenu] = useBinaryState(false);
     const [subtitlesMenuOpen, , closeSubtitlesMenu, toggleSubtitlesMenu] = useBinaryState(false);
+    const subtitlesSheet = useMediaQuery(SUBTITLES_SHEET_QUERY);
+    const subtitlesPanel = useMediaQuery(SUBTITLES_PANEL_QUERY);
+    const subtitlesRaised = subtitlesSheet && subtitlesMenuOpen;
     const [liveSyncMenuOpen, openLiveSyncMenu, closeLiveSyncMenu] = useBinaryState(false);
     const [audioMenuOpen, , closeAudioMenu, toggleAudioMenu] = useBinaryState(false);
     const [speedMenuOpen, , closeSpeedMenu, toggleSpeedMenu] = useBinaryState(false);
@@ -359,11 +368,15 @@ const Player = () => {
         selectedExtraSubtitleTrackId,
         subtitlesMenuProps,
         liveSyncMenuProps,
+        subtitlesLoading,
     } = useSubtitles({
         player,
         video,
         settings,
+        addons: profile.addons,
+        hasPremium: profile.hasPremium,
         streamStateChanged,
+        syncSubtitles,
         menusOpen,
         closeMenus,
         closeSubtitlesMenu,
@@ -698,7 +711,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
 
         const updateSubtitlesOffsetMinimum = () => {
             const videoHeight = videoContainerElement.getBoundingClientRect().height;
-            const controlBarHeight = overlayHidden ? 0 : controlBarElement.getBoundingClientRect().height;
+            const controlBarHeight = overlayHidden || subtitlesRaised ? 0 : controlBarElement.getBoundingClientRect().height;
             const offsetMinimum = videoHeight > 0 ? Math.ceil(controlBarHeight / videoHeight * 100) : 0;
             video.setSubtitlesOffsetMinimum(offsetMinimum);
         };
@@ -714,7 +727,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         resizeObserver.observe(videoContainerElement);
         resizeObserver.observe(controlBarElement);
         return () => resizeObserver.disconnect();
-    }, [overlayHidden, video.state.manifest, video.setSubtitlesOffsetMinimum]);
+    }, [overlayHidden, subtitlesRaised, video.state.manifest, video.setSubtitlesOffsetMinimum]);
 
     const onPlaybackSpeedChanged = React.useCallback((speed) => {
         video.setPlaybackSpeed(speed);
@@ -799,7 +812,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         if (!event.nativeEvent.optionsMenuClosePrevented) {
             closeOptionsMenu();
         }
-        if (!event.nativeEvent.subtitlesMenuClosePrevented) {
+        if (!subtitlesSheet && !event.nativeEvent.subtitlesMenuClosePrevented) {
             closeSubtitlesMenu();
         }
         if (!event.nativeEvent.liveSyncMenuClosePrevented) {
@@ -823,7 +836,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         }
 
         closeSideDrawer();
-    }, []);
+    }, [subtitlesSheet]);
 
     const onContainerMouseMove = React.useCallback(() => {
         setImmersed(false);
@@ -1856,7 +1869,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             onMouseLeave={onContainerMouseLeave}>
             <Video
                 ref={video.containerRef}
-                className={classnames(styles['layer'], styles['video-layer'])}
+                className={classnames(styles['layer'], styles['video-layer'], { [styles['raised']]: subtitlesRaised })}
                 onClick={onVideoClick}
                 onDoubleClick={onVideoDoubleClick}
             />
@@ -1887,7 +1900,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     null
             }
             {
-                (video.state.buffering || !video.state.loaded) && !error ?
+                videoLoading && !error ?
                     <Buffering
                         ref={bufferingRef}
                         className={classnames(styles['layer'], styles['buffering-layer'])}
@@ -1896,6 +1909,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                         torrent={typeof statistics.infoHash === 'string'}
                         peers={statistics.peers}
                         speed={statistics.speed}
+                        statistics={loadingStatisticsEnabled && statisticsMenuAvailable && statistics.infoHash !== null ? statistics : null}
                     />
                     :
                     null
@@ -1958,6 +1972,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 className={classnames(styles['layer'], styles['nav-bar-layer'])}
                 title={player.title !== null ? player.title : ''}
                 hdrInfo={video.state.hdrInfo}
+                showClock={settings.showClockInPlayer}
                 onMouseDown={onBarMouseDown}
             />
             {
@@ -1984,6 +1999,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 playbackSpeed={video.state.playbackSpeed}
                 subtitlesTracks={allSubtitleTracks}
                 subtitlesMenuAvailable={aiSubtitlesAvailable || video.state.stream !== null}
+                subtitlesLoading={subtitlesLoading}
                 audioTracks={video.state.audioTracks}
                 metaItem={player.metaItem}
                 nextVideo={isEpg ? null : player.nextVideo}
@@ -2079,9 +2095,11 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     selected={player.selected?.streamRequest?.path?.id}
                 />
             </Transition>
-            <Transition when={subtitlesMenuOpen} name={'fade'}>
+            <Transition when={subtitlesMenuOpen && !subtitlesSheet} name={subtitlesPanel ? 'slide-left' : 'fade'}>
                 <SubtitlesMenu
-                    className={classnames(styles['layer'], styles['menu-layer'])}
+                    className={classnames(styles['layer'], subtitlesPanel ? styles['side-drawer-layer'] : styles['menu-layer'])}
+                    layout={subtitlesPanel ? 'panel' : null}
+                    onClose={closeSubtitlesMenu}
                     {...subtitlesMenuProps}
                     autoSync={subtitleSync}
                     aiSubtitles={aiSubtitles}
@@ -2089,6 +2107,22 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     onLoadUrl={onLoadSubtitlesUrl}
                 />
             </Transition>
+            <BottomSheet
+                className={styles['subtitles-sheet']}
+                title={t('SUBTITLES')}
+                show={subtitlesMenuOpen && subtitlesSheet}
+                onCloseRequest={closeSubtitlesMenu}
+                closeOnContentClick={false}
+            >
+                <SubtitlesMenu
+                    layout={'sheet'}
+                    {...subtitlesMenuProps}
+                    autoSync={subtitleSync}
+                    aiSubtitles={aiSubtitles}
+                    onLoadFile={onLoadSubtitlesFile}
+                    onLoadUrl={onLoadSubtitlesUrl}
+                />
+            </BottomSheet>
             <Transition when={audioMenuOpen} name={'fade'}>
                 <AudioMenu
                     className={classnames(styles['layer'], styles['menu-layer'])}

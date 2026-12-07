@@ -34,6 +34,7 @@ const findPreferredTrack = (
     savedTrack: AudioTrackState | undefined,
     globalLanguage: string | null,
     seriesLanguage: string | null = null,
+    secondaryLanguage: string | null = null,
 ) => {
     const preferredLanguage = normalizeLanguage(savedTrack?.language);
     const saved = tracks.find((track) => track.id === savedTrack?.id);
@@ -43,7 +44,7 @@ const findPreferredTrack = (
     }
 
     const selected = tracks.find((track) => track.id === selectedId);
-    const languageOrder = [preferredLanguage, normalizeLanguage(seriesLanguage), normalizeLanguage(globalLanguage)];
+    const languageOrder = [preferredLanguage, normalizeLanguage(seriesLanguage), normalizeLanguage(globalLanguage), normalizeLanguage(secondaryLanguage)];
     for (const language of languageOrder) {
         if (!language) {
             continue;
@@ -99,6 +100,7 @@ const useAudio = ({ player, video, settings, streamStateChanged }: Args) => {
             player.streamState?.audioTrack,
             settings.audioLanguage,
             getSeriesPreferences(seriesIdOf(player)).audio ?? null,
+            settings.secondaryAudioLanguage ?? null,
         );
         if (!track) {
             appliedTrack.current = null;
@@ -114,6 +116,7 @@ const useAudio = ({ player, video, settings, streamStateChanged }: Args) => {
     }, [
         player.streamState,
         settings.audioLanguage,
+        settings.secondaryAudioLanguage,
         video.state.audioTracks,
         video.state.selectedAudioTrackId,
         video.state.stream,

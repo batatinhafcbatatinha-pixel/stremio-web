@@ -4,6 +4,12 @@ import classNames from 'classnames';
 import { Image } from 'stremio/components';
 import styles from './Buffering.less';
 
+type Statistics = {
+    peers: number,
+    speed: number,
+    downloaded: number | null,
+};
+
 type Props = {
     className: string,
     logo: string,
@@ -11,12 +17,14 @@ type Props = {
     torrent?: boolean,
     peers?: number,
     speed?: number,
+    // The "show statistics while loading" setting: peers, speed and size downloaded.
+    statistics?: Statistics | null,
 };
 
 // After this long without anyone sharing a torrent, say so.
 const NO_PEERS_MS = 15000;
 
-const Buffering = forwardRef<HTMLDivElement, Props>(({ className, logo, progress, torrent = false, peers = 0, speed = 0 }, ref) => {
+const Buffering = forwardRef<HTMLDivElement, Props>(({ className, logo, progress, torrent = false, peers = 0, speed = 0, statistics = null }, ref) => {
     const { t } = useTranslation();
     // What is going on, in words: the pulsing logo alone looked frozen on the
     // TV (50 s on a source nobody shared, with no hint).
@@ -56,7 +64,16 @@ const Buffering = forwardRef<HTMLDivElement, Props>(({ className, logo, progress
                 fallbackSrc={require('/assets/images/stremio_symbol.png')}
             />
             <div className={styles['status']} role={'status'}>
-                {status}
+                {
+                    statistics ?
+                        [
+                            `${statistics.peers} ${t('PLAYER_PEERS')}`,
+                            `${statistics.speed} ${t('MB_S')}`,
+                            statistics.downloaded !== null ? `${statistics.downloaded} MB` : null,
+                        ].filter(Boolean).join(' · ')
+                        :
+                        status
+                }
                 {torrent && progress > 0 ? <span className={styles['percent']}>{` · ${Math.round(progress)}%`}</span> : null}
             </div>
         </div>
