@@ -60,21 +60,27 @@ const screenKey = (win) => (win.location.hash || '#/').split('?')[0];
 // and then forgot the title the user came back from).
 let focusingInitial = false;
 
+// Links by their href; items without one (a series' episodes) by their
+// `data-focus-key`.
 const rememberFocus = (target, win = window) => {
     if (focusingInitial) return;
-    const link = target && typeof target.closest === 'function' ? target.closest('a[href]') : null;
-    if (link !== null) remembered.set(screenKey(win), link.getAttribute('href'));
+    const item = target && typeof target.closest === 'function' ? target.closest('a[href], [data-focus-key]') : null;
+    if (item === null) return;
+    remembered.set(screenKey(win), item.hasAttribute('data-focus-key') ?
+        { attribute: 'data-focus-key', value: item.getAttribute('data-focus-key') }
+        :
+        { attribute: 'href', value: item.getAttribute('href') });
 };
 
 // Every shown copy of the remembered link, row posters first: the same title
 // can also be in a highlight slide that is hidden (visibility) but has a box,
 // and focusing that one does nothing.
 const findRemembered = (route, win) => {
-    const href = remembered.get(screenKey(win));
-    if (href === undefined) return [];
-    return Array.from(route.querySelectorAll('a[href]'))
+    const item = remembered.get(screenKey(win));
+    if (item === undefined) return [];
+    return Array.from(route.querySelectorAll(item.attribute === 'href' ? 'a[href]' : `[${item.attribute}]`))
         .filter((link) => {
-            if (link.getAttribute('href') !== href) return false;
+            if (link.getAttribute(item.attribute) !== item.value) return false;
             const rect = link.getBoundingClientRect();
             return rect.width > 0 && rect.height > 0;
         })
@@ -131,7 +137,8 @@ const focusInitial = (doc = document, win = window) => {
 // A screen just opened: its focus as soon as its content shows up, not on
 // fixed timers. The Samsung drew a title page's content at ~6 s and the next
 // timer came 4 s later, with nothing focused (the remote seemed dead) between.
-// Changes to the page are grouped (one try per 150 ms) for `duration` ms.
+// Changes to the page are grouped (one try per 80 ms) for `duration` ms; the
+// first try comes at 50 ms (a title page sat ~600 ms with nothing focused).
 const watchInitialFocus = (doc = document, win = window, duration = 15000) => {
     let pending = 0;
     const attempt = () => {
@@ -140,11 +147,11 @@ const watchInitialFocus = (doc = document, win = window, duration = 15000) => {
         if (needsFocus(doc) || replaceable) focusInitial(doc, win);
     };
     const schedule = () => {
-        if (pending === 0) pending = win.setTimeout(attempt, 150);
+        if (pending === 0) pending = win.setTimeout(attempt, 80);
     };
     const observer = typeof win.MutationObserver === 'function' ? new win.MutationObserver(schedule) : null;
     observer?.observe(doc.body, { childList: true, subtree: true });
-    const first = win.setTimeout(attempt, 300);
+    const first = win.setTimeout(attempt, 50);
     const stop = win.setTimeout(() => observer?.disconnect(), duration);
     return () => {
         observer?.disconnect();

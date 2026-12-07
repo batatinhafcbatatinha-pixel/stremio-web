@@ -1,6 +1,6 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { useRouteActive } from 'stremio/common/useRouteFocused';
@@ -20,7 +20,21 @@ import GuideBody from './Guide/GuideBody';
 import useGuide from './Guide/useGuide';
 import useProgrammes from 'stremio/common/EPG/useProgrammes';
 import getProgrammeKey from 'stremio/common/EPG/getProgrammeKey';
+import { isTV } from 'stremio/common/Platform/device';
 import styles from './Live.less';
+
+const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+// The sources list may still be loading: tries for a few seconds.
+const focusWhenShown = (find: () => HTMLElement | null, isDone: () => boolean) => {
+    let tries = 0;
+    const timer = window.setInterval(() => {
+        const target = find();
+        if (target !== null) target.focus();
+        if (target !== null || isDone() || ++tries > 30) window.clearInterval(timer);
+    }, 100);
+    return () => window.clearInterval(timer);
+};
 
 type Props = {
     className?: string,
@@ -52,6 +66,27 @@ const Live = ({ className, contentRef, meta, streams, isMobile, onToggleLibrary,
     }, []);
 
     const onStreamsToggle = useCallback(() => setStreamsOpen((open) => !open), []);
+
+    // TV: opening the sources puts the focus on them (it stayed on the button
+    // with the list beside it); closing them returns it to where it was.
+    const openerRef = useRef<HTMLElement | null>(null);
+    useEffect(() => {
+        if (!isTV || isMobile) return undefined;
+        const content = contentRef.current;
+        if (streamsOpen) {
+            openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            return focusWhenShown(() => {
+                const slot = content?.querySelector<HTMLElement>('[data-stream-pos][data-autofocus]') ?? content?.querySelector<HTMLElement>('[data-stream-pos]') ?? null;
+                return slot?.matches(FOCUSABLE) ? slot : slot?.querySelector<HTMLElement>(FOCUSABLE) ?? null;
+            }, () => !streamsOpen);
+        }
+        const opener = openerRef.current;
+        openerRef.current = null;
+        if (opener !== null && opener.isConnected && (document.activeElement === document.body || !document.activeElement?.isConnected)) {
+            opener.focus();
+        }
+        return undefined;
+    }, [streamsOpen, isMobile, contentRef]);
     const onStreamsClose = useCallback(() => setStreamsOpen(false), []);
 
     const guide = useGuide({ programmes, selected, isMobile, onSelect });

@@ -94,6 +94,8 @@ const Video = ({ video, releasedLabel, hideSpoilers, openEpisode, selected, seas
             ref={ref}
             className={classNames(className, styles['video'], { [styles['selected']]: selected, [styles['watched']]: watched })}
             title={title}
+            // TV: back from an episode's sources, the focus returns to it.
+            data-focus-key={`video:${id}`}
         >
             <div className={styles['thumbnail']}>
                 <Image

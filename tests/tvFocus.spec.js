@@ -29,9 +29,9 @@ describe('tv focus memory', () => {
         const element = {
             href,
             getAttribute: () => href,
-            hasAttribute: () => true,
+            hasAttribute: (name) => name !== 'data-focus-key',
             getBoundingClientRect: () => (shown ? { left: 0, top: 0, width: 100, height: 150, right: 100, bottom: 150 } : { left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0 }),
-            closest: (selector) => (selector === 'a[href]' ? element : null),
+            closest: (selector) => (selector.includes('a[href]') ? element : null),
             focus: () => { doc.activeElement = element; },
         };
         return element;
@@ -69,9 +69,9 @@ describe('tv focus memory while loading', () => {
         const make = (href) => {
             const element = {
                 getAttribute: () => href,
-            hasAttribute: () => true,
+            hasAttribute: (name) => name !== 'data-focus-key',
                 getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 150, right: 100, bottom: 150 }),
-                closest: (selector) => (selector === 'a[href]' ? element : null),
+                closest: (selector) => (selector.includes('a[href]') ? element : null),
                 focus: () => { doc.activeElement = element; rememberFocus(element, win); },
             };
             return element;
@@ -141,5 +141,31 @@ describe('tv initial focus watch', () => {
         expect(doc.activeElement).toBe(target);
         stop();
         jest.useRealTimers();
+    });
+});
+
+describe('tv focus memory for items without a link', () => {
+    const { focusInitial, rememberFocus } = require('../src/common/tvFocus');
+    it('returns to the episode the sources were opened from', () => {
+        const doc = { activeElement: null, body: {}, documentElement: {} };
+        const episode = (key) => {
+            const element = {
+                getAttribute: (name) => (name === 'data-focus-key' ? key : null),
+                hasAttribute: (name) => name === 'data-focus-key',
+                getBoundingClientRect: () => ({ left: 0, top: 0, width: 300, height: 80, right: 300, bottom: 80 }),
+                closest: (selector) => (selector.includes('[data-focus-key]') ? element : null),
+                focus: () => { doc.activeElement = element; },
+            };
+            return element;
+        };
+        const first = episode('video:1');
+        const opened = episode('video:2');
+        const route = { querySelectorAll: (selector) => (selector === '[data-focus-key]' ? [first, opened] : []), contains: () => false };
+        doc.querySelectorAll = () => [route];
+        const win = { location: { hash: '#/detail/series/tt1' }, innerWidth: 1920, innerHeight: 1080 };
+        rememberFocus(opened, win);
+        doc.activeElement = doc.body;
+        expect(focusInitial(doc, win)).toBe(true);
+        expect(doc.activeElement).toBe(opened);
     });
 });

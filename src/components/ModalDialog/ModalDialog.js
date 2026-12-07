@@ -21,6 +21,22 @@ const ModalDialog = ({ className, title, buttons, checkboxes, children, dataset,
     const routeFocused = useRouteFocused();
     const modalsContainer = useModalsContainer();
     const modalContainerRef = React.useRef(null);
+    // Whatever had the focus when the dialog opened gets it back on close
+    // (on the TV it fell to the side menu and the list jumped to the top).
+    const openerRef = React.useRef(undefined);
+    if (openerRef.current === undefined) {
+        const active = typeof document !== 'undefined' ? document.activeElement : null;
+        openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    }
+    React.useEffect(() => () => {
+        const opener = openerRef.current;
+        if (opener === null) return;
+        setTimeout(() => {
+            const active = document.activeElement;
+            const lost = !active || active === document.body || !active.isConnected || active.closest('nav, [class*="nav-bar"]') !== null;
+            if (opener.isConnected && lost) opener.focus({ preventScroll: true });
+        }, 0);
+    }, []);
     const closeButtonOnClick = React.useCallback((event) => {
         if (typeof onCloseRequest === 'function') {
             onCloseRequest({

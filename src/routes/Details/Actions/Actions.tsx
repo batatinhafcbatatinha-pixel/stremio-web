@@ -34,15 +34,16 @@ type Props = GroupsProps & {
     shareUrl?: string | null,
     toggles?: boolean,
     listMeta?: ListMeta | null,
+    autoFocus?: boolean, // where the page's focus starts on TV
 };
 
-const Actions = ({ className, primary, trailerHref = null, inLibrary, onToggleLibrary, watched, onToggleWatched, ratingInfo = null, shareUrl = null, toggles = true, listMeta = null }: Props) => {
+const Actions = ({ className, primary, trailerHref = null, inLibrary, onToggleLibrary, watched, onToggleWatched, ratingInfo = null, shareUrl = null, toggles = true, listMeta = null, autoFocus = true }: Props) => {
     const { t } = useTranslation();
     const [shareOpen, openShare, closeShare] = useBinaryState(false);
     const hasSecondary = typeof trailerHref === 'string' || toggles || typeof shareUrl === 'string' || listMeta !== null;
 
     return (
-        <div className={classNames(className, styles['actions'])} data-autofocus={true}>
+        <div className={classNames(className, styles['actions'])} data-autofocus={autoFocus ? true : undefined}>
             {
                 primary !== null ?
                     <PlayButton

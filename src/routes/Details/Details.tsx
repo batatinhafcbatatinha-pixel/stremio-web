@@ -146,6 +146,8 @@ const HeroContent = ({ metaPath, meta, metaItem, placeholder, video, libraryItem
                 shareUrl={share?.href ?? null}
                 toggles={!isMobile}
                 listMeta={{ id: metaItem.id, type: metaItem.type, name: metaItem.name, poster: metaItem.poster }}
+                // An episode's page starts on its sources, not on the Trailer above them.
+                autoFocus={video === null}
             />
             {
                 !isMobile && video === null ?
