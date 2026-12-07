@@ -310,6 +310,9 @@ Pacote `.ipk` (`pnpm run build:webos`), passo a passo no README. Testado numa LG
   da outra. Num trecho já visto, as três em ~0,9 s. Ideias: pedir as três ao mesmo tempo, pré-carregar o
   passo seguinte na direção da seta, usar a grade de miniaturas na hora enquanto o quadro exato não chega
   (sprite sheet do servidor, ver P1 › 1).
+  *(as três ideias entraram depois dessa medição: vizinhas pedidas em paralelo assim que a cena atual chega,
+  passos à frente e atrás da posição carregados antes, e a folha de miniaturas do serviço local na hora.
+  Medido de novo só na Samsung; falta medir na LG)*
 - [x] Abrir com `?streamingServerUrl=` não aplica o servidor na TV (precisa ir em Configurações › Streaming). *(feito: lido também em páginas `file:` das TVs)*
 - [ ] Testar HDR, áudio multicanal e legendas internas num arquivo real.
 
