@@ -41,7 +41,8 @@ const cycle = (index, length, direction) => (index + direction + length) % lengt
 const buildRows = (state) => {
     const rows = [];
     const options = subtitleOptions(state);
-    if (options.length > 1 || state.subtitlesMenuAvailable) {
+    // Live: only real subtitle choices (nothing to search or generate).
+    if (options.length > 1 || (state.subtitlesMenuAvailable && !state.live)) {
         const index = selectedSubtitleIndex(options, state);
         rows.push({
             id: 'subtitles',
@@ -60,7 +61,7 @@ const buildRows = (state) => {
         const index = Math.max(0, audioTracks.findIndex((track) => track.id === state.selectedAudioTrackId));
         rows.push({ id: 'audio', label: 'AUDIO', value: trackLabel(audioTracks[index]), options: audioTracks, index });
     }
-    if (typeof state.playbackSpeed === 'number') {
+    if (typeof state.playbackSpeed === 'number' && !state.live) {
         rows.push({ id: 'speed', label: 'PLAYBACK_SPEED', value: `${state.playbackSpeed}x` });
     }
     if (typeof state.seekTimeDuration === 'number') {

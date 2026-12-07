@@ -1470,6 +1470,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
     const quickMenuState = React.useMemo(() => ({
         ...subtitlesMenuProps,
         subtitlesMenuAvailable: aiSubtitlesAvailable || video.state.stream !== null,
+        live: livePlayback,
         audioTracks: video.state.audioTracks,
         selectedAudioTrackId: video.state.selectedAudioTrackId,
         playbackSpeed: video.state.playbackSpeed,
@@ -1492,7 +1493,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         partyAvatarAvailable: theaterActive,
         partyInviteAvailable: partyRoom !== null,
         cinemaMode,
-    }), [cinemaMode, partyTheater, theaterActive, partyRoom, watchParty.status, watchParty.members, sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat, frameStepAvailable, video.state.time]);
+    }), [cinemaMode, partyTheater, theaterActive, partyRoom, watchParty.status, watchParty.members, sourceQueueId, skipSegments.available, introMarkLabel, subtitlesMenuProps, aiSubtitlesAvailable, video.state.audioTracks, video.state.selectedAudioTrackId, video.state.playbackSpeed, video.state.videoScale, statisticsMenuAvailable, canSeek, settings.seekTimeDuration, abRepeatAvailable, abRepeat, frameStepAvailable, video.state.time, livePlayback]);
 
     const onQuickMenuAction = React.useCallback(({ type, payload }) => {
         switch (type) {
@@ -1956,7 +1957,9 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 onMouseDown={onBarMouseDown}
             />
             {
-                player.metaItem?.type === 'Ready' ?
+                // TV: the side tab is for a pointer (the remote never reached
+                // it); Info opens the details there.
+                player.metaItem?.type === 'Ready' && !isTV ?
                     <SideDrawerButton
                         className={classnames(styles['layer'], styles['side-drawer-button-layer'], { [styles['hidden']]: sideDrawerOpen })}
                         onClick={toggleSideDrawer}

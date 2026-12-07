@@ -22,6 +22,11 @@ describe('quick menu', () => {
             .toEqual(['subtitles', 'speed', 'scale']);
     });
 
+    it('leaves speed and empty subtitles out of live channels', () => {
+        const live = { ...base, live: true, subtitlesTracks: [], extraSubtitlesTracks: [], selectedExtraSubtitlesTrackId: null, subtitlesMenuAvailable: true, audioTracks: [] };
+        expect(buildRows(live).map((row) => row.id)).toEqual(['scale', 'statistics']);
+    });
+
     it('shows the selected subtitle and cycles through off / embedded / extra', () => {
         const row = buildRows(base)[0];
         expect(row.value).toBe('Português · OpenSubtitles');
