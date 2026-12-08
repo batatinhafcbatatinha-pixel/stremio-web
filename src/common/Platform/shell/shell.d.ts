@@ -29,6 +29,8 @@ type ShellCapabilities = {
     nativeInterfaceScale: boolean;
     mpvConfig: boolean;
     audioPassthrough: boolean;
+    // The window can shrink to a small always-on-top player (win-set-pip).
+    pictureInPicture: boolean;
 };
 
 type ShellState = {

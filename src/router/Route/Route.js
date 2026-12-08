@@ -2,12 +2,13 @@
 
 const React = require('react');
 const PropTypes = require('prop-types');
+const classnames = require('classnames');
 const { ModalsContainerProvider } = require('../ModalsContainerContext');
 const { RouteFocusedProvider } = require('stremio/common/useRouteFocused');
 
-const Route = ({ component, focused }) => {
+const Route = ({ component, focused, minimized }) => {
     return (
-        <div className={'route-container'}>
+        <div className={classnames('route-container', { 'mini-player': minimized })}>
             <RouteFocusedProvider value={focused}>
                 <ModalsContainerProvider>
                     <div className={'route-content'}>
@@ -22,6 +23,7 @@ const Route = ({ component, focused }) => {
 Route.propTypes = {
     component: PropTypes.node,
     focused: PropTypes.bool,
+    minimized: PropTypes.bool,
 };
 
 module.exports = Route;

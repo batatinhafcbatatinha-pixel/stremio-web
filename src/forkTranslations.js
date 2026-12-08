@@ -305,6 +305,14 @@ const en = {
     ANIME4K_MODE_A_FAST: 'Mode A (fast)',
     ANIME4K_MODE_B_FAST: 'Mode B (fast)',
     ANIME4K_MODE_C_FAST: 'Mode C (fast)',
+    MINI_PLAYER: 'Mini player',
+    MINI_PLAYER_EXPAND: 'Open the player',
+    MINI_PLAYER_CLOSE: 'Close',
+    PICTURE_IN_PICTURE: 'Picture-in-picture',
+    PICTURE_IN_PICTURE_EXIT: 'Leave picture-in-picture',
+    PICTURE_IN_PICTURE_FAILED: 'This video cannot go to picture-in-picture',
+    SETTINGS_SHORTCUT_PICTURE_IN_PICTURE: 'Picture-in-picture',
+    SETTINGS_SHORTCUT_MINI_PLAYER: 'Mini player (keeps playing while you browse)',
 };
 
 const pt = {
@@ -616,6 +624,14 @@ const pt = {
     ANIME4K_MODE_A_FAST: 'Modo A (rápido)',
     ANIME4K_MODE_B_FAST: 'Modo B (rápido)',
     ANIME4K_MODE_C_FAST: 'Modo C (rápido)',
+    MINI_PLAYER: 'Miniplayer',
+    MINI_PLAYER_EXPAND: 'Abrir o player',
+    MINI_PLAYER_CLOSE: 'Fechar',
+    PICTURE_IN_PICTURE: 'Picture-in-picture',
+    PICTURE_IN_PICTURE_EXIT: 'Sair do picture-in-picture',
+    PICTURE_IN_PICTURE_FAILED: 'Este vídeo não pode ir para o picture-in-picture',
+    SETTINGS_SHORTCUT_PICTURE_IN_PICTURE: 'Picture-in-picture',
+    SETTINGS_SHORTCUT_MINI_PLAYER: 'Miniplayer (continua tocando enquanto você navega)',
 };
 
 module.exports = {

@@ -150,6 +150,16 @@
                 "combos": [["Shift", "N"]]
             },
             {
+                "name": "pictureInPicture",
+                "label": "SETTINGS_SHORTCUT_PICTURE_IN_PICTURE",
+                "combos": [["P"]]
+            },
+            {
+                "name": "miniPlayer",
+                "label": "SETTINGS_SHORTCUT_MINI_PLAYER",
+                "combos": [["Shift", "P"]]
+            },
+            {
                 "name": "exit",
                 "label": "SETTINGS_SHORTCUT_EXIT_BACK",
                 "combos": [["Escape"]]

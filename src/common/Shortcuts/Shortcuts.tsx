@@ -131,7 +131,22 @@ const useShortcuts = () => {
     return useContext(ShortcutsContext);
 };
 
+const noop = () => undefined;
+
+// A part of the page whose shortcuts must not fire (the player shrunk to the
+// mini player while another screen is in use): its listeners are not added.
+const ShortcutsMuted = ({ muted, children }: { muted: boolean, children: React.ReactNode }) => {
+    const parent = useContext(ShortcutsContext);
+    const value = useMemo(() => muted ? { ...parent, on: noop, off: noop } : parent, [muted, parent]);
+    return (
+        <ShortcutsContext.Provider value={value}>
+            {children}
+        </ShortcutsContext.Provider>
+    );
+};
+
 export {
     ShortcutsProvider,
+    ShortcutsMuted,
     useShortcuts,
 };

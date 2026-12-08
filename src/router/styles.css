@@ -45,3 +45,62 @@
     overflow: hidden;
     overflow: clip;
 }
+
+/* The mini player: the player kept playing in a corner (MiniPlayerContext).
+   It is the last view; the screen in use, just before it, stays visible. */
+.routes-container.mini-player-open {
+    --mini-player-width: min(24rem, 60vw);
+    --mini-player-height: calc(var(--mini-player-width) * 9 / 16);
+    --mini-player-right: 1.5rem;
+    --mini-player-bottom: calc(1.5rem + var(--safe-area-inset-bottom, 0rem));
+}
+
+@media (max-width: 640px) {
+    /* Above the bottom navigation bar of phones. */
+    .routes-container.mini-player-open {
+        --mini-player-width: 60vw;
+        --mini-player-right: 0.75rem;
+        --mini-player-bottom: calc(5.5rem + var(--safe-area-inset-bottom, 0rem));
+    }
+}
+
+.routes-container.mini-player-open > .route-container:nth-last-child(2) {
+    display: block;
+}
+
+.routes-container .route-container.mini-player {
+    top: auto;
+    left: auto;
+    right: var(--mini-player-right);
+    bottom: var(--mini-player-bottom);
+    width: var(--mini-player-width);
+    height: var(--mini-player-height);
+    z-index: 2;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.6);
+}
+
+/* Desktop app: mpv draws the video under the page, so the screen in use gets
+   the app background back with a hole where the box is (mpv is told to draw
+   the video only there). */
+.routes-container.mini-player-native > .route-container:not(.mini-player) {
+    background-color: var(--background-color-primary);
+    background-image: var(--app-background-image, none), linear-gradient(41deg, var(--background-color-primary) 0%, var(--background-color-secondary) 100%);
+    background-size: cover;
+    background-position: center;
+    -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+    mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+    -webkit-mask-size: 100% 100%, var(--mini-player-width) var(--mini-player-height);
+    mask-size: 100% 100%, var(--mini-player-width) var(--mini-player-height);
+    -webkit-mask-position: 0 0, right var(--mini-player-right) bottom var(--mini-player-bottom);
+    mask-position: 0 0, right var(--mini-player-right) bottom var(--mini-player-bottom);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+}
+
+.routes-container.mini-player-native .route-container.mini-player {
+    border-radius: 0;
+}

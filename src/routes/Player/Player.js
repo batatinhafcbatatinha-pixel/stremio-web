@@ -74,6 +74,8 @@ const { default: Indicator } = require('./Indicator/Indicator');
 const { IntroOutroPopup } = require('./IntroOutroPopup');
 const { DISMISS_INTRO_TIME, MINIMUM_OUTRO_DURATION } = require('stremio/common/CONSTANTS');
 const { default: useMediaSession } = require('./useMediaSession');
+const { useMiniPlayer } = require('stremio/common/MiniPlayer/MiniPlayerContext');
+const MiniPlayerOverlay = require('./MiniPlayerOverlay');
 const screenSizes = require('stremio/common/screen-sizes.less');
 
 const GAMEPAD_HANDLER_ID = 'player';
@@ -102,10 +104,22 @@ const Player = () => {
     const [queryParams] = useSearchParams();
     const navigate = useNavigate();
     const goBack = useGoBack();
+    // Shrunk to the box in a corner while another screen is in use
+    // (MiniPlayerContext): no keys, no controller, and leaving or moving to
+    // another video happens in the box, not in the screen in use.
+    const miniPlayer = useMiniPlayer();
+    const minimized = miniPlayer.minimized;
+    const leavePlayer = React.useCallback(() => {
+        if (minimized) miniPlayer.close(); else goBack();
+    }, [minimized, miniPlayer, goBack]);
+    const replacePlayerPath = React.useCallback((path) => {
+        if (minimized) miniPlayer.replace(path); else navigate(path, { replace: true });
+    }, [minimized, miniPlayer, navigate]);
     const { t } = useTranslation();
     const services = useServices();
     const core = useCore();
-    const gamepad = useGamepad();
+    const gamepadService = useGamepad();
+    const gamepad = minimized ? null : gamepadService;
     const forceTranscoding = React.useMemo(() => {
         return queryParams.has('forceTranscoding');
     }, [queryParams]);
@@ -141,12 +155,18 @@ const Player = () => {
     const [skipIntroOutroType, setSkipIntroOutroType] = React.useState('intro');
     const setImmersedDebounced = React.useCallback(debounce(setImmersed, 3000), []);
     const barPressed = React.useRef(false);
-    const [fullscreen, , , toggleFullscreen, , setVideoElement] = useFullscreen();
+    const [fullscreen, , exitFullscreen, toggleFullscreen, , setVideoElement] = useFullscreen();
+    // The page's own <video> (browsers): for the browser's picture-in-picture.
+    const [htmlVideoElement, setHtmlVideoElement] = React.useState(null);
 
     React.useEffect(() => {
         const el = video.containerRef.current?.querySelector('video');
         setVideoElement(el || null);
-        return () => setVideoElement(null);
+        setHtmlVideoElement(el || null);
+        return () => {
+            setVideoElement(null);
+            setHtmlVideoElement(null);
+        };
     }, [video.state.manifest]);
 
     const [optionsMenuOpen, , closeOptionsMenu, toggleOptionsMenu] = useBinaryState(false);
@@ -511,22 +531,22 @@ const Player = () => {
         if (ended) {
             if (bingeWatching) {
                 if (deepLinks.player) {
-                    navigate(toPath(deepLinks.player), { replace: true });
+                    replacePlayerPath(toPath(deepLinks.player));
                 } else if (deepLinks.metaDetailsStreams) {
-                    navigate(toPath(deepLinks.metaDetailsStreams), { replace: true });
+                    replacePlayerPath(toPath(deepLinks.metaDetailsStreams));
                 }
             } else {
-                goBack();
+                leavePlayer();
             }
 
         } else {
             if (deepLinks.player) {
-                navigate(toPath(deepLinks.player), { replace: true });
+                replacePlayerPath(toPath(deepLinks.player));
             } else if (deepLinks.metaDetailsStreams) {
-                navigate(toPath(deepLinks.metaDetailsStreams), { replace: true });
+                replacePlayerPath(toPath(deepLinks.metaDetailsStreams));
             }
         }
-    }, [navigate, goBack]);
+    }, [replacePlayerPath, leavePlayer]);
 
     const onEnded = React.useCallback(() => {
         ended();
@@ -542,9 +562,9 @@ const Player = () => {
             const deepLinks = player.nextVideo.deepLinks;
             handleNextVideoNavigation(deepLinks, profile.settings.bingeWatching, true);
         } else {
-            goBack();
+            leavePlayer();
         }
-    }, [isEpg, player.nextVideo, profile.settings.bingeWatching, handleNextVideoNavigation, ended, nextVideo, goBack]);
+    }, [isEpg, player.nextVideo, profile.settings.bingeWatching, handleNextVideoNavigation, ended, nextVideo, leavePlayer]);
 
     // Auto source switch: a source that fails is replaced by the next one from
     // the list the user picked it from; the position is kept (same video id).
@@ -556,9 +576,13 @@ const Player = () => {
         const message = next.keptLanguage === false ? `${next.label}
 ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         toast.show({ type: next.keptLanguage === false ? 'alert' : 'info', title: t(reason === 'error' ? 'SOURCE_FAILED_SWITCHING' : 'SOURCE_SWITCHING'), message, timeout: 9000 });
-        window.location.replace(next.href);
+        if (minimized) {
+            miniPlayer.replace(next.href.replace(/^#/, ''));
+        } else {
+            window.location.replace(next.href);
+        }
         return true;
-    }, [sourceQueueId, t, toast]);
+    }, [sourceQueueId, t, toast, minimized, miniPlayer]);
 
     const onError = React.useCallback((error) => {
         console.error('Player', error);
@@ -919,7 +943,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         }
     }, [onSeekPrev, onSeekNext, onVolumeUp, onVolumeDown]);
 
-    useContentGamepadNavigation(playerRef, GAMEPAD_HANDLER_ID);
+    useContentGamepadNavigation(playerRef, GAMEPAD_HANDLER_ID, !minimized);
 
     React.useEffect(() => {
         gamepad?.on('buttonX', GAMEPAD_HANDLER_ID, onPlayPause);
@@ -934,7 +958,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             gamepad?.off('triggerLeft', GAMEPAD_HANDLER_ID);
             gamepad?.off('triggerRight', GAMEPAD_HANDLER_ID);
         };
-    }, [onPlayPause, onGamepadSeekAndVol, onVolumeUp, onVolumeDown]);
+    }, [gamepad, onPlayPause, onGamepadSeekAndVol, onVolumeUp, onVolumeDown]);
 
     const [torrentMetadataTimedOutFor, setTorrentMetadataTimedOutFor] = React.useState(null);
     const torrentMetadataTimedOut = torrentMetadataTimedOutFor === player.selected;
@@ -1383,7 +1407,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         }
         gamepad?.on('buttonY', GAMEPAD_HANDLER_ID, toggleEmoteWheel);
         return () => gamepad?.off('buttonY', GAMEPAD_HANDLER_ID);
-    }, [theaterActive, toggleEmoteWheel]);
+    }, [gamepad, theaterActive, toggleEmoteWheel]);
 
     // Samsung TV: AVPlay draws the film on its own plane, full screen, under the
     // page, so the theater's screen is matched by hand (else the film runs
@@ -1602,7 +1626,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
     React.useEffect(() => {
         gamepad?.on('buttonStart', GAMEPAD_HANDLER_ID, toggleQuickMenu);
         return () => gamepad?.off('buttonStart', GAMEPAD_HANDLER_ID);
-    }, [toggleQuickMenu]);
+    }, [gamepad, toggleQuickMenu]);
     useShortcut('quickMenu', toggleQuickMenu, routeFocused);
 
     React.useEffect(() => {
@@ -1839,6 +1863,118 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         };
     }, []);
 
+    // Picture-in-picture. Desktop app: the window itself shrinks to a small
+    // one, always on top, in a corner of the screen (the shell reports it
+    // back). Browsers: their own floating window with the page's <video>.
+    const shellPipSupported = platform.shell.active && platform.shell.capabilities.pictureInPicture === true;
+    const webPipSupported = !platform.shell.active && htmlVideoElement !== null &&
+        typeof document !== 'undefined' && document.pictureInPictureEnabled === true &&
+        typeof htmlVideoElement.requestPictureInPicture === 'function' && htmlVideoElement.disablePictureInPicture !== true;
+    const pipSupported = !isTV && (shellPipSupported || webPipSupported);
+    const [shellPip, setShellPip] = React.useState(false);
+    const [webPip, setWebPip] = React.useState(false);
+    const shellPipRef = React.useRef(false);
+    shellPipRef.current = shellPip;
+    React.useEffect(() => {
+        if (!platform.shell.active) return undefined;
+        const onPipChanged = (state) => setShellPip(state?.pip === true);
+        platform.shell.on('win-pip-changed', onPipChanged);
+        return () => {
+            platform.shell.off('win-pip-changed', onPipChanged);
+            // Leaving the player brings the window back.
+            if (shellPipRef.current) platform.shell.send('win-set-pip', { pip: false });
+        };
+    }, [platform.shell.active]);
+    React.useEffect(() => {
+        if (htmlVideoElement === null) return undefined;
+        const update = () => setWebPip(document.pictureInPictureElement === htmlVideoElement);
+        update();
+        htmlVideoElement.addEventListener('enterpictureinpicture', update);
+        htmlVideoElement.addEventListener('leavepictureinpicture', update);
+        return () => {
+            htmlVideoElement.removeEventListener('enterpictureinpicture', update);
+            htmlVideoElement.removeEventListener('leavepictureinpicture', update);
+            setWebPip(false);
+        };
+    }, [htmlVideoElement]);
+    const setShellPipMode = React.useCallback((pip) => {
+        platform.shell.send('win-set-pip', { pip });
+    }, [platform.shell]);
+    const togglePictureInPicture = React.useCallback(() => {
+        if (shellPipSupported) {
+            setShellPipMode(!shellPip);
+            return;
+        }
+        if (!webPipSupported) return;
+        if (document.pictureInPictureElement) {
+            document.exitPictureInPicture().catch(() => null);
+        } else {
+            htmlVideoElement.requestPictureInPicture().catch((error) => {
+                console.error('Picture-in-picture', error);
+                toast.show({ type: 'error', title: t('PICTURE_IN_PICTURE'), message: t('PICTURE_IN_PICTURE_FAILED'), timeout: 3000 });
+            });
+        }
+    }, [shellPipSupported, webPipSupported, shellPip, setShellPipMode, htmlVideoElement, t, toast]);
+    useShortcut('pictureInPicture', togglePictureInPicture, pipSupported);
+
+    // The mini player: back to the previous screen with the video still
+    // playing in a corner (the router keeps this player mounted).
+    const miniPlayerSupported = !isTV && !casting && !theaterActive;
+    const onMiniPlayerRequested = React.useCallback(() => {
+        if (shellPipRef.current) setShellPipMode(false);
+        if (fullscreen) exitFullscreen();
+        closeMenus();
+        miniPlayer.requestMinimize();
+        goBack();
+    }, [fullscreen, exitFullscreen, closeMenus, miniPlayer, goBack, setShellPipMode]);
+    useShortcut('miniPlayer', onMiniPlayerRequested, miniPlayerSupported);
+
+    // Small: the box, or the desktop window in picture-in-picture. Only the
+    // video and the few controls of MiniPlayerOverlay.
+    const compact = minimized || shellPip;
+    React.useEffect(() => {
+        if (compact) closeMenus();
+    }, [compact]);
+
+    // Desktop app: mpv draws under the page, over the whole window; in the box
+    // it draws only there (the screen in use has a hole there, router CSS).
+    React.useEffect(() => {
+        if (!platform.shell.active || !minimized || video.state.stream === null) return undefined;
+        const send = (name, value) => platform.shell.send('mpv-set-prop', [name, value]);
+        const ratio = (value) => Math.min(1, Math.max(0, value));
+        let last = '';
+        const place = () => {
+            const box = playerRef.current?.getBoundingClientRect();
+            const frame = playerRef.current?.closest('.routes-container')?.getBoundingClientRect();
+            if (!box || !frame || frame.width === 0 || frame.height === 0) return;
+            const margins = [
+                ratio((box.left - frame.left) / frame.width),
+                ratio((frame.right - box.right) / frame.width),
+                ratio((box.top - frame.top) / frame.height),
+                ratio((frame.bottom - box.bottom) / frame.height),
+            ];
+            const key = margins.map((value) => value.toFixed(4)).join();
+            if (key === last) return;
+            last = key;
+            send('video-margin-ratio-left', margins[0]);
+            send('video-margin-ratio-right', margins[1]);
+            send('video-margin-ratio-top', margins[2]);
+            send('video-margin-ratio-bottom', margins[3]);
+        };
+        // Subtitles inside the box, not in the hidden margins around it.
+        send('sub-use-margins', false);
+        place();
+        const observer = new ResizeObserver(place);
+        if (playerRef.current) observer.observe(playerRef.current);
+        window.addEventListener('resize', place);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', place);
+            ['left', 'right', 'top', 'bottom'].forEach((side) => send(`video-margin-ratio-${side}`, 0));
+            send('sub-use-margins', true);
+        };
+    }, [platform.shell.active, minimized, video.state.stream]);
+
     // Title info over the video after a few seconds paused.
     const pauseInfoEligible = video.state.paused === true && video.state.loaded === true && error === null &&
         !menusOpen && keyboardSeekTime === null && metaItemContent !== null && !isEpg && !casting;
@@ -1862,7 +1998,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
     }, []);
 
     return (
-        <div ref={playerRef} className={classnames(styles['player-container'], { [styles['overlayHidden']]: overlayHidden, [styles['cinema']]: cinemaMode, [styles['theater']]: theaterActive })}
+        <div ref={playerRef} className={classnames(styles['player-container'], { [styles['overlayHidden']]: overlayHidden, [styles['cinema']]: cinemaMode, [styles['theater']]: theaterActive, [styles['compact']]: compact })}
             onMouseDown={onContainerMouseDown}
             onMouseMove={onContainerMouseMove}
             onMouseOver={onContainerMouseMove}
@@ -2036,6 +2172,9 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 buttonsMenuOpen={buttonsMenuOpen}
                 onToggleButtonsMenu={toggleButtonsMenu}
                 onToggleQuickMenu={toggleQuickMenu}
+                onMiniPlayerRequested={miniPlayerSupported ? onMiniPlayerRequested : null}
+                pictureInPicture={pipSupported ? (shellPip || webPip) : null}
+                onTogglePictureInPicture={togglePictureInPicture}
                 onMouseDown={onBarMouseDown}
                 onTouchEnd={onContainerMouseLeave}
             />
@@ -2162,6 +2301,23 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     onClose={closeLiveSyncMenu}
                 />
             </Transition>
+            {
+                compact ?
+                    <MiniPlayerOverlay
+                        className={classnames(styles['layer'], styles['mini-overlay-layer'])}
+                        mode={minimized ? 'mini' : 'pip'}
+                        title={player.title !== null ? player.title : ''}
+                        paused={video.state.paused}
+                        time={video.state.time}
+                        duration={video.state.duration}
+                        onPlayRequested={onPlayRequested}
+                        onPauseRequested={onPauseRequested}
+                        onExpand={minimized ? miniPlayer.expand : () => setShellPipMode(false)}
+                        onClose={minimized ? miniPlayer.close : undefined}
+                    />
+                    :
+                    null
+            }
             {/* Last, so it is above the pause screen and the menus. */}
             {
                 partyRoom !== null && partyInviteOpen ?

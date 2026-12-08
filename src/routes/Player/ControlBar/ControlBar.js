@@ -6,6 +6,7 @@ const classnames = require('classnames');
 const { default: Icon } = require('@stremio/stremio-icons/react');
 const { Button } = require('stremio/components');
 const { useServices } = require('stremio/services');
+const PlayerIcon = require('../playerIcons');
 const SeekBar = require('./SeekBar');
 const VolumeSlider = require('./VolumeSlider');
 const styles = require('./styles');
@@ -66,6 +67,9 @@ const ControlBar = React.forwardRef(({
     buttonsMenuOpen,
     onToggleButtonsMenu,
     onToggleQuickMenu,
+    onMiniPlayerRequested,
+    pictureInPicture,
+    onTogglePictureInPicture,
     onTouchEnd,
     ...props
 }, ref) => {
@@ -248,6 +252,23 @@ const ControlBar = React.forwardRef(({
                     <Button className={classnames(styles['control-bar-button'], { 'disabled': videoScale === null })} title={videoScaleLabel} tabIndex={-1} onClick={onVideoScaleChanged}>
                         <Icon className={styles['icon']} name={VIDEO_SCALE_ICONS[videoScale || 'contain']} />
                     </Button>
+                    {
+                        // null: not on this device (TV, casting) or not for this video.
+                        typeof pictureInPicture === 'boolean' ?
+                            <Button className={classnames(styles['control-bar-button'], { 'active': pictureInPicture })} title={pictureInPicture ? t('PICTURE_IN_PICTURE_EXIT') : t('PICTURE_IN_PICTURE')} tabIndex={-1} onClick={onTogglePictureInPicture}>
+                                <PlayerIcon className={styles['icon']} name={pictureInPicture ? 'picture-in-picture-exit' : 'picture-in-picture'} />
+                            </Button>
+                            :
+                            null
+                    }
+                    {
+                        typeof onMiniPlayerRequested === 'function' ?
+                            <Button className={styles['control-bar-button']} title={t('MINI_PLAYER')} tabIndex={-1} onClick={onMiniPlayerRequested}>
+                                <PlayerIcon className={styles['icon']} name={'mini-player'} />
+                            </Button>
+                            :
+                            null
+                    }
                     <Button className={classnames(styles['control-bar-button'], { 'disabled': !stream })} tabIndex={-1} onMouseDown={onOptionsButtonMouseDown} onClick={onToggleOptionsMenu}>
                         <Icon className={styles['icon']} name={'more-horizontal'} />
                     </Button>
@@ -313,6 +334,9 @@ ControlBar.propTypes = {
     onToggleAudioMenu: PropTypes.func,
     onToggleSpeedMenu: PropTypes.func,
     onToggleSideDrawer: PropTypes.func,
+    onMiniPlayerRequested: PropTypes.func,
+    pictureInPicture: PropTypes.bool,
+    onTogglePictureInPicture: PropTypes.func,
     onToggleOptionsMenu: PropTypes.func,
     shellCastSupported: PropTypes.bool,
     onToggleCastDevicesMenu: PropTypes.func,

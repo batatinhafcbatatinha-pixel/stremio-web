@@ -2,10 +2,13 @@
 
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { Routes as RRoutes, Route as RRoute, useLocation, useNavigate, useNavigationType, matchPath } from 'react-router';
+import { Routes as RRoutes, Route as RRoute, useLocation, useNavigate, useNavigationType, matchPath, parsePath } from 'react-router';
 import type { Location } from 'react-router';
-import { useProfile } from 'stremio/common';
+import classnames from 'classnames';
+import { useProfile, usePlatform } from 'stremio/common';
 import { supportsViewTransitions } from 'stremio/common/Platform/device';
+import { ShortcutsMuted } from 'stremio/common/Shortcuts';
+import MiniPlayerContext, { type MiniPlayer } from 'stremio/common/MiniPlayer/MiniPlayerContext';
 import routerPaths from './routerPaths';
 import Route from './Route';
 
@@ -17,6 +20,8 @@ type CachedView = {
 };
 
 const VIEW_COUNT = Math.max(...routerPaths.map((route) => route.view)) + 1;
+
+const isPlayerView = (view: CachedView | null): view is CachedView => view !== null && view.route.id === 'player';
 
 const getRouteForLocation = (location: Location) => {
     return routerPaths.find((route) => matchPath({ path: route.path, end: true }, location.pathname));
@@ -45,13 +50,21 @@ const getNextViews = (currentViews: (CachedView | null)[], location: Location) =
     });
 };
 
+const noop = () => undefined;
+
 const Routes = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const navigationType = useNavigationType();
     const profile = useProfile();
+    const { shell } = usePlatform();
     const previousAuthRef = React.useRef(profile.auth);
     const [views, setViews] = React.useState<(CachedView | null)[]>(() => getNextViews([], location));
+    // The player kept playing in a corner after leaving it (MiniPlayerContext).
+    const [miniView, setMiniView] = React.useState<CachedView | null>(null);
+    const viewsRef = React.useRef(views);
+    viewsRef.current = views;
+    const minimizeRequested = React.useRef(false);
 
     /**
      * Replaced onRouteChange with following useEffect:
@@ -60,6 +73,7 @@ const Routes = () => {
         // Handle redirect if user logs out
         if (previousAuthRef.current !== null && profile.auth === null) {
             previousAuthRef.current = profile.auth;
+            setMiniView(null);
             navigate('/intro', { replace: true });
         }
 
@@ -76,7 +90,21 @@ const Routes = () => {
     }, [location.pathname, profile.auth]);
 
     React.useLayoutEffect(() => {
-        const updateViews = () => setViews((currentViews) => getNextViews(currentViews, location));
+        const updateViews = () => {
+            const currentViews = viewsRef.current;
+            const nextViews = getNextViews(currentViews, location);
+            const leavingPlayer = currentViews.find(isPlayerView) ?? null;
+            if (nextViews.some(isPlayerView)) {
+                // Back in a player (the box expanded, or another video opened):
+                // the same view key, so the same mounted player.
+                setMiniView(null);
+            } else if (leavingPlayer !== null && nextViews !== currentViews &&
+                (minimizeRequested.current || (typeof document !== 'undefined' && document.pictureInPictureElement))) {
+                setMiniView(leavingPlayer);
+            }
+            minimizeRequested.current = false;
+            setViews(nextViews);
+        };
 
         if (
             navigationType === 'PUSH' &&
@@ -90,16 +118,62 @@ const Routes = () => {
         }
     }, [location, navigationType]);
 
+    const requestMinimize = React.useCallback(() => {
+        minimizeRequested.current = true;
+    }, []);
+
+    const fullPlayer = React.useMemo<MiniPlayer>(() => ({
+        minimized: false,
+        requestMinimize,
+        expand: noop,
+        close: noop,
+        replace: noop,
+    }), [requestMinimize]);
+
+    const miniLocation = miniView?.location ?? null;
+    const miniPlayer = React.useMemo<MiniPlayer>(() => ({
+        minimized: true,
+        requestMinimize,
+        expand: () => {
+            if (miniLocation !== null) {
+                navigate({ pathname: miniLocation.pathname, search: miniLocation.search });
+            }
+        },
+        close: () => setMiniView(null),
+        replace: (path: string) => {
+            const { pathname = '/', search = '', hash = '' } = parsePath(path);
+            setMiniView((view) => {
+                if (view === null) return null;
+                const nextLocation = { ...view.location, pathname, search, hash, key: `mini-${Date.now()}` };
+                const route = getRouteForLocation(nextLocation);
+                // Only another video fits in the box; anything else closes it.
+                return route?.id === 'player' ? { ...view, location: nextLocation } : null;
+            });
+        },
+    }), [requestMinimize, miniLocation, navigate]);
+
     const visibleViews = views.filter((view): view is CachedView => view !== null);
+    const mini = miniView !== null && !visibleViews.some(isPlayerView) ? miniView : null;
+    const rendered = visibleViews.map((view, index) => ({ view, focused: index === visibleViews.length - 1, minimized: false }));
+    if (mini !== null) {
+        // Last, like the full player, so it is the same element when it expands.
+        rendered.push({ view: mini, focused: false, minimized: true });
+    }
 
     return (
-        <div className={'routes-container'}>
+        <div className={classnames('routes-container', { 'mini-player-open': mini !== null, 'mini-player-native': mini !== null && shell.active })}>
             {
-                visibleViews.map((view, index) => (
+                rendered.map(({ view, focused, minimized }) => (
                     <RRoutes key={view.key} location={view.location}>
                         <RRoute
                             path={view.route.path}
-                            element={<Route component={view.route.element} focused={index === visibleViews.length - 1} />}
+                            element={
+                                <MiniPlayerContext.Provider value={minimized ? miniPlayer : fullPlayer}>
+                                    <ShortcutsMuted muted={minimized}>
+                                        <Route component={view.route.element} focused={focused} minimized={minimized} />
+                                    </ShortcutsMuted>
+                                </MiniPlayerContext.Provider>
+                            }
                         />
                     </RRoutes>
                 ))

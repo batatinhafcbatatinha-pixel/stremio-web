@@ -50,6 +50,7 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
 - **Legendas feitas por pessoas:** com o serviço local, o menu de legendas ganha "Legendas (feitas por pessoas)", buscadas em várias fontes (OpenSubtitles, SubDL, SubSource, Podnapisi, Gestdown…), sem tradução por IA.
 - **Extensões:** scripts que mexem no app (botões no player, avisos, legendas), instalados por link em Configurações › Integrações. Cada uma roda isolada e só faz o que você aprovou. Como criar: [docs/EXTENSIONS.md](docs/EXTENSIONS.md).
 - **Celular sem PC:** o [app Android](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile) traz o próprio servidor de streaming, então torrents tocam só com o celular.
+- **Miniplayer e picture-in-picture:** o botão de miniplayer na barra do player (ou Shift+P) volta para a tela anterior com o vídeo tocando num quadro no canto; dá para navegar pelo app, pausar, voltar ao player ou fechar pelo quadro. O picture-in-picture (P) usa a janela flutuante do navegador; sair do player com ela aberta vira miniplayer, sem parar o vídeo. No app de Windows, o picture-in-picture encolhe a própria janela para um player pequeno, sempre visível, no canto da tela, e volta como estava ao sair.
 - **Legendas por IA local (opcional):** o botão "Gerar legenda com IA" transcreve e traduz o arquivo atual pelo serviço local `stremio-subgen`, que roda no seu PC. Só aparece se o serviço estiver rodando.
 
 ## Instalar
