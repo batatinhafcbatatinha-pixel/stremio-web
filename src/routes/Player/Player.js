@@ -86,8 +86,6 @@ const CINEMA_MODE_KEY = 'player.cinema';
 const PARTY_THEATER_KEY = 'party.theater';
 const PAUSE_INFO_DELAY_MS = 2500;
 // TV: the arrows' jump happens by itself this long after the last press.
-const SCRUB_AUTO_CONFIRM_MS = 2000;
-
 const SUBTITLES_SHEET_QUERY = `(orientation: portrait) and (max-width: ${screenSizes.minimum})`;
 const SUBTITLES_PANEL_QUERY = `(orientation: landscape) and (max-width: ${screenSizes.xsmall}) and (max-height: ${screenSizes['phone-landscape-size']})`;
 
@@ -664,8 +662,9 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         setSeeking,
         manual: isTV,
     });
-    // TV remote: the arrows pause and move the preview strip; OK seeks there,
-    // Back returns to where it was. Playback resumes if it was playing.
+    // TV remote: the arrows, pressed or held, pause and move the preview
+    // strip; OK seeks there and plays, Back returns to where it was (playing
+    // again if it was playing).
     const resumeAfterScrubRef = React.useRef(false);
     const onKeyboardSeekRequested = React.useCallback((offset) => {
         if (!canSeek) {
@@ -679,14 +678,9 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         }
         seekByKeyboard(offset);
     }, [canSeek, seekByKeyboard, keyboardSeekTime, video.state.paused, onPauseRequested]);
-    // Without OK, the jump happens by itself 2 s after the last arrow (the
-    // video stayed paused on the target until OK, with no hint).
+    // The strip stays, with the video paused, until OK (seek there and play)
+    // or Back (return to where it was): no jump by itself.
     const finishScrubRef = React.useRef(null);
-    React.useEffect(() => {
-        if (!isTV || keyboardSeekTime === null) return undefined;
-        const timer = setTimeout(() => finishScrubRef.current?.(true), SCRUB_AUTO_CONFIRM_MS);
-        return () => clearTimeout(timer);
-    }, [keyboardSeekTime]);
     React.useEffect(() => {
         if (!isTV || keyboardSeekTime === null) return undefined;
         const finish = (seek) => {
@@ -705,7 +699,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             event.preventDefault();
             event.stopImmediatePropagation();
             if (event.repeat) return;
-            if (action === 'play') resumeAfterScrubRef.current = true;
+            if (action === 'play' || ok) resumeAfterScrubRef.current = true;
             if (action === 'pause') resumeAfterScrubRef.current = false;
             finish(!back);
         };

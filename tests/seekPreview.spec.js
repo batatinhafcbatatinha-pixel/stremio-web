@@ -34,10 +34,11 @@ describe('seek preview thumbnail url', () => {
         expect(buildThumbnailUrlFactory(null, SERVER)).toBe(null);
     });
 
-    it('groups times in 5 second buckets', () => {
+    it('groups times in 2 second buckets', () => {
         expect(toBucket(0)).toBe(0);
-        expect(toBucket(4999)).toBe(0);
-        expect(toBucket(5000)).toBe(5000);
+        expect(toBucket(1999)).toBe(0);
+        expect(toBucket(2000)).toBe(2000);
+        expect(toBucket(4999)).toBe(4000);
         expect(toBucket(-10)).toBe(0);
     });
 });

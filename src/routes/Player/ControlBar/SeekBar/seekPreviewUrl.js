@@ -4,7 +4,8 @@
 //   GET /<infoHash>/<fileIdx>/thumb.jpg?at=<seconds>   (torrent, file known)
 //   GET /thumb.jpg?from=<mediaURL>&at=<seconds>         (any http source)
 
-const BUCKET_MS = 5000;
+// A frame stands for this much video: the preview is at most a second off.
+const BUCKET_MS = 2000;
 
 const isHttpUrl = (value) => typeof value === 'string' && /^https?:\/\//i.test(value);
 
