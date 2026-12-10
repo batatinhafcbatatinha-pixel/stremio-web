@@ -6,6 +6,7 @@ import { useDiscord, usePlatform } from 'stremio/common';
 import { MultiselectMenu, Toggle } from 'stremio/components';
 import { Group, Row } from '../components';
 import useDeviceOptions from './useDeviceOptions';
+import { readVideoWidth, saveVideoWidth, widthOptions } from 'stremio/common/videoWidth';
 import Compatibility from './Compatibility';
 import styles from './Device.less';
 
@@ -17,6 +18,8 @@ const Device = ({ profile }: Props) => {
     const { t } = useTranslation();
     const platform = usePlatform();
     const { shell } = platform;
+    const [width, setWidth] = React.useState(readVideoWidth);
+    const widths = widthOptions(t);
     const discord = useDiscord();
 
     const {
@@ -35,6 +38,11 @@ const Device = ({ profile }: Props) => {
     return (
         <React.Fragment>
             <Group title={t('PLAYBACK')}>
+                <Row rowId={'videoWidth'} label={t('MAX_VIDEO_WIDTH')} control={'wide'}>
+                    <MultiselectMenu className={'multiselect'} portal={true} options={widths} value={width}
+                        title={widths.find((option) => option.value === width)?.label}
+                        onSelect={(value: string) => { saveVideoWidth(value); setWidth(readVideoWidth()); }} />
+                </Row>
                 <Row rowId={'surround'} label={t('SETTINGS_SURROUND_SOUND')}>
                     <Toggle aria-label={t('SETTINGS_SURROUND_SOUND')} {...surroundSoundToggle} />
                 </Row>

@@ -1,5 +1,6 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
+const { playbackWidth } = require('stremio/common/videoWidth');
 const React = require('react');
 const { useParams, useNavigate } = require('react-router');
 const { useSearchParams } = require('react-router-dom');
@@ -996,6 +997,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 },
                 autoplay: true,
                 time: startTime,
+                maxWidth: casting ? null : playbackWidth(),
                 forceTranscoding: forceTranscoding || casting,
                 maxAudioChannels: settings.surroundSound ? 32 : 2,
                 audioPassthrough: platform.shell.capabilities.audioPassthrough ? settings.audioPassthrough : undefined,
