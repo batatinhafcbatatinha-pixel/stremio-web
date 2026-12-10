@@ -6,7 +6,7 @@ import { useDiscord, usePlatform } from 'stremio/common';
 import { MultiselectMenu, Toggle } from 'stremio/components';
 import { Group, Row } from '../components';
 import useDeviceOptions from './useDeviceOptions';
-import { readVideoWidth, saveVideoWidth, widthOptions } from 'stremio/common/videoWidth';
+import { readVideoWidth, saveVideoWidth, widthOptions, readPreparation, savePreparation } from 'stremio/common/videoWidth';
 import Compatibility from './Compatibility';
 import styles from './Device.less';
 
@@ -20,6 +20,7 @@ const Device = ({ profile }: Props) => {
     const { shell } = platform;
     const [width, setWidth] = React.useState(readVideoWidth);
     const widths = widthOptions(t);
+    const [prepare, setPrepare] = React.useState(readPreparation);
     const discord = useDiscord();
 
     const {
@@ -38,6 +39,9 @@ const Device = ({ profile }: Props) => {
     return (
         <React.Fragment>
             <Group title={t('PLAYBACK')}>
+                <Row rowId={'prepareBeforePlay'} label={t('PREPARE_VIDEO')}>
+                    <Toggle checked={prepare} onClick={() => { savePreparation(!prepare); setPrepare(readPreparation()); }} />
+                </Row>
                 <Row rowId={'videoWidth'} label={t('MAX_VIDEO_WIDTH')} control={'wide'}>
                     <MultiselectMenu className={'multiselect'} portal={true} options={widths} value={width}
                         title={widths.find((option) => option.value === width)?.label}

@@ -1,6 +1,6 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
-const { playbackWidth } = require('stremio/common/videoWidth');
+const { playbackWidth, readPreparation } = require('stremio/common/videoWidth');
 const React = require('react');
 const { useParams, useNavigate } = require('react-router');
 const { useSearchParams } = require('react-router-dom');
@@ -90,7 +90,10 @@ const PAUSE_INFO_DELAY_MS = 2500;
 const SUBTITLES_SHEET_QUERY = `(orientation: portrait) and (max-width: ${screenSizes.minimum})`;
 const SUBTITLES_PANEL_QUERY = `(orientation: landscape) and (max-width: ${screenSizes.xsmall}) and (max-height: ${screenSizes['phone-landscape-size']})`;
 
+const PreparationNotice = require('stremio/common/PreparationNotice');
+
 const Player = () => {
+    const [preparation, setPreparation] = React.useState(null);
     const { stream, streamTransportUrl, metaTransportUrl, type, id, videoId } = useParams();
     const urlParams = React.useMemo(() => ({
         stream,
@@ -974,6 +977,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         setError(null);
         cancelKeyboardSeek();
         video.unload();
+        setPreparation(null);
 
         if (player.selected && player.stream?.type === 'Ready' && streamingServer.settings?.type !== 'Loading' && !waitingForTorrentEpisode) {
             const videoId = player.selected.streamRequest?.path?.id ?? null;
@@ -998,6 +1002,8 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 autoplay: true,
                 time: startTime,
                 maxWidth: casting ? null : playbackWidth(),
+                prepareBeforePlay: !casting && readPreparation(),
+                onPreparation: setPreparation,
                 forceTranscoding: forceTranscoding || casting,
                 maxAudioChannels: settings.surroundSound ? 32 : 2,
                 audioPassthrough: platform.shell.capabilities.audioPassthrough ? settings.audioPassthrough : undefined,
@@ -2032,7 +2038,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     null
             }
             {
-                videoLoading && !error ?
+                videoLoading && !error && !preparation ?
                     <Buffering
                         ref={bufferingRef}
                         className={classnames(styles['layer'], styles['buffering-layer'])}
@@ -2046,6 +2052,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     :
                     null
             }
+            <PreparationNotice status={preparation} t={t} />
             {
                 error !== null ?
                     <Error

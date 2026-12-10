@@ -103,7 +103,8 @@
         "webpack": "5.106.2",
         "webpack-cli": "7.0.2",
         "webpack-dev-server": "^5.2.3",
-        "workbox-webpack-plugin": "^7.4.1"
+        "workbox-webpack-plugin": "^7.4.1",
+        "@babel/parser": "7.29.3"
     },
     "jest": {
         "transform": {
