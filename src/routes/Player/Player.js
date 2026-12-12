@@ -48,6 +48,7 @@ const { default: useCastDevice } = require('./useCastDevice');
 const { default: useKeyboardSeek } = require('./useKeyboardSeek');
 const { isTV } = require('stremio/common/Platform/device');
 const { default: useSubtitleSync } = require('./useSubtitleSync');
+const useAutoSubtitles = require('./useAutoSubtitles');
 const { default: useHumanSubtitles } = require('./useHumanSubtitles');
 const { default: useExtensionsBridge, emitPlayerEnded } = require('./useExtensionsBridge');
 const { default: ExtensionButtons } = require('./ExtensionButtons');
@@ -419,12 +420,22 @@ const Player = () => {
         onDelayChanged: subtitlesMenuProps.onExtraSubtitlesDelayChanged,
     });
 
+    const queueSubtitles = useAutoSubtitles({
+        stream: player.selected?.stream ?? null,
+        serverUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
+        duration: video.state.duration,
+        active: video.state.stream !== null,
+        tracks: player.subtitles,
+        streamTracks: streamSubtitles,
+        addTracks: video.addExtraSubtitlesTracks,
+    });
+
     useHumanSubtitles({
         stremioId: player.selected?.streamRequest?.path?.id ?? null,
         streamingServerUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
         videoParams: video.state.videoParams,
         duration: video.state.duration,
-        addExtraSubtitlesTracks: video.addExtraSubtitlesTracks,
+        addExtraSubtitlesTracks: queueSubtitles,
     });
 
     useExtensionsBridge({
@@ -998,7 +1009,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             video.load({
                 stream: {
                     ...player.stream.content,
-                    subtitles: streamSubtitles
+                    subtitles: []
                 },
                 autoplay: true,
                 time: startTime,
@@ -1027,7 +1038,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 shellTransport: platform.shell.active ? platform.shell : null,
             });
         }
-    }, [streamingServer.baseUrl, player.selected, player.stream, streamSubtitles, forceTranscoding, casting, cancelKeyboardSeek, waitingForTorrentEpisode]);
+    }, [streamingServer.baseUrl, player.selected, player.stream, forceTranscoding, casting, cancelKeyboardSeek, waitingForTorrentEpisode]);
 
     // HDR mode (desktop app / mpv only): native passthrough or tone mapping to SDR.
     React.useEffect(() => {

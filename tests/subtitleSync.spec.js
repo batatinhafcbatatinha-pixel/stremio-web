@@ -1,5 +1,6 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
+/* global describe, it, expect */
 const { parseSubtitles, toVtt } = require('../src/routes/Player/subtitleSync/cues');
 const { referenceFromCues, referenceFromSpeech, alignCues, applyAlignment, constantDelay, DEFAULT_BIN_MS } = require('../src/routes/Player/subtitleSync/align');
 const { detectSpeech } = require('../src/routes/Player/subtitleSync/vad');
@@ -164,5 +165,37 @@ describe('subtitle sync: voice activity detection', () => {
             agree += (speech[i] === 1) === (t % 5 >= 1 && t % 5 < 3) ? 1 : 0;
         }
         expect(agree / speech.length).toBeGreaterThan(0.95);
+    });
+});
+
+describe('automatic subtitle screening', () => {
+    const { evaluate } = require('../src/routes/Player/subtitleSync/auto');
+    const durationMs = 600000;
+    const cues = makeCues(10);
+    const windows = [40000, 180000, 320000, 510000].map((start) => {
+        const speech = new Uint8Array(2000);
+        for (const cue of cues) {
+            const from = Math.max(0, Math.round((cue.start - start) / DEFAULT_BIN_MS));
+            const to = Math.min(speech.length, Math.round((cue.end - start) / DEFAULT_BIN_MS));
+            if (to > from) speech.fill(1, from, to);
+        }
+        return { start, speech };
+    });
+    const sample = { windows, durationMs, reference: referenceFromSpeech(windows, { durationMs }) };
+
+    it('rewrites the times without a saved delay or a manual action', () => {
+        const result = evaluate(toVtt(transform(cues, (time) => time + 4200)), sample);
+        expect(result.offset).toBeCloseTo(-4200, -2);
+        expect(medianError(parseSubtitles(result.content), cues)).toBeLessThan(50);
+    });
+
+    it('rejects another episode and isolated matching scenes', () => {
+        expect(evaluate(toVtt(makeCues(10, 76)), sample)).toBeNull();
+        expect(evaluate(toVtt(cues.filter((cue) => cue.start < 120000)), sample)).toBeNull();
+    });
+
+    it('does not infer a correction from silence', () => {
+        const silent = windows.map(({ start }) => ({ start, speech: new Uint8Array(2000) }));
+        expect(evaluate(toVtt(cues), { windows: silent, durationMs, reference: referenceFromSpeech(silent, { durationMs }) })).toBeNull();
     });
 });

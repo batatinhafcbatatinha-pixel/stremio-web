@@ -255,7 +255,10 @@ const useSubtitles = ({
     const [readyStream, setReadyStream] = useState<unknown | null>(null);
     const [loadingExtraSubtitleId, setLoadingExtraSubtitleId] = useState<string | null>(null);
     const [syncTargetId, setSyncTargetId] = useState<string | null>(null);
-    const manualDelay = typeof player.streamState?.subtitleDelay === 'number' ?
+    const correctedId = video.state.selectedExtraSubtitlesTrackId;
+    const adjustedId = useRef<string | null>(null);
+    const ignoreSavedDelay = correctedId?.startsWith('AUTOSYNC_') && adjustedId.current !== correctedId;
+    const manualDelay = !ignoreSavedDelay && typeof player.streamState?.subtitleDelay === 'number' ?
         player.streamState.subtitleDelay
         :
         0;
@@ -342,11 +345,11 @@ const useSubtitles = ({
         }
 
         return selectedSubtitleLanguage !== undefined ?
-            findBestTrack(extraSubtitleTracks.concat(externalSubtitles)
+            findBestTrack(extraSubtitleTracks
                 .filter((track) => normalizeLanguage(track.lang) === selectedSubtitleLanguage))
             :
             undefined;
-    }, [externalSubtitles, extraSubtitleTracks, result, selectedExtraTrack, selectedSubtitleLanguage]);
+    }, [extraSubtitleTracks, result, selectedExtraTrack, selectedSubtitleLanguage]);
     const selectedTrackUnsynced = selectedExtraTrack !== undefined
         && selectedExtraTrack.id !== syncTargetId
         && !isSynced(selectedExtraTrack);
@@ -431,10 +434,11 @@ const useSubtitles = ({
     }, [disableSubtitles, rememberTrack, setExtraSubtitlesTrack, setSubtitlesDelay]);
 
     const changeDelay = useCallback((delay: number) => {
+        adjustedId.current = correctedId;
         manualDelayRef.current = delay;
         setSubtitlesDelay(getDelay(delay, selectedExtraTrack));
         streamStateChanged({ subtitleDelay: delay });
-    }, [selectedExtraTrack, streamStateChanged, setSubtitlesDelay]);
+    }, [selectedExtraTrack, streamStateChanged, setSubtitlesDelay, correctedId]);
 
     // What the video actually plays is manual + the Auto Sync offset, so that is
     // what the delay controls must show and edit; they stored manual alone and
@@ -561,12 +565,7 @@ const useSubtitles = ({
     useFileDropListener(CONSTANTS.SUPPORTED_LOCAL_SUBTITLES, onSubtitlesDrop);
 
     useEffect(() => {
-        if (video.state.stream !== null) {
-            video.addExtraSubtitlesTracks(externalSubtitles);
-        }
-    }, [externalSubtitles, video.state.stream]);
-
-    useEffect(() => {
+        adjustedId.current = null;
         trackSelectionLocked.current = false;
         appliedTrack.current = null;
         setLoadingExtraSubtitleId(null);
