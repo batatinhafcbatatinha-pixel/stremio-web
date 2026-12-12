@@ -423,6 +423,7 @@ const Player = () => {
         stremioId: player.selected?.streamRequest?.path?.id ?? null,
         streamingServerUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
         videoParams: video.state.videoParams,
+        duration: video.state.duration,
         addExtraSubtitlesTracks: video.addExtraSubtitlesTracks,
     });
 

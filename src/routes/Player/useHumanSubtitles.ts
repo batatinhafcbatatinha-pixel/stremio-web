@@ -19,15 +19,23 @@ type Args = {
     stremioId: string | null,
     streamingServerUrl: string | null,
     videoParams: VideoParams,
+    duration: number | null,
     addExtraSubtitlesTracks: (tracks: any[]) => void,
 };
 
 // Without the file's hash (a direct link), ask anyway after a while.
 const HASH_WAIT_MS = 6000;
 
-const useHumanSubtitles = ({ stremioId, streamingServerUrl, videoParams, addExtraSubtitlesTracks }: Args) => {
+const useHumanSubtitles = ({ stremioId, streamingServerUrl, videoParams, duration, addExtraSubtitlesTracks }: Args) => {
     const serviceUrl = useMemo(() => companionServiceUrl(streamingServerUrl), [streamingServerUrl]);
+    const addRef = useRef(addExtraSubtitlesTracks);
+    addRef.current = addExtraSubtitlesTracks;
     const askedRef = useRef<string | null>(null);
+    // Duration can fluctuate slightly during playback. Only restart when it
+    // first becomes known, and send milliseconds for this particular file.
+    const durationRef = useRef(duration);
+    durationRef.current = duration;
+    const hasDuration = typeof duration === 'number' && Number.isFinite(duration) && duration > 0;
     const hash = videoParams?.hash ?? null;
     const size = videoParams?.size ?? null;
     const filename = videoParams?.filename ?? null;
@@ -36,10 +44,11 @@ const useHumanSubtitles = ({ stremioId, streamingServerUrl, videoParams, addExtr
         if (serviceUrl === null || typeof stremioId !== 'string' || !stremioId.startsWith('tt')) return undefined;
         let cancelled = false;
         const ask = async () => {
-            const key = `${stremioId}|${hash ?? ''}`;
+            const durationMs = hasDuration ? Math.round(durationRef.current || 0) : null;
+            const key = `${hasDuration}|${filename || ''}|${stremioId}|${hash ?? ''}`;
             if (askedRef.current === key) return;
-            askedRef.current = key;
             const query = new URLSearchParams({ id: stremioId });
+            if (durationMs) query.set('duration_ms', String(durationMs));
             if (hash) query.set('hash', hash);
             if (size) query.set('size', String(size));
             if (filename) query.set('filename', filename);
@@ -48,7 +57,8 @@ const useHumanSubtitles = ({ stremioId, streamingServerUrl, videoParams, addExtr
                 if (!response.ok || cancelled) return;
                 const { subtitles } = await response.json() as { subtitles: HumanSubtitle[] };
                 if (cancelled || !Array.isArray(subtitles) || subtitles.length === 0) return;
-                addExtraSubtitlesTracks(subtitles.map((subtitle) => ({
+                askedRef.current = key;
+                addRef.current(subtitles.map((subtitle) => ({
                     id: humanTrackId(subtitle.id, subtitle.exact),
                     lang: subtitle.lang,
                     label: `${subtitle.label}${subtitle.exact ? ' · feita para este arquivo' : ''}`,
@@ -60,7 +70,7 @@ const useHumanSubtitles = ({ stremioId, streamingServerUrl, videoParams, addExtr
                 askedRef.current = null; // service unreachable: try again on the next change
             }
         };
-        if (hash !== null) {
+        if (hash !== null && hasDuration) {
             ask();
             return () => { cancelled = true; };
         }
@@ -69,7 +79,7 @@ const useHumanSubtitles = ({ stremioId, streamingServerUrl, videoParams, addExtr
             cancelled = true;
             clearTimeout(timer);
         };
-    }, [serviceUrl, stremioId, hash, size, filename, addExtraSubtitlesTracks]);
+    }, [serviceUrl, stremioId, hash, size, filename, hasDuration]);
 };
 
 export default useHumanSubtitles;
