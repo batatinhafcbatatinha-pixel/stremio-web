@@ -70,4 +70,11 @@ const languageFromFilename = (name) => {
     return found ? found[1] : 'und';
 };
 
-module.exports = { HUMAN_ORIGIN, languageAlias, isBrazilian, preferVariant, preferFitting, trackPriority, humanTrackId, languageFromFilename };
+// Keep a manual choice visible when the list is collapsed, even when
+// more addons finish loading and change the order.
+const visibleVariants = (tracks, selectedId, expanded) => {
+    if (expanded || tracks.length < 2) return tracks;
+    return [tracks.find((track) => track.id === selectedId) || tracks[0]];
+};
+
+module.exports = { visibleVariants, HUMAN_ORIGIN, languageAlias, isBrazilian, preferVariant, preferFitting, trackPriority, humanTrackId, languageFromFilename };

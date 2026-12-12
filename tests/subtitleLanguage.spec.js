@@ -60,3 +60,12 @@ describe('subtitles made by people for this file', () => {
         expect(preferFitting([english, englishExact])[0]).toBe(englishExact);
     });
 });
+
+it('shows one subtitle, preserves a manual selection and exposes alternatives', () => {
+    const { visibleVariants } = require('../src/routes/Player/subtitleLanguage');
+    const tracks = [{ id: 'recommended' }, { id: 'manual' }];
+    expect(visibleVariants(tracks, null, false)).toEqual([tracks[0]]);
+    expect(visibleVariants(tracks, 'manual', false)).toEqual([tracks[1]]);
+    expect(visibleVariants(tracks, 'manual', true)).toEqual(tracks);
+    expect(visibleVariants([], null, false)).toEqual([]);
+});

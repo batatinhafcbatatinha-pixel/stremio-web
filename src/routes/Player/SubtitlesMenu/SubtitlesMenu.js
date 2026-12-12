@@ -17,7 +17,7 @@ const { default: Stepper } = require('./Stepper');
 const { default: SyncButton } = require('./SyncButton');
 const { default: SubtitleVariant } = require('./SubtitleVariant');
 const { snapSubtitleDelay, SUBTITLES_DELAY_STEP_MS } = require('../subtitleDelay');
-const { HUMAN_ORIGIN } = require('../subtitleLanguage');
+const { HUMAN_ORIGIN, visibleVariants, trackPriority } = require('../subtitleLanguage');
 
 const OFF_LANGUAGE = 'off';
 
@@ -28,6 +28,9 @@ const ORIGIN_PRIORITIES = [
     HUMAN_ORIGIN,
     'EXCLUSIVE',
 ];
+
+const compareVariants = (a, b) => getSyncRank(a) - getSyncRank(b)
+    || (a.origin === HUMAN_ORIGIN && b.origin === HUMAN_ORIGIN ? trackPriority(b) - trackPriority(a) : 0);
 
 const normalizeTracksLang = (tracks) => tracks.map((track) => ({
     ...track,
@@ -96,7 +99,7 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
     const subtitlesTracksForLanguage = React.useMemo(() => {
         const tracks = allSubtitles.filter(({ lang }) => lang === selectedSubtitlesLanguage);
         return sortByValues(tracks, ORIGIN_PRIORITIES, ({ origin }) => origin)
-            .sort((a, b) => getSyncRank(a) - getSyncRank(b));
+            .sort(compareVariants);
     }, [allSubtitles, selectedSubtitlesLanguage]);
     const onMouseDown = React.useCallback((event) => {
         event.nativeEvent.subtitlesMenuClosePrevented = true;
@@ -104,7 +107,7 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
     const subtitlesLanguageOnSelect = React.useCallback((selectedLang) => {
         const tracks = allSubtitles.filter(({ lang }) => lang === selectedLang);
         const track = sortByValues(tracks, ORIGIN_PRIORITIES, ({ origin }) => origin)
-            .sort((a, b) => getSyncRank(a) - getSyncRank(b))
+            .sort(compareVariants)
             .shift();
 
         if (!track) {
@@ -186,7 +189,10 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
             }
         }
     }, [props.selectedSubtitlesTrackId, props.selectedExtraSubtitlesTrackId, props.subtitlesOffset, props.extraSubtitlesOffset, props.onSubtitlesOffsetChanged, props.onExtraSubtitlesOffsetChanged]);
-    const variants = subtitlesTracksForLanguage.map((track) => (
+    const [expandedLanguage, setExpandedLanguage] = React.useState(null);
+    const expanded = expandedLanguage === selectedSubtitlesLanguage;
+    const selectedId = props.selectedSubtitlesTrackId ?? props.selectedExtraSubtitlesTrackId;
+    const variants = visibleVariants(subtitlesTracksForLanguage, selectedId, expanded).map((track) => (
         <SubtitleVariant
             key={track.id}
             track={track}
@@ -197,6 +203,13 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
             onSelect={subtitlesTrackOnSelect}
         />
     ));
+    const toggleVariants = subtitlesTracksForLanguage.length > 1 ? (
+        <Button className={styles['toggle-variants']} aria-expanded={expanded}
+            onClick={() => setExpandedLanguage(expanded ? null : selectedSubtitlesLanguage)}>
+            {expanded ? t('SUBTITLES_HIDE_ALTERNATIVES') :
+                t('SUBTITLES_SHOW_ALTERNATIVES', { count: subtitlesTracksForLanguage.length - 1 })}
+        </Button>
+    ) : null;
     const autoSync = props.supporterAutoSync ?
         <AutoSync {...props.supporterAutoSync} className={styles['auto-sync']} success={autoSyncSucceeded} />
         :
@@ -390,6 +403,7 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                     variants.length > 0 ?
                         <div className={styles['variants-list']}>
                             {variants}
+                            {toggleVariants}
                         </div>
                         :
                         <div className={styles['no-variants-label']}>
@@ -438,6 +452,7 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                     variants.length > 0 ?
                         <div className={styles['variants-list']}>
                             {variants}
+                            {toggleVariants}
                         </div>
                         :
                         <div className={styles['no-variants-container']}>

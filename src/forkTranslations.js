@@ -3,6 +3,8 @@
 // Strings added by this fork, merged over stremio-translations.
 
 const en = {
+    SUBTITLES_SHOW_ALTERNATIVES: 'Show alternatives ({{count}})',
+    SUBTITLES_HIDE_ALTERNATIVES: 'Hide alternatives',
     SUBTITLES_SYNC_BUTTON: 'Auto sync',
     SUBTITLES_SYNC_RUNNING: 'Syncing… {{progress}}%',
     SUBTITLES_SYNC_REFERENCE: 'Reference: {{reference}}',
@@ -540,6 +542,8 @@ const pt = {
     WATCH_PARTY_GUEST: 'Convidado',
     WATCH_PARTY_UNAVAILABLE: 'Serviço local desligado',
     WATCH_PARTY_STARTED: 'Sala {{room}} aberta. Quem entrar assiste sincronizado.',
+    SUBTITLES_SHOW_ALTERNATIVES: 'Mostrar alternativas ({{count}})',
+    SUBTITLES_HIDE_ALTERNATIVES: 'Ocultar alternativas',
     PREPARE_VIDEO: 'Baixar antes de assistir',
     PREPARE_WAIT: 'Espera estimada:',
     PREPARE_MEASURING: 'Conectando e medindo a velocidade…',
