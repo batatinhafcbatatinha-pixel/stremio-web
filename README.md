@@ -64,14 +64,15 @@ A TV, o Android e o PC não usam esta interface: cada um tem a sua, então nem t
 | Legendas sincronizadas, feitas por pessoas, pt-BR | ✅ | ✅ | ✅ |
 | Melhor combinação e etiquetas nas fontes | ✅ | ✅ | ✅ |
 | Troca automática de fonte | ✅ | ✅ | ❌ |
-| Prévia de quadros na barra | ✅ | um quadro | ❌ |
-| Pular abertura, recap e créditos | ✅ | sem detecção pelo áudio | só abertura |
-| Painel técnico, legenda por IA | ✅ | ❌ | ❌ |
+| Prévia de quadros na barra | ✅ | ✅ | ❌ |
+| Pular abertura, recap e créditos | ✅ | ✅ | só abertura |
+| Painel técnico, legenda por IA, A-B, quadro a quadro | ✅ | ✅ | ❌ |
 | Assistir juntos, sala de cinema, X-Ray | ✅ | ✅ | ❌ |
-| Descobrir com filtros, recomendações, listas, estatísticas, temas, TV ao vivo | ✅ | ❌ | ❌ |
+| Descobrir com filtros, recomendações, listas, estatísticas, temas, TV ao vivo | ✅ | ✅ | ❌ |
+| Extensões e sincronização entre aparelhos | ✅ | ✅ | ❌ |
 | Miniplayer e picture-in-picture | — | ✅ | ✅ |
-| Anime4K | — | ❌ | ✅ |
-| Repetição A-B, atalhos personalizáveis, extensões | ❌ | ❌ | ❌ |
+| Anime4K | — | ✅ | ✅ |
+| Atalhos personalizáveis | teclas coloridas | — | ❌ |
 
 ## Instalar
 
