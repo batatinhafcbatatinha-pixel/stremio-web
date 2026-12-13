@@ -9,7 +9,6 @@ const { SUBTITLES_SIZES, DEFAULT_SUBTITLES_LANGUAGE, LOCAL_SUBTITLES_LANGUAGE } 
 const { Button, HorizontalScroll } = require('stremio/components');
 const { default: Chip } = require('stremio/components/Chips/Chip');
 const { default: Icon } = require('@stremio/stremio-icons/react');
-const { getSyncRank } = require('../subtitleSync');
 const styles = require('./styles');
 const { t } = require('i18next');
 const { default: AutoSync } = require('./AutoSync');
@@ -17,116 +16,86 @@ const { default: Stepper } = require('./Stepper');
 const { default: SyncButton } = require('./SyncButton');
 const { default: SubtitleVariant } = require('./SubtitleVariant');
 const { snapSubtitleDelay, SUBTITLES_DELAY_STEP_MS } = require('../subtitleDelay');
-const { HUMAN_ORIGIN, visibleVariants, trackPriority } = require('../subtitleLanguage');
+const { menuTracks, providerGroups, preferredLanguage, languageKey, languageName, UNKNOWN } = require('../subtitleMenu');
 
 const OFF_LANGUAGE = 'off';
 
-// Subtitles made by people (our service) right after the file's own ones.
-const ORIGIN_PRIORITIES = [
-    'LOCAL',
-    'EMBEDDED',
-    HUMAN_ORIGIN,
-    'EXCLUSIVE',
-];
+// Portuguese from Brazil and from Portugal are separate rows. Languages
+// are named in their own language, like the rest of Stremio.
+const languageLabel = (key, portuguese) => key === 'local' ? t('LOCAL') :
+    key === 'pob' || key === 'por' ? languageName(key, true) :
+        key === UNKNOWN ? languageName(key, portuguese) :
+            languages.label(key) !== key ? languages.label(key) : languageName(key, portuguese);
 
-const compareVariants = (a, b) => getSyncRank(a) - getSyncRank(b)
-    || (a.origin === HUMAN_ORIGIN && b.origin === HUMAN_ORIGIN ? trackPriority(b) - trackPriority(a) : 0);
-
-const normalizeTracksLang = (tracks) => tracks.map((track) => ({
-    ...track,
-    lang: languages.toCode(track.lang),
-}));
-
-const sortByValues = (items, values, getValue = (item) => item) => items.sort((a, b) => {
-    const left = values.indexOf(getValue(a));
-    const right = values.indexOf(getValue(b));
-    if (left === -1 && right === -1) return 0;
-    if (left === -1) return 1;
-    if (right === -1) return -1;
-    return left - right;
-});
-
-const getLanguageLabel = (lang) => lang === 'local' ? t('LOCAL') : languages.label(lang);
+// Tracks loaded from a file keep their own row.
+const keyOf = (track) => track.lang === LOCAL_SUBTITLES_LANGUAGE ? 'local' : track.key;
 
 const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
-    const subtitlesTracks = React.useMemo(() => {
-        return normalizeTracksLang(Array.isArray(props.subtitlesTracks) ? props.subtitlesTracks : []);
-    }, [props.subtitlesTracks]);
-
-    const extraSubtitlesTracks = React.useMemo(() => {
-        return normalizeTracksLang(Array.isArray(props.extraSubtitlesTracks) ? props.extraSubtitlesTracks : []);
-    }, [props.extraSubtitlesTracks]);
-
-    const allSubtitles = React.useMemo(() => {
-        return subtitlesTracks.concat(extraSubtitlesTracks);
-    }, [subtitlesTracks, extraSubtitlesTracks]);
-
-    const selectedSubtitlesLanguage = React.useMemo(() => {
-        return typeof props.selectedSubtitlesTrackId === 'string' ?
-            subtitlesTracks
-                .reduce((selectedSubtitlesLanguage, { id, lang }) => {
-                    if (id === props.selectedSubtitlesTrackId) {
-                        return lang;
-                    }
-
-                    return selectedSubtitlesLanguage;
-                }, null)
-            :
-            typeof props.selectedExtraSubtitlesTrackId === 'string' ?
-                extraSubtitlesTracks
-                    .reduce((selectedSubtitlesLanguage, { id, lang }) => {
-                        if (id === props.selectedExtraSubtitlesTrackId) {
-                            return lang;
-                        }
-
-                        return selectedSubtitlesLanguage;
-                    }, null)
-                :
-                null;
+    const portuguese = /^(pt|por)/i.test(String(props.interfaceLanguage || ''));
+    const subtitlesTracks = React.useMemo(() => Array.isArray(props.subtitlesTracks) ? props.subtitlesTracks : [], [props.subtitlesTracks]);
+    const extraSubtitlesTracks = React.useMemo(() => Array.isArray(props.extraSubtitlesTracks) ? props.extraSubtitlesTracks : [], [props.extraSubtitlesTracks]);
+    // Every track with its menu language ("pob", "por", "eng"...) and provider.
+    const tracks = React.useMemo(() => {
+        const originals = new Map();
+        subtitlesTracks.forEach((track) => originals.set(`e:${track.id}`, { ...track, embedded: true }));
+        extraSubtitlesTracks.forEach((track) => originals.set(`x:${track.id}`, track));
+        return menuTracks({
+            subtitlesTracks,
+            selectedSubtitlesTrackId: props.selectedSubtitlesTrackId,
+            extraSubtitlesTracks: extraSubtitlesTracks.map((track) => ({ ...track, origin: track.origin ? t(track.origin) : '' })),
+            selectedExtraSubtitlesTrackId: props.selectedExtraSubtitlesTrackId,
+        }, t('SUBTITLES_IN_FILE')).map((item) => ({ ...item, track: originals.get(item.id) }));
     }, [subtitlesTracks, extraSubtitlesTracks, props.selectedSubtitlesTrackId, props.selectedExtraSubtitlesTrackId]);
 
+    const selectedSubtitlesLanguage = React.useMemo(() => {
+        const selected = tracks.find((item) => item.selected);
+        return selected ? keyOf({ ...selected.track, key: selected.key }) : null;
+    }, [tracks]);
+    const wantedLanguage = preferredLanguage(props.subtitlesLanguage);
+
     const subtitlesLanguages = React.useMemo(() => {
-        const userLanguage = languages.toCode(props.subtitlesLanguage) ?? DEFAULT_SUBTITLES_LANGUAGE;
-        const interfaceLanguage = languages.toCode(props.interfaceLanguage) ?? DEFAULT_SUBTITLES_LANGUAGE;
-        const priorities = [LOCAL_SUBTITLES_LANGUAGE, userLanguage, interfaceLanguage];
-        const allowedLanguages = [LOCAL_SUBTITLES_LANGUAGE, languages.toCode(props.subtitlesLanguage), languages.toCode(props.secondarySubtitlesLanguage), selectedSubtitlesLanguage];
-        const langs = [...new Set(allSubtitles.map(({ lang }) => lang))]
-            .filter((lang) => !props.subtitlesHideOtherLangs || allowedLanguages.includes(lang))
-            .sort((a, b) => a.localeCompare(b));
-        return sortByValues(langs, priorities);
-    }, [allSubtitles, props.subtitlesLanguage, props.secondarySubtitlesLanguage, props.subtitlesHideOtherLangs, selectedSubtitlesLanguage, props.interfaceLanguage]);
+        const allowed = [LOCAL_SUBTITLES_LANGUAGE, 'local', wantedLanguage, preferredLanguage(props.secondarySubtitlesLanguage), selectedSubtitlesLanguage];
+        const interfaceLanguage = preferredLanguage(props.interfaceLanguage) ?? languageKey(DEFAULT_SUBTITLES_LANGUAGE);
+        const counts = new Map();
+        tracks.forEach((item) => {
+            const key = keyOf({ ...item.track, key: item.key });
+            counts.set(key, (counts.get(key) || 0) + 1);
+        });
+        const rank = (key) => key === 'local' ? 0 : key === selectedSubtitlesLanguage ? 1 : key === wantedLanguage ? 2 :
+            key === interfaceLanguage ? 3 : key === 'eng' ? 4 : key === UNKNOWN ? 6 : 5;
+        return Array.from(counts, ([key, count]) => ({ key, count, label: languageLabel(key, portuguese) }))
+            .filter(({ key }) => !props.subtitlesHideOtherLangs || allowed.includes(key))
+            .sort((a, b) => rank(a.key) - rank(b.key) || a.label.localeCompare(b.label));
+    }, [tracks, wantedLanguage, props.secondarySubtitlesLanguage, props.subtitlesHideOtherLangs, selectedSubtitlesLanguage, props.interfaceLanguage, portuguese]);
+
+    // The menu opens on the language playing, else on the account's one
+    // when there are subtitles in it; the person may browse the others.
+    const [viewedLanguage, setViewedLanguage] = React.useState(undefined);
+    const openingLanguage = selectedSubtitlesLanguage ??
+        (subtitlesLanguages.some(({ key }) => key === wantedLanguage) ? wantedLanguage : null);
+    const shownLanguage = viewedLanguage !== undefined ? viewedLanguage : openingLanguage;
 
     const subtitlesTracksForLanguage = React.useMemo(() => {
-        const tracks = allSubtitles.filter(({ lang }) => lang === selectedSubtitlesLanguage);
-        return sortByValues(tracks, ORIGIN_PRIORITIES, ({ origin }) => origin)
-            .sort(compareVariants);
-    }, [allSubtitles, selectedSubtitlesLanguage]);
+        if (shownLanguage === null) return [];
+        const items = tracks.filter((item) => keyOf({ ...item.track, key: item.key }) === shownLanguage);
+        return providerGroups(items.map((item) => ({ ...item, key: shownLanguage })), shownLanguage, portuguese, languageLabel(shownLanguage, portuguese));
+    }, [tracks, shownLanguage, portuguese]);
     const onMouseDown = React.useCallback((event) => {
         event.nativeEvent.subtitlesMenuClosePrevented = true;
     }, []);
     const subtitlesLanguageOnSelect = React.useCallback((selectedLang) => {
-        const tracks = allSubtitles.filter(({ lang }) => lang === selectedLang);
-        const track = sortByValues(tracks, ORIGIN_PRIORITIES, ({ origin }) => origin)
-            .sort(compareVariants)
-            .shift();
-
-        if (!track) {
+        if (selectedLang === OFF_LANGUAGE || selectedLang === undefined) {
+            setViewedLanguage(null);
             if (typeof props.onSubtitlesTrackSelected === 'function') {
                 props.onSubtitlesTrackSelected(null);
             }
             if (typeof props.onExtraSubtitlesTrackSelected === 'function') {
                 props.onExtraSubtitlesTrackSelected(null);
             }
-        } else if (track.embedded) {
-            if (typeof props.onSubtitlesTrackSelected === 'function') {
-                props.onSubtitlesTrackSelected(track);
-            }
-        } else {
-            if (typeof props.onExtraSubtitlesTrackSelected === 'function') {
-                props.onExtraSubtitlesTrackSelected(track);
-            }
+            return;
         }
-    }, [allSubtitles, props.onSubtitlesTrackSelected, props.onExtraSubtitlesTrackSelected]);
+        setViewedLanguage(selectedLang);
+    }, [props.onSubtitlesTrackSelected, props.onExtraSubtitlesTrackSelected]);
     const subtitlesLanguageOnClick = React.useCallback((event) => {
         subtitlesLanguageOnSelect(event.currentTarget.dataset.lang);
     }, [subtitlesLanguageOnSelect]);
@@ -189,27 +158,27 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
             }
         }
     }, [props.selectedSubtitlesTrackId, props.selectedExtraSubtitlesTrackId, props.subtitlesOffset, props.extraSubtitlesOffset, props.onSubtitlesOffsetChanged, props.onExtraSubtitlesOffsetChanged]);
-    const [expandedLanguage, setExpandedLanguage] = React.useState(null);
-    const expanded = expandedLanguage === selectedSubtitlesLanguage;
-    const selectedId = props.selectedSubtitlesTrackId ?? props.selectedExtraSubtitlesTrackId;
-    const variants = visibleVariants(subtitlesTracksForLanguage, selectedId, expanded).map((track) => (
-        <SubtitleVariant
-            key={track.id}
-            track={track}
-            selected={props.selectedSubtitlesTrackId === track.id || props.selectedExtraSubtitlesTrackId === track.id}
-            delay={props.extraSubtitlesDelay}
-            success={autoSyncSucceeded}
-            compact={compact}
-            onSelect={subtitlesTrackOnSelect}
-        />
+    const variants = subtitlesTracksForLanguage.map((group) => (
+        <React.Fragment key={group.provider}>
+            <div className={styles['provider-header']}>{group.provider || t('SUBTITLES_OTHER_PROVIDER')}</div>
+            {group.tracks.map((item) => (
+                <SubtitleVariant
+                    key={item.id}
+                    track={item.track}
+                    label={item.short}
+                    selected={item.selected}
+                    delay={props.extraSubtitlesDelay}
+                    success={autoSyncSucceeded}
+                    compact={compact}
+                    onSelect={subtitlesTrackOnSelect}
+                />
+            ))}
+        </React.Fragment>
     ));
-    const toggleVariants = subtitlesTracksForLanguage.length > 1 ? (
-        <Button className={styles['toggle-variants']} aria-expanded={expanded}
-            onClick={() => setExpandedLanguage(expanded ? null : selectedSubtitlesLanguage)}>
-            {expanded ? t('SUBTITLES_HIDE_ALTERNATIVES') :
-                t('SUBTITLES_SHOW_ALTERNATIVES', { count: subtitlesTracksForLanguage.length - 1 })}
-        </Button>
-    ) : null;
+    const noVariantsLabel = shownLanguage === null && subtitlesLanguages.length > 0 ?
+        t('SUBTITLES_PICK_LANGUAGE')
+        :
+        t('PLAYER_SUBTITLES_DISABLED');
     const autoSync = props.supporterAutoSync ?
         <AutoSync {...props.supporterAutoSync} className={styles['auto-sync']} success={autoSyncSucceeded} />
         :
@@ -268,50 +237,6 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
     const forkTools = (
         <React.Fragment>
             {
-                props.autoSync && props.autoSync.available ?
-                    <div className={styles['auto-sync-container']}>
-                        <Button
-                            className={classnames(styles['button-container'], { [styles['running']]: props.autoSync.status === 'running' })}
-                            onClick={props.autoSync.status === 'running' ? props.autoSync.cancel : props.autoSync.run}
-                        >
-                            {
-                                props.autoSync.status === 'running' ?
-                                    t('SUBTITLES_SYNC_RUNNING', { progress: props.autoSync.progress })
-                                    :
-                                    t('SUBTITLES_SYNC_BUTTON')
-                            }
-                        </Button>
-                        <Button
-                            className={styles['auto-sync-reference']}
-                            disabled={props.autoSync.status === 'running' || props.autoSync.referenceCount < 2}
-                            onClick={props.autoSync.cycleReference}
-                        >
-                            {t('SUBTITLES_SYNC_REFERENCE', { reference: props.autoSync.referenceLabel ?? t('SUBTITLES_SYNC_REFERENCE_AUDIO') })}
-                        </Button>
-                        {
-                            props.autoSync.status === 'done' && props.autoSync.outcome ?
-                                <div className={styles['auto-sync-result']}>
-                                    {
-                                        props.autoSync.outcome.kind === 'delay' ?
-                                            t('SUBTITLES_SYNC_DONE_DELAY', { delay: (props.autoSync.outcome.delay > 0 ? '+' : '') + (props.autoSync.outcome.delay / 1000).toFixed(1) })
-                                            :
-                                            props.autoSync.outcome.kind === 'unchanged' ?
-                                                t('SUBTITLES_SYNC_DONE_UNCHANGED')
-                                                :
-                                                t('SUBTITLES_SYNC_DONE_REWRITTEN')
-                                    }
-                                </div>
-                                :
-                                props.autoSync.status === 'failed' && props.autoSync.error ?
-                                    <div className={classnames(styles['auto-sync-result'], styles['error'])}>{t(props.autoSync.error)}</div>
-                                    :
-                                    null
-                        }
-                    </div>
-                    :
-                    null
-            }
-            {
                 props.aiSubtitles && props.aiSubtitles.available ?
                     <div className={styles['auto-sync-container']}>
                         {
@@ -369,17 +294,17 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                             type={'chip'}
                             label={t('OFF')}
                             value={OFF_LANGUAGE}
-                            active={selectedSubtitlesLanguage === null}
+                            active={selectedSubtitlesLanguage === null && shownLanguage === null}
                             scrollable={false}
                             onSelect={subtitlesLanguageOnSelect}
                         />
-                        {subtitlesLanguages.map((lang) => (
+                        {subtitlesLanguages.map(({ key, label }) => (
                             <Chip
-                                key={lang}
+                                key={key}
                                 type={'chip'}
-                                label={getLanguageLabel(lang)}
-                                value={lang}
-                                active={selectedSubtitlesLanguage === lang}
+                                label={label}
+                                value={key}
+                                active={shownLanguage === key}
                                 scrollable={false}
                                 onSelect={subtitlesLanguageOnSelect}
                             />
@@ -403,11 +328,10 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                     variants.length > 0 ?
                         <div className={styles['variants-list']}>
                             {variants}
-                            {toggleVariants}
                         </div>
                         :
                         <div className={styles['no-variants-label']}>
-                            {t('PLAYER_SUBTITLES_DISABLED')}
+                            {noVariantsLabel}
                         </div>
                 }
                 {forkTools}
@@ -423,7 +347,7 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
             <div className={styles['languages-container']}>
                 <div className={styles['languages-header']}>{t('PLAYER_SUBTITLES_LANGUAGES')}</div>
                 <div className={styles['languages-list']}>
-                    <Button title={t('OFF')} className={classnames(styles['language-option'], { 'selected': selectedSubtitlesLanguage === null })} onClick={subtitlesLanguageOnClick}>
+                    <Button title={t('OFF')} className={classnames(styles['language-option'], { 'selected': selectedSubtitlesLanguage === null && shownLanguage === null })} data-lang={OFF_LANGUAGE} onClick={subtitlesLanguageOnClick}>
                         <div className={styles['language-label']}>{t('OFF')}</div>
                         {
                             selectedSubtitlesLanguage === null ?
@@ -432,18 +356,15 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                                 null
                         }
                     </Button>
-                    {subtitlesLanguages.map((lang, index) => {
-                        const selected = selectedSubtitlesLanguage === lang;
-
-                        return (
-                            <Button key={index} title={languages.label(lang)} className={classnames(styles['language-option'], { 'selected': selected })} data-lang={lang} onClick={subtitlesLanguageOnClick}>
-                                <div className={styles['language-label']}>
-                                    {getLanguageLabel(lang)}
-                                </div>
-                                {selected ? <div className={styles['icon']} /> : null}
-                            </Button>
-                        );
-                    })}
+                    {subtitlesLanguages.map(({ key, label, count }) => (
+                        <Button key={key} title={label} className={classnames(styles['language-option'], { 'selected': shownLanguage === key })} data-lang={key} onClick={subtitlesLanguageOnClick}>
+                            <div className={styles['language-label']}>
+                                {label}
+                                <span className={styles['language-count']}>{count === 1 ? t('SUBTITLES_COUNT_ONE') : t('SUBTITLES_COUNT', { count })}</span>
+                            </div>
+                            {selectedSubtitlesLanguage === key ? <div className={styles['icon']} /> : null}
+                        </Button>
+                    ))}
                 </div>
             </div>
             <div className={styles['variants-container']}>
@@ -452,12 +373,11 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                     variants.length > 0 ?
                         <div className={styles['variants-list']}>
                             {variants}
-                            {toggleVariants}
                         </div>
                         :
                         <div className={styles['no-variants-container']}>
                             <div className={styles['no-variants-label']}>
-                                {t('PLAYER_SUBTITLES_DISABLED')}
+                                {noVariantsLabel}
                             </div>
                         </div>
                 }
@@ -515,6 +435,8 @@ SubtitlesMenu.propTypes = {
         exclusive: PropTypes.bool,
         subGroup: PropTypes.number,
         subGroupOffset: PropTypes.number,
+        provider: PropTypes.string,
+        release: PropTypes.string,
         ass: PropTypes.bool
     })),
     selectedExtraSubtitlesTrackId: PropTypes.string,
@@ -531,18 +453,6 @@ SubtitlesMenu.propTypes = {
     onExtraSubtitlesDelayChanged: PropTypes.func,
     onExtraSubtitlesSizeChanged: PropTypes.func,
     onOpenLiveSync: PropTypes.func,
-    autoSync: PropTypes.shape({
-        available: PropTypes.bool,
-        status: PropTypes.string,
-        progress: PropTypes.number,
-        error: PropTypes.string,
-        outcome: PropTypes.object,
-        referenceLabel: PropTypes.string,
-        referenceCount: PropTypes.number,
-        cycleReference: PropTypes.func,
-        run: PropTypes.func,
-        cancel: PropTypes.func,
-    }),
     aiSubtitles: PropTypes.shape({
         available: PropTypes.bool,
         status: PropTypes.string,

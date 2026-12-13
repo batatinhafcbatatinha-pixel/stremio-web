@@ -286,3 +286,23 @@
     text-decoration: underline;
     cursor: pointer;
 }
+
+// Subtitles of one language, grouped by provider.
+.provider-header {
+    padding: 1rem 1rem 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--foreground-color-secondary, rgba(255, 255, 255, 0.6));
+
+    &:first-child {
+        padding-top: 0.25rem;
+    }
+}
+
+.language-count {
+    display: block;
+    font-size: 0.8rem;
+    opacity: 0.6;
+}

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useCore } from 'stremio/core';
+import { recordDownloadSpeed } from 'stremio/common/sourceIntelligence';
 
 const getLoadingProgress = (infoHash: string | null, statistics: Statistics | null) => {
     if (infoHash === null) {
@@ -28,6 +29,12 @@ const useStatistics = (player: Player, streamingServer: StreamingServer, interva
 
     const statisticsValue = streamingServer.statistics?.type === 'Ready' ? streamingServer.statistics.content : null;
     const statistics = infoHash !== null && statisticsValue?.infoHash.toLowerCase() === infoHash.toLowerCase() ? statisticsValue : null;
+
+    // How fast this connection downloads: the best combination sort uses it.
+    const downloadSpeed = statistics?.downloadSpeed ?? 0;
+    useEffect(() => {
+        recordDownloadSpeed(downloadSpeed);
+    }, [downloadSpeed]);
 
     useEffect(() => {
         if (infoHash === null) {

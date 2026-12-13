@@ -295,6 +295,7 @@ const Details = () => {
                             video={video}
                             videoId={streamPath.id}
                             type={streamPath.type}
+                            runtime={metaItem?.runtime ?? null}
                             canMarkWatched={canMarkWatched}
                             onEpisodeSearch={onEpisodeSearch}
                         />

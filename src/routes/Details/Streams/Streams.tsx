@@ -23,7 +23,7 @@ import Stream from './Stream';
 import useStreamsByAddon from './useStreamsByAddon';
 import styles from './Streams.less';
 
-const { analyzeAll, sortAnalyzed, chipsFor, detectCapabilities, SORTS } = require('stremio/common/sourceIntelligence');
+const { analyzeAll, sortAnalyzed, chipsFor, detectCapabilities, SORTS, runtimeMs } = require('stremio/common/sourceIntelligence');
 const { saveSourceQueue } = require('stremio/common/sourceIntelligence/sourceQueue');
 
 // TV: sources drawn a page at a time. A popular title brings over 1,700 of
@@ -58,6 +58,8 @@ const websitesLast = <T extends { stream: Stream }>(items: T[]): T[] => isTV ?
 type Props = {
     streams: MetaDetails['streams'],
     video: Video | null,
+    // The movie's or episode's runtime ("92 min"): bitrates for the best combination.
+    runtime?: string | null,
     videoId?: string | null,
     type: string,
     canMarkWatched: boolean,
@@ -75,10 +77,12 @@ type ReadyStreamsProps = {
     playerType: Settings['playerType'],
     downloadsEnabled: boolean,
     video: Video | null,
+    // The movie's or episode's runtime ("92 min"): bitrates for the best combination.
+    runtime?: string | null,
     canMarkWatched: boolean,
 };
 
-const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName, playerType, downloadsEnabled, video, canMarkWatched }: ReadyStreamsProps) => {
+const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName, playerType, downloadsEnabled, video, runtime, canMarkWatched }: ReadyStreamsProps) => {
     const { t } = useTranslation();
     const streamingServer = useStreamingServer();
     const [limit, setLimit] = useState(STREAMS_STEP);
@@ -93,9 +97,9 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
     // Facts and rankings for every stream (Source Intelligence).
     const analyzed: Analyzed[] = useMemo(() => {
         const flat = groups.flatMap(({ name, streams }) => streams.map((stream) => ({ stream, addonName: name })));
-        return analyzeAll(flat.map(({ stream }) => stream), detectCapabilities(), preferredLanguages)
+        return analyzeAll(flat.map(({ stream }) => stream), detectCapabilities(), preferredLanguages, { runtimeMs: runtimeMs(runtime) })
             .map((item: Analyzed) => ({ ...item, addonName: flat[item.index].addonName }));
-    }, [groups, preferredLanguages]);
+    }, [groups, preferredLanguages, runtime]);
     const chipsByStream = useMemo(() => new Map(analyzed.map((item) => [item.stream, chipsFor(item)])), [analyzed]);
     const sorted: Analyzed[] = useMemo(() => websitesLast(sortAnalyzed(analyzed, sort)), [analyzed, sort]);
     // TV: where the page starts. The source played last time, else the first
@@ -172,7 +176,7 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
 
 const ALL_ADDONS_KEY = 'ALL';
 
-const Streams = ({ streams, video, videoId, type, canMarkWatched, title, onBack, onEpisodeSearch }: Props) => {
+const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title, onBack, onEpisodeSearch }: Props) => {
     const { t } = useTranslation();
     const profile = useProfile();
     const isTouch = useMediaQuery('(hover: none) and (pointer: coarse)');
@@ -345,6 +349,7 @@ const Streams = ({ streams, video, videoId, type, canMarkWatched, title, onBack,
                                     playerType={profile.settings.playerType}
                                     downloadsEnabled={profile.features.downloads}
                                     video={video}
+                                    runtime={runtime}
                                     canMarkWatched={canMarkWatched}
                                 />
                                 {installAddons}

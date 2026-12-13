@@ -47,8 +47,8 @@ const { default: usePlayOnDevice } = require('./usePlayOnDevice');
 const { default: useCastDevice } = require('./useCastDevice');
 const { default: useKeyboardSeek } = require('./useKeyboardSeek');
 const { isTV } = require('stremio/common/Platform/device');
-const { default: useSubtitleSync } = require('./useSubtitleSync');
 const useAutoSubtitles = require('./useAutoSubtitles');
+const { companionServiceUrl } = require('./companionService');
 const { default: useHumanSubtitles } = require('./useHumanSubtitles');
 const { default: useExtensionsBridge, emitPlayerEnded } = require('./useExtensionsBridge');
 const { default: ExtensionButtons } = require('./ExtensionButtons');
@@ -409,20 +409,10 @@ const Player = () => {
         menuAvailable: aiSubtitlesAvailable || video.state.stream !== null,
     });
 
-    const subtitleSync = useSubtitleSync({
-        stream: player.selected !== null ? player.selected.stream : null,
-        streamingServerUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
-        durationMs: Number.isFinite(video.state.duration) ? video.state.duration : null,
-        tracks: video.state.extraSubtitlesTracks,
-        selectedTrackId: video.state.selectedExtraSubtitlesTrackId,
-        addExtraSubtitlesTracks: video.addExtraSubtitlesTracks,
-        onTrackSelected: subtitlesMenuProps.onExtraSubtitlesTrackSelected,
-        onDelayChanged: subtitlesMenuProps.onExtraSubtitlesDelayChanged,
-    });
-
     const queueSubtitles = useAutoSubtitles({
         stream: player.selected?.stream ?? null,
         serverUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
+        companionUrl: streamingServer.baseUrl && !casting ? companionServiceUrl(streamingServer.selected?.transportUrl ?? null) : null,
         duration: video.state.duration,
         active: video.state.stream !== null,
         tracks: player.subtitles,
@@ -2255,7 +2245,6 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     layout={subtitlesPanel ? 'panel' : null}
                     onClose={closeSubtitlesMenu}
                     {...subtitlesMenuProps}
-                    autoSync={subtitleSync}
                     aiSubtitles={aiSubtitles}
                     onLoadFile={onLoadSubtitlesFile}
                     onLoadUrl={onLoadSubtitlesUrl}
@@ -2271,7 +2260,6 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 <SubtitlesMenu
                     layout={'sheet'}
                     {...subtitlesMenuProps}
-                    autoSync={subtitleSync}
                     aiSubtitles={aiSubtitles}
                     onLoadFile={onLoadSubtitlesFile}
                     onLoadUrl={onLoadSubtitlesUrl}

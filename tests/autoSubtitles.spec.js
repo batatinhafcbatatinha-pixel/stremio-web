@@ -1,0 +1,102 @@
+// The hook runs with a minimal stand-in for React (no DOM in these tests):
+// refs persist and effects rerun when their dependencies change.
+const mockSlots = [];
+const mockHooks = { slot: 0 };
+jest.mock('react', () => ({
+    useRef: (initial) => {
+        const index = mockHooks.slot++;
+        if (!mockSlots[index]) mockSlots[index] = { current: initial };
+        return mockSlots[index];
+    },
+    useEffect: (effect, deps) => {
+        const index = mockHooks.slot++;
+        const previous = mockSlots[index];
+        if (previous && deps.every((dep, i) => Object.is(dep, previous.deps[i]))) return;
+        if (previous && typeof previous.cleanup === 'function') previous.cleanup();
+        mockSlots[index] = { deps, cleanup: effect() };
+    },
+}));
+jest.mock('../src/routes/Player/subtitleSync/companionSpeech', () => ({ companionSpeech: jest.fn() }));
+jest.mock('../src/routes/Player/subtitleSync/audioReference', () => ({ sampleSpeech: jest.fn() }));
+jest.mock('../src/routes/Player/subtitleSync/auto', () => ({ evaluate: jest.fn() }));
+
+const { companionSpeech } = require('../src/routes/Player/subtitleSync/companionSpeech');
+const { sampleSpeech } = require('../src/routes/Player/subtitleSync/audioReference');
+const { evaluate } = require('../src/routes/Player/subtitleSync/auto');
+const useAutoSubtitles = require('../src/routes/Player/useAutoSubtitles');
+
+// The web player loads the corrected text from a blob URL.
+global.URL.createObjectURL = () => `blob:${Math.random()}`;
+global.URL.revokeObjectURL = () => undefined;
+global.Blob = global.Blob || class { constructor(parts) { this.parts = parts; } };
+
+const stream = { infoHash: '6a24e260ee9c435854793bed122fde3f44444193', fileIdx: 0 };
+const track = (id, lang, content) => ({ id, lang, label: lang, origin: 'Addon', content });
+
+const render = ({ tracks, duration, onAdd }) => {
+    mockHooks.slot = 0;
+    useAutoSubtitles({ stream, serverUrl: 'http://pc:11470/', companionUrl: 'http://pc:7861', duration, tracks, addTracks: onAdd, active: true });
+};
+const unmount = () => {
+    mockSlots.forEach((entry) => entry && typeof entry.cleanup === 'function' && entry.cleanup());
+    mockSlots.length = 0;
+};
+
+// Lets the timers and the promises they start run, step by step.
+const settle = async (ms) => {
+    jest.advanceTimersByTime(ms);
+    for (let i = 0; i < 40; i++) {
+        jest.advanceTimersByTime(1);
+        await Promise.resolve();
+    }
+};
+
+describe('automatic subtitles', () => {
+    beforeEach(() => {
+        jest.useFakeTimers();
+        companionSpeech.mockReset();
+        sampleSpeech.mockReset();
+        evaluate.mockReset();
+    });
+    afterEach(() => {
+        unmount();
+        jest.useRealTimers();
+    });
+
+    it('shows every subtitle that fits, moved into place, and none that does not', async () => {
+        companionSpeech.mockResolvedValue({ windows: [{ start: 0, speech: new Uint8Array(10) }], durationMs: 6000000 });
+        evaluate.mockImplementation((text) => (text.startsWith('good') ? { score: text.length, content: `WEBVTT ${text}` } : null));
+        const added = [];
+        const tracks = [track('a', 'pob', 'good one'), track('b', 'pob', 'bad'), track('c', 'pob', 'good longer'), track('d', 'por', 'good'), track('e', 'eng', 'good one')];
+        render({ tracks, duration: 6000000, onAdd: (batch) => added.push(...batch) });
+        await settle(400);
+        expect(added.map((item) => item.id)).toEqual(['AUTOSYNC_c', 'AUTOSYNC_a', 'AUTOSYNC_e', 'AUTOSYNC_d']);
+        expect(added.every((item) => item.url.startsWith('blob:') && item.fallbackUrl === null)).toBe(true);
+    });
+
+    it('never shows unverified subtitles of a film when speech cannot be sampled', async () => {
+        companionSpeech.mockResolvedValue(null);
+        sampleSpeech.mockRejectedValue(new Error('no ffmpeg'));
+        const added = [];
+        render({ tracks: [track('a', 'pob', 'good')], duration: 6000000, onAdd: (batch) => added.push(...batch) });
+        await settle(400);
+        await settle(30000);
+        await settle(30000);
+        expect(companionSpeech).toHaveBeenCalledTimes(3);
+        expect(added).toEqual([]);
+        expect(evaluate).not.toHaveBeenCalled();
+    });
+
+    it('drops mirrors of one file and waits for the duration before deciding it is live', async () => {
+        companionSpeech.mockResolvedValue({ windows: [{ start: 0, speech: new Uint8Array(10) }], durationMs: 6000000 });
+        evaluate.mockImplementation(() => ({ score: 1, content: 'WEBVTT same' }));
+        const added = [];
+        const tracks = [track('a', 'eng', 'x'), track('b', 'eng', 'y')];
+        render({ tracks, duration: 0, onAdd: (batch) => added.push(...batch) });
+        await settle(10000);
+        expect(added).toEqual([]);
+        render({ tracks, duration: 6000000, onAdd: (batch) => added.push(...batch) });
+        await settle(400);
+        expect(added.map((item) => item.id)).toEqual(['AUTOSYNC_a']);
+    });
+});

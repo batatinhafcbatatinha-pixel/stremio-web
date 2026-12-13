@@ -17,6 +17,8 @@ export type SubtitleTrack = {
     buffer?: ArrayBuffer,
     subGroup?: number | null,
     subGroupOffset?: number | null,
+    provider?: string,
+    release?: string,
 };
 
 export type SubtitleSource = 'embedded' | 'external';
