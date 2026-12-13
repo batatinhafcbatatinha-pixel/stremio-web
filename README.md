@@ -7,14 +7,15 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
 - **Preview de frames na barra de progresso** (estilo Netflix): miniatura ao passar o mouse ou arrastar; pelas setas, tira com a cena anterior, a atual e a próxima. As teclas de avançar e voltar do controle da TV também funcionam. Com o serviço local (`stremio-subgen`) rodando, ele monta de uma vez folhas com os quadros do vídeo inteiro, e a tira aparece na hora, sem um pedido por quadro.
 
   ![Barra no estilo TV: tira de cenas ao avançar pelo controle](docs/img/barra-tv.jpg)
-- **Sincronização automática de legenda:** alinha a legenda ao áudio do vídeo ou a outra legenda. Corrige atraso, diferença de FPS (23,976 ↔ 25) e cortes ou comerciais diferentes entre releases.
+- **Legendas sempre sincronizadas:** trechos da fala do vídeo (pelo serviço local ou pelo servidor de streaming) conferem cada legenda; só aparece a que vários trechos confirmam, já ajustada (atraso, FPS 23,976 ↔ 25, cortes). Até 6 por idioma. O menu mostra os idiomas (português do Brasil e de Portugal separados) e, dentro de cada um, as legendas por fonte. O atraso manual continua.
 - **Interface para TV:** foco, fontes e menus maiores (10-foot UI). Cada tela já abre com algo selecionado, as setas alcançam itens fora da tela e campos de texto mostram o foco. Sem desfoque de fundo, que pesa na GPU da TV. Na tela inicial, pôsteres maiores (5 por linha, como no Android TV) e cada linha anda para o lado pelo controle, com o próximo cartão cortado na borda, como na Netflix.
 - **Voz (Samsung, 2021+):** "procurar Interstellar" abre a busca; play, pausa, parar, avançar, voltar, próximo e anterior controlam o player.
 - **Pular abertura, recap e créditos:** tempos do IntroDB/TheIntroDB ou detectados pelo áudio (serviço local); OK pula; marcação manual pelo menu rápido.
 - **Painel técnico:** resolução, codecs, bitrate, HDR (Dolby Vision, HDR10+, HDR10, HLG), mastering, decodificação HW/SW, quadros perdidos e buffer.
 - **Controles avançados:** velocidade 0,25x–3x, saltos de 1 a 30 s, repetição A-B, quadro a quadro e atalhos personalizáveis.
 - **Legendas:** prioridade para pt-BR (`pob`/`pt-br` agora são reconhecidas), atraso em passos de 100 ms pelo controle, carregar legenda por arquivo ou URL, idioma de áudio e legenda lembrado por série.
-- **Fontes:** cada fonte mostra resolução, codec, HDR, origem (REMUX, WEB-DL…), áudio, tamanho e idioma, com aviso quando o aparelho não toca direto; ordenar por recomendado, qualidade, compatibilidade, tamanho ou áudio. Se a fonte falhar, o player passa para a próxima na mesma língua, e enquanto carrega mostra se está conectando, quantos pares e a velocidade.
+- **Fontes:** cada fonte mostra resolução, codec, HDR, origem (REMUX, WEB-DL…), áudio, tamanho e idioma, com aviso quando o aparelho não toca direto; ordenar por **Melhor combinação** (padrão: qualidade, bitrate, seeders e se o arquivo acompanha a sua internet, medida enquanto você assiste; packs e releases russos sem português descem), recomendado, qualidade, compatibilidade, tamanho ou áudio. Se a fonte falhar, o player passa para a próxima na mesma língua, e enquanto carrega mostra se está conectando, quantos pares e a velocidade.
+- **Preparar antes de assistir e resolução máxima:** opcional, baixa um trecho antes de começar (com progresso, estimativa e "Assistir agora"); a resolução máxima (Original, Automática, 4K, 1080p, 720p) pede ao servidor do PC uma versão menor para aparelhos lentos ou antigos.
 - **Compatibilidade e HDR:** Configurações › Aparelho mostra quais formatos tocam direto, quais o servidor converte e quando o HDR vira SDR. No app desktop, HDR nativo ou convertido para SDR (tone mapping do mpv).
 - **Idioma:** num aparelho novo, o app abre no idioma do aparelho.
 - **Servidor de streaming na TV:** sem servidor, o aviso da tela inicial leva a Configurações › Streaming para informar o endereço do PC.
@@ -52,6 +53,25 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
 - **Celular sem PC:** o [app Android](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile) traz o próprio servidor de streaming, então torrents tocam só com o celular.
 - **Miniplayer e picture-in-picture:** o botão de miniplayer na barra do player (ou Shift+P) volta para a tela anterior com o vídeo tocando num quadro no canto; dá para navegar pelo app, pausar, voltar ao player ou fechar pelo quadro. O picture-in-picture (P) usa a janela flutuante do navegador; sair do player com ela aberta vira miniplayer, sem parar o vídeo. No app de Windows, o picture-in-picture encolhe a própria janela para um player pequeno, sempre visível, no canto da tela, e volta como estava ao sair.
 - **Legendas por IA local (opcional):** o botão "Gerar legenda com IA" transcreve e traduz o arquivo atual pelo serviço local `stremio-subgen`, que roda no seu PC. Só aparece se o serviço estiver rodando.
+
+
+## Nos outros apps do fork
+
+A TV, o Android e o PC não usam esta interface: cada um tem a sua, então nem tudo daqui existe neles.
+
+| | [TV](https://github.com/batatinhafcbatatinha-pixel/stremio-tv) | [Android](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile) | [PC nativo](https://github.com/batatinhafcbatatinha-pixel/stremio-native) |
+|---|---|---|---|
+| Legendas sincronizadas, feitas por pessoas, pt-BR | ✅ | ✅ | ✅ |
+| Melhor combinação e etiquetas nas fontes | ✅ | ✅ | ✅ |
+| Troca automática de fonte | ✅ | ✅ | ❌ |
+| Prévia de quadros na barra | ✅ | um quadro | ❌ |
+| Pular abertura, recap e créditos | ✅ | sem detecção pelo áudio | só abertura |
+| Painel técnico, legenda por IA | ✅ | ❌ | ❌ |
+| Assistir juntos, sala de cinema, X-Ray | ✅ | ✅ | ❌ |
+| Descobrir com filtros, recomendações, listas, estatísticas, temas, TV ao vivo | ✅ | ❌ | ❌ |
+| Miniplayer e picture-in-picture | — | ✅ | ✅ |
+| Anime4K | — | ❌ | ✅ |
+| Repetição A-B, atalhos personalizáveis, extensões | ❌ | ❌ | ❌ |
 
 ## Instalar
 
