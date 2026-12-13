@@ -44,7 +44,7 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
   | ![Tema Shinobi](docs/img/tema-shinobi.jpg) | ![Tema Código](docs/img/tema-codigo.jpg) |
   | **AMOLED** | |
   | ![Tema AMOLED](docs/img/tema-amoled.jpg) | |
-- **App de Windows em Rust:** interface do fork dentro do [stremio-shell-ng](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng) (WebView2 + mpv), com **Anime4K** no player (modos A, B, C e versões rápidas, em Configurações › Aparelho) e janela que vai até 400×260.
+- **App de PC nativo em Rust:** o [stremio-native](https://github.com/batatinhafcbatatinha-pixel/stremio-native) (Windows, Linux e macOS), sem navegador embutido: interface em Slint, núcleo stremio-core e player mpv, com **Anime4K** (modos A, B, C e versões rápidas).
 - **X-Ray na pausa:** com o vídeo pausado, cartões com foto, ator e personagem (TVmaze para séries, com os convidados do episódio; Wikidata para filmes). Em animação, a faixa vira "Vozes": a voz original de cada personagem e, se o áudio que está tocando é português, embaixo quem dubla no Brasil, com o nome do personagem na dublagem (da [Dublagem Wiki](https://dublagem.fandom.com), sem chave). Com o áudio original, os nomes dos personagens ficam em inglês e os dubladores não aparecem. Em "Citados nesta cena" vem primeiro quem foi chamado pelo nome na legenda dos últimos 3 minutos.
 - **Anime4K também no navegador:** os mesmos shaders do app de Windows rodando em WebGL2 sobre o vídeo (Configurações › Este navegador › Reprodução). Funciona nos vídeos do servidor de streaming; se a placa de vídeo não der conta, desliga sozinho naquele vídeo e avisa. Nas TVs não existe, porque o player nativo delas não entrega os quadros.
 - **Legendas feitas por pessoas:** com o serviço local, o menu de legendas ganha "Legendas (feitas por pessoas)", buscadas em várias fontes (OpenSubtitles, SubDL, SubSource, Podnapisi, Gestdown…), sem tradução por IA.
@@ -65,32 +65,15 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
 | Android (celular) / Android TV | ✅ App com player mpv ([stremio-mobile](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile)); testado em celular |
 | iPhone / iPad | 🚧 `.ipa` sem assinatura para AltStore/SideStore/Sideloadly ([stremio-mobile](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile#iphone-e-ipad)); usa o servidor do PC; compila, mas ainda não testado num aparelho |
 
-Em todos os aparelhos, os torrents e as conversões de formato passam pelo **servidor de streaming**. Os apps de PC (Windows e Linux) e o de Android trazem o seu; nas TVs e no iPhone, deixe o app do PC aberto e, em Configurações › Streaming, use `http://IP_DO_PC:11470`.
+Em todos os aparelhos, os torrents e as conversões de formato passam pelo **servidor de streaming**. O app de PC nativo toca torrents sozinho e o de Android traz o seu servidor; nas TVs e no iPhone, rode no PC o [servidor do stremio-mobile](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile#servidor-de-streaming-no-pc) (ou deixe o Stremio oficial aberto) e, em Configurações › Streaming, use `http://IP_DO_PC:11470`.
 
-### PC Windows
+### PC (Windows, Linux e macOS)
 
-O app de Windows vem do fork do shell em Rust: [stremio-shell-ng](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng).
+O app de PC é o [stremio-native](https://github.com/batatinhafcbatatinha-pixel/stremio-native), nativo em Rust: não usa esta interface web nem navegador embutido. Baixe o pacote do seu sistema em [Releases](https://github.com/batatinhafcbatatinha-pixel/stremio-native/releases/latest); as instruções estão no [README dele](https://github.com/batatinhafcbatatinha-pixel/stremio-native#install). Ele convive com o Stremio oficial instalado.
 
-1. Baixe o `StremioFork-portable.zip` em [Releases do shell](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng/releases).
-2. Extraia e abra `stremio-shell-ng.exe`. Ele usa o WebView2, que já vem no Windows 10 e 11.
+### Esta interface no navegador do PC
 
-Ele convive com o Stremio oficial instalado e não se atualiza sozinho para o oficial.
-
-Para montar o zip a partir do código (Rust e Node instalados):
-```powershell
-# no stremio-web
-npx pnpm@11 install
-npx pnpm@11 run build
-# no stremio-shell-ng, ao lado
-cargo build --release
-.\scripts\fork-assets.ps1 -Package   # gera dist\StremioFork-portable.zip
-```
-
-### PC Linux e macOS
-
-**Linux:** o app do fork fica no [stremio-shell-ng](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng#linux), ao lado do de Windows: a mesma interface sobre o mpv, com o servidor de streaming junto. Baixe `stremio-fork-linux-x86_64.tar.gz` nos artefatos do workflow "Linux", extraia e rode `./install.sh` (precisa do WebKitGTK 4.1 e do libmpv: no Ubuntu, `sudo apt install libwebkit2gtk-4.1-0 libmpv2`).
-
-**macOS** (ou Linux sem o app): ainda não há app nativo. Dá para usar a interface do fork no navegador com o servidor de streaming oficial em Docker. O servidor só aceita a interface oficial; `NO_CORS=1` libera a sua, mas libera também qualquer site aberto no navegador, por isso deixe-o preso ao `127.0.0.1`:
+Dá para usar a interface do fork no navegador com o servidor de streaming oficial em Docker. O servidor só aceita a interface oficial; `NO_CORS=1` libera a sua, mas libera também qualquer site aberto no navegador, por isso deixe-o preso ao `127.0.0.1`:
 ```sh
 docker run -d --name stremio-server -p 127.0.0.1:11470:11470 -e NO_CORS=1 stremio/server
 npx pnpm@11 install && npx pnpm@11 run build

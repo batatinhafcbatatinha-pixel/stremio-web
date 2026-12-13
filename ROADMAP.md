@@ -5,7 +5,7 @@ Origem: `C:/Users/dudua/Downloads/stremio.txt`.
 Repositórios (forks em `batatinhafcbatatinha-pixel`):
 - `stremio-web/` — UI (React) usada no app web, no app Tizen e no app de Windows.
 - `stremio-video/` — camada de player; `src/TizenVideo/TizenVideo.js` usa `webapis.avplay` (AVPlay), `src/WebOsVideo/` o serviço de mídia da LG, `src/ShellVideo/` o mpv (Windows e Android). Correções entram no web pelo patch do pnpm e também ficam commitadas no fork.
-- `stremio-shell-ng/` — app de Windows em Rust (WebView2 + mpv) com a interface do fork.
+- [`stremio-native`](https://github.com/batatinhafcbatatinha-pixel/stremio-native) — app de PC nativo em Rust (Slint + stremio-core + mpv) para Windows, Linux e macOS; substituiu o `stremio-shell-ng` (WebView2/WebKitGTK/WKWebView), que foi apagado.
 - [`stremio-subgen`](https://github.com/batatinhafcbatatinha-pixel/stremio-subgen) — serviço local (legendas por IA, pular abertura, `/probe`, assistir juntos, `/thumb`).
 - [`stremio-livetv`](https://github.com/batatinhafcbatatinha-pixel/stremio-livetv) — addon de TV ao vivo com fontes oficiais.
 - [`stremio-mobile`](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile) — app Android (Kotlin + WebView + libmpv + núcleo Rust).
@@ -249,7 +249,9 @@ Base: o motor do Stremio (`stremio-core`) já é Rust, e o web já o roda como W
 em Rust é o "casco" de cada plataforma, com player nativo (mpv) em vez do `<video>` do navegador.
 Os mesmos padrões dos outros projetos: casco nativo + núcleo Rust compartilhado (como o Pestana).
 
-### Desktop (Windows) — fork do `stremio-shell-ng`
+### Desktop (Windows) — fork do `stremio-shell-ng` (substituído pelo stremio-native)
+
+Histórico: o repositório foi apagado; o app de PC agora é o [stremio-native](https://github.com/batatinhafcbatatinha-pixel/stremio-native).
 
 [batatinhafcbatatinha-pixel/stremio-shell-ng](https://github.com/batatinhafcbatatinha-pixel/stremio-shell-ng): o shell
 oficial já é Rust (WebView2 + mpv desenhando direto na janela).

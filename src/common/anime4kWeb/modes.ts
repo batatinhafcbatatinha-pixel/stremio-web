@@ -2,7 +2,7 @@
 
 import { parseHooks, type HookPass } from './mpvHooks';
 
-// The same presets the desktop app gives mpv (stremio-shell-ng anime4k.rs).
+// The same presets the desktop app gives mpv (stremio-native player.rs).
 export const MODE_SHADERS: Record<string, string[]> = {
     'a': ['Clamp_Highlights', 'Restore_CNN_VL', 'Upscale_CNN_x2_VL', 'AutoDownscalePre_x2', 'AutoDownscalePre_x4', 'Upscale_CNN_x2_M'],
     'b': ['Clamp_Highlights', 'Restore_CNN_Soft_VL', 'Upscale_CNN_x2_VL', 'AutoDownscalePre_x2', 'AutoDownscalePre_x4', 'Upscale_CNN_x2_M'],
