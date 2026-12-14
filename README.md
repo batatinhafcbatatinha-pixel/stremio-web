@@ -54,26 +54,6 @@ Fork pessoal do [stremio-web](https://github.com/Stremio/stremio-web), focado na
 - **Miniplayer e picture-in-picture:** o botão de miniplayer na barra do player (ou Shift+P) volta para a tela anterior com o vídeo tocando num quadro no canto; dá para navegar pelo app, pausar, voltar ao player ou fechar pelo quadro. O picture-in-picture (P) usa a janela flutuante do navegador; sair do player com ela aberta vira miniplayer, sem parar o vídeo. No app de Windows, o picture-in-picture encolhe a própria janela para um player pequeno, sempre visível, no canto da tela, e volta como estava ao sair.
 - **Legendas por IA local (opcional):** o botão "Gerar legenda com IA" transcreve e traduz o arquivo atual pelo serviço local `stremio-subgen`, que roda no seu PC. Só aparece se o serviço estiver rodando.
 
-
-## Nos outros apps do fork
-
-A TV, o Android e o PC não usam esta interface: cada um tem a sua, então nem tudo daqui existe neles.
-
-| | [TV](https://github.com/batatinhafcbatatinha-pixel/stremio-tv) | [Android](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile) | [PC nativo](https://github.com/batatinhafcbatatinha-pixel/stremio-native) |
-|---|---|---|---|
-| Legendas sincronizadas, feitas por pessoas, pt-BR | ✅ | ✅ | ✅ |
-| Melhor combinação e etiquetas nas fontes | ✅ | ✅ | ✅ |
-| Troca automática de fonte | ✅ | ✅ | ❌ |
-| Prévia de quadros na barra | ✅ | ✅ | ❌ |
-| Pular abertura, recap e créditos | ✅ | ✅ | só abertura |
-| Painel técnico, legenda por IA, A-B, quadro a quadro | ✅ | ✅ | ❌ |
-| Assistir juntos, sala de cinema, X-Ray | ✅ | ✅ | ❌ |
-| Descobrir com filtros, recomendações, listas, estatísticas, temas, TV ao vivo | ✅ | ✅ | ❌ |
-| Extensões e sincronização entre aparelhos | ✅ | ✅ | ❌ |
-| Miniplayer e picture-in-picture | — | ✅ | ✅ |
-| Anime4K | — | ✅ | ✅ |
-| Atalhos personalizáveis | teclas coloridas | — | ❌ |
-
 ## Instalar
 
 | Plataforma | Situação |
