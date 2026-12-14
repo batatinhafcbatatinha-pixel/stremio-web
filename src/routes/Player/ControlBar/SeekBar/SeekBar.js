@@ -146,6 +146,10 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         const position = Math.min(Math.max((previewSource.time - minimum) / (maximum - minimum), 0), 1);
         return { x: x + position * width, y };
     }, [previewSource?.time, previewSource?.fromHover, hover, minimum, maximum]);
+    // Hovering: the frame box only once there is a frame (an empty black box
+    // looked broken); until then the plain time tooltip.
+    const showPreview = seekPreviewAvailable && preview !== null && previewPosition !== null &&
+        (preview.src !== null || (previewSource !== null && !previewSource.fromHover));
     React.useEffect(() => {
         return () => {
             resetTimeDebounced.cancel();
@@ -190,7 +194,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
                     introOutro={introOutro}
                 />
                 {
-                    seekPreviewAvailable && preview !== null && previewPosition !== null ?
+                    showPreview ?
                         <SeekPreview
                             x={previewPosition.x}
                             y={previewPosition.y}
@@ -206,7 +210,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
                         null
                 }
                 {
-                    !seekPreviewAvailable && hover !== null && seekTime === null && !disabled ?
+                    !showPreview && hover !== null && seekTime === null && !disabled ?
                         ReactDOM.createPortal(
                             <div className={styles['seek-tooltip']} style={{ left: `${hover.x}px`, top: `${hover.y}px` }}>
                                 {live ? maximum - hover.time <= liveTiming.tolerance ? t('PLAYER_LIVE') : formatLiveDelay(maximum - hover.time) : formatTime(hover.time)}

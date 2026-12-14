@@ -114,3 +114,10 @@
         }
     }
 }
+
+// Themes with a drawing behind the app: the menu gets its own backdrop, or the
+// drawing showed through its labels.
+:global(html[data-theme-scene]) .menu {
+    background-color: var(--surface-background-color);
+    border-radius: var(--border-radius);
+}

@@ -13,7 +13,19 @@
     justify-content: space-between;
     pointer-events: none;
     overflow: visible;
-    animation: toolbar-enter 0.45s @ease-spring both;
+    animation: toolbar-enter 0.45s @ease-spring backwards;
+
+    // Scrolling down: out of the way of the list under it; back on the way up.
+    transition: transform 0.25s ease-out, opacity 0.25s ease-out;
+
+    &.hidden {
+        transform: translateY(calc(100% + 1.5rem));
+        opacity: 0;
+
+        .group {
+            pointer-events: none;
+        }
+    }
 
     .group {
         flex: none;

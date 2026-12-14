@@ -279,6 +279,7 @@ module.exports = (env, argv) => ({
             scriptLoading: 'blocking',
             faviconsPath: 'favicons',
             imagesPath: 'images',
+            coreWasmPath: `${COMMIT_HASH}/binaries/stremio_core_web_bg.wasm`,
         }),
     ].filter(Boolean)
 });

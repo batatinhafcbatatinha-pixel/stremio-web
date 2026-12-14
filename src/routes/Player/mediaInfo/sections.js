@@ -29,7 +29,9 @@ const buildSections = ({ info, runtime, decoding, selectedAudioLanguage }) => {
 
     const decodedSize = runtime && runtime.width ? `${runtime.width}×${runtime.height}` : null;
     const sourceSize = video ? resolutionLabel(video.width, video.height) : null;
-    const fps = video && video.fps ? `${video.fps}` : runtime && runtime.fps ? `${runtime.fps}` : null;
+    // 23.976023976023978 → 23.976
+    const roundFps = (value) => `${Math.round(Number(value) * 1000) / 1000}`;
+    const fps = video && video.fps ? roundFps(video.fps) : runtime && runtime.fps ? roundFps(runtime.fps) : null;
     const videoRows = [
         row('TECH_RESOLUTION', sourceSize || decodedSize),
         row('TECH_DECODED', decodedSize && sourceSize && !sourceSize.startsWith(decodedSize) ? decodedSize : null),

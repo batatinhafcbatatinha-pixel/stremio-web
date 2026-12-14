@@ -329,6 +329,36 @@ const Player = () => {
         return optionsMenuOpen || subtitlesMenuOpen || liveSyncMenuOpen || audioMenuOpen || speedMenuOpen || statisticsMenuOpen || castDevicesMenuOpen || sideDrawerOpen || buttonsMenuOpen || quickMenuOpen || nextVideoPopupOpen;
     }, [optionsMenuOpen, subtitlesMenuOpen, liveSyncMenuOpen, audioMenuOpen, speedMenuOpen, statisticsMenuOpen, castDevicesMenuOpen, sideDrawerOpen, buttonsMenuOpen, quickMenuOpen, nextVideoPopupOpen]);
 
+    // Keyboard and remote: a menu opened from the control bar takes the focus
+    // (its selected item, else the first one), and gives it back on close.
+    const menuOpener = React.useRef(null);
+    React.useEffect(() => {
+        if (!menusOpen) {
+            const opener = menuOpener.current;
+            menuOpener.current = null;
+            if (opener instanceof HTMLElement && opener.isConnected && (document.activeElement === null || document.activeElement === document.body)) {
+                opener.focus({ preventScroll: true });
+            }
+            return undefined;
+        }
+        const frame = requestAnimationFrame(() => {
+            const root = playerRef.current;
+            if (root === null) return;
+            const layers = root.querySelectorAll(`.${styles['menu-layer']}, .${styles['side-drawer-layer']}`);
+            const layer = layers.length > 0 ? layers[layers.length - 1] : null;
+            const active = document.activeElement;
+            if (layer === null || (active instanceof Node && layer.contains(active))) return;
+            const focusable = 'button:not([disabled]), a[href], input, [role="button"], [role="menuitem"], [role="option"], [tabindex]:not([tabindex="-1"])';
+            const target = layer.querySelector('[aria-checked="true"], [aria-selected="true"], .selected') ?? layer.querySelector(focusable);
+            if (target instanceof HTMLElement) {
+                if (menuOpener.current === null) menuOpener.current = active;
+                if (!target.hasAttribute('tabindex') && !target.matches('button, a[href], input')) target.setAttribute('tabindex', '-1');
+                target.focus({ preventScroll: true });
+            }
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [menusOpen, optionsMenuOpen, subtitlesMenuOpen, audioMenuOpen, speedMenuOpen, statisticsMenuOpen, castDevicesMenuOpen, sideDrawerOpen]);
+
     const closeMenus = React.useCallback(() => {
         closeOptionsMenu();
         closeSubtitlesMenu();
@@ -1379,8 +1409,16 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         if (settings.escExitFullscreen && fullscreen) {
             return;
         }
+        // PC: with the controls hidden, the first Escape shows them (it was
+        // easy to leave the film by accident); the next one leaves.
+        if (!isTV && !touchScreen && overlayHidden && !video.state.paused) {
+            setImmersedDebounced.cancel();
+            setImmersed(false);
+            setImmersedDebounced(true);
+            return;
+        }
         goBack();
-    }, [menusOpen, nextVideoPopupOpen, closeMenus, settings.escExitFullscreen, fullscreen, goBack]));
+    }, [menusOpen, nextVideoPopupOpen, closeMenus, settings.escExitFullscreen, fullscreen, goBack, touchScreen, overlayHidden, video.state.paused]));
 
     // ---- TV remote: quick menu, media keys, number keys -------------------
 
@@ -2147,6 +2185,16 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     null
             }
             <ExtensionButtons className={classnames(styles['layer'], styles['extension-buttons-layer'])} />
+            {
+                // Watch party outside the theater: a small badge says the room is on.
+                partyRoom !== null && !theaterActive ?
+                    <div className={classnames(styles['layer'], styles['party-badge-layer'], styles[`party-${watchParty.status}`])} role={'status'}>
+                        <span className={styles['party-badge-dot']} />
+                        {`${t('QUICK_MENU_WATCH_PARTY')} · ${partyRoom}${watchParty.status === 'on' ? ` · ${watchParty.members.length}` : ''}`}
+                    </div>
+                    :
+                    null
+            }
             <ControlBar
                 ref={controlBarRef}
                 className={classnames(styles['layer'], styles['control-bar-layer'])}

@@ -149,6 +149,9 @@
             padding: 0 1rem;
             padding-bottom: var(--floating-nav-clearance, 0rem);
             overflow-y: auto;
+            // Arrow keys: a focused poster scrolls in with its row's title
+            // still above it (it used to hide under the header).
+            scroll-padding-top: 4.5rem;
 
             :global(html.tv) & {
                 padding-right: calc(1rem + var(--safe-area-inset-right));
@@ -323,4 +326,12 @@
             }
         }
     }
+}
+
+// PC and phone: rows out of view are not laid out or painted until they come
+// near, so scrolling while posters arrive does not repaint the whole board.
+// Not on TVs: the remote's navigation measures the cards of every row.
+:global(html:not(.tv)) .board-container .board-content-container .board-content .board-row:nth-child(n + 4) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 22rem;
 }

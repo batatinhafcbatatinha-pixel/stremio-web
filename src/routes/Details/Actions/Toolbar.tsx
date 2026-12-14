@@ -8,10 +8,11 @@ import styles from './Toolbar.less';
 
 type Props = GroupsProps & {
     className?: string,
+    hidden?: boolean,
 };
 
-const Toolbar = ({ className, inLibrary, onToggleLibrary, watched, onToggleWatched, ratingInfo = null }: Props) => (
-    <div className={classNames(className, styles['toolbar'])}>
+const Toolbar = ({ className, hidden = false, inLibrary, onToggleLibrary, watched, onToggleWatched, ratingInfo = null }: Props) => (
+    <div className={classNames(className, styles['toolbar'], { [styles['hidden']]: hidden })} aria-hidden={hidden || undefined}>
         <Groups
             className={styles['group']}
             inLibrary={inLibrary}

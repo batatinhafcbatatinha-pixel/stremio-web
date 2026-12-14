@@ -4,7 +4,9 @@
 
 @font-face {
     font-family: 'PlusJakartaSans';
-    src: url('/assets/fonts/PlusJakartaSans.ttf') format('truetype');
+    // woff2 is a third of the TTF (60 KB); the TTF stays for old browsers.
+    src: url('/assets/fonts/PlusJakartaSans.woff2') format('woff2'), url('/assets/fonts/PlusJakartaSans.ttf') format('truetype');
+    font-display: swap;
     // A variable font (wght 200–800): without the range, older Chromium
     // (LG webOS, Chrome 94) drew every weight at 400.
     font-weight: 200 800;

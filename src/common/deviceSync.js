@@ -216,7 +216,10 @@ const startDeviceSync = ({ serviceUrl, account }) => {
     return stop;
 };
 
-const deviceSyncStatus = () => running ? running.engine.status() : { state: 'off', at: null, error: null };
+// The same object while nothing changes: useSyncExternalStore re-renders
+// forever when the snapshot is a new object on every call.
+const STATUS_OFF = Object.freeze({ state: 'off', at: null, error: null });
+const deviceSyncStatus = () => running ? running.engine.status() : STATUS_OFF;
 
 const subscribeDeviceSync = (listener) => {
     statusListeners.add(listener);

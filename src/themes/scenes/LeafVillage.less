@@ -362,7 +362,10 @@
     left: 0;
     width: 100%;
     height: 100%;
-    background: linear-gradient(180deg, var(--lv-shade-top) 0%, var(--lv-shade-bottom) 45%, var(--lv-shade-bottom) 70%, var(--lv-shade-top) 100%);
+    // The side menu sits on the drawing: a dark band keeps its labels legible.
+    background:
+        linear-gradient(90deg, rgba(5, 12, 24, 0.78) 0, rgba(5, 12, 24, 0.78) 5.5rem, rgba(5, 12, 24, 0) 10rem),
+        linear-gradient(180deg, var(--lv-shade-top) 0%, var(--lv-shade-bottom) 45%, var(--lv-shade-bottom) 70%, var(--lv-shade-top) 100%);
 }
 
 // TVs: no pointer depth, no leaves (set in the component) and nothing moves:

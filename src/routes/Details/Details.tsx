@@ -10,6 +10,7 @@ import { useContentGamepadNavigation } from 'stremio/services/GamepadNavigation'
 import { useProfile, withCoreSuspender } from 'stremio/common';
 import { hidesSpoiler } from 'stremio/common/format';
 import useMediaQuery from 'stremio/common/useMediaQuery';
+import useRouteFocused from 'stremio/common/useRouteFocused';
 import screenSizes from 'stremio/common/screen-sizes.less';
 import useDetails from './useDetails';
 import useSeason from './useSeason';
@@ -183,6 +184,24 @@ const Details = () => {
             null;
     }, [metaItem, streamPath]);
     const live = useLiveChannel(type, details, metaItem, profile.addons);
+    // Mobile: the floating toolbar hides while scrolling down (it covered the
+    // sort and episode search) and comes back when scrolling up or at the end.
+    const [toolbarHidden, setToolbarHidden] = useState(false);
+    useEffect(() => {
+        const content = contentRef.current;
+        if (!isMobile || content === null) return undefined;
+        let last = content.scrollTop;
+        const onScroll = () => {
+            const top = content.scrollTop;
+            const atEnd = top + content.clientHeight >= content.scrollHeight - 8;
+            if (atEnd || top < 80) setToolbarHidden(false);
+            else if (top > last + 6) setToolbarHidden(true);
+            else if (top < last - 6) setToolbarHidden(false);
+            last = top;
+        };
+        content.addEventListener('scroll', onScroll, { passive: true });
+        return () => content.removeEventListener('scroll', onScroll);
+    }, [isMobile]);
     // ?autoplay=1 (channel up/down in the player): open the first playable stream.
     const autoplay = useMemo(() => new URLSearchParams(location.search).get('autoplay') === '1', [location.search]);
     const skip = useMemo(() => new URLSearchParams(location.search).get('skip'), [location.search]);
@@ -215,6 +234,29 @@ const Details = () => {
 
     useExternalPlayerCallback({ type, id, videoId }, details);
     useContentGamepadNavigation(contentRef, GAMEPAD_HANDLER_ID);
+    // Keyboard: the first arrow with nothing focused goes to the page (a source,
+    // else the first button) instead of the profile menu in the corner.
+    const routeFocused = useRouteFocused();
+    useEffect(() => {
+        if (!routeFocused) return undefined;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (!event.key.startsWith('Arrow') || event.defaultPrevented) return;
+            const active = document.activeElement;
+            if (active !== null && active !== document.body) return;
+            const content = contentRef.current;
+            if (content === null) return;
+            const target = content.querySelector('[data-stream-pos] [tabindex="0"], [data-stream-pos] button:not([disabled])') ??
+                content.querySelector('[data-autofocus] [tabindex="0"], [data-autofocus] button:not([disabled])') ??
+                content.querySelector('[tabindex="0"], button:not([disabled]), a[href]');
+            if (target instanceof HTMLElement) {
+                event.preventDefault();
+                event.stopPropagation();
+                target.focus({ focusVisible: true } as FocusOptions);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown, true);
+        return () => window.removeEventListener('keydown', onKeyDown, true);
+    }, [routeFocused]);
     useHeroCollapse(rootRef, contentRef, isMobile && live.channel === null);
     const streams = useDirectEpisode(video, videoId, metaItem, details.streams);
 
@@ -341,6 +383,7 @@ const Details = () => {
             {
                 isMobile && metaItem !== null ?
                     <Toolbar
+                        hidden={toolbarHidden}
                         inLibrary={metaItem.inLibrary}
                         onToggleLibrary={actions.toggleLibrary}
                         watched={metaItem.watched}

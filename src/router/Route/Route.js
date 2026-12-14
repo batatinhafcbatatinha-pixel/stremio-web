@@ -12,7 +12,10 @@ const Route = ({ component, focused, minimized }) => {
             <RouteFocusedProvider value={focused}>
                 <ModalsContainerProvider>
                     <div className={'route-content'}>
-                        {component}
+                        {/* Screens downloaded on demand (src/routes/index.js). */}
+                        <React.Suspense fallback={null}>
+                            {component}
+                        </React.Suspense>
                     </div>
                 </ModalsContainerProvider>
             </RouteFocusedProvider>

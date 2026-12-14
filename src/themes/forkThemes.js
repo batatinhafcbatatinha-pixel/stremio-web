@@ -69,8 +69,10 @@ module.exports = [
             'background-color-primary': '#0a1a2e',
             'background-color-secondary': '#1d3b5c',
             'modal-background-color': '#0e2036',
-            'surface-background-color': 'rgba(10, 24, 44, 0.55)',
-            'overlay-background-color': 'rgba(10, 24, 44, 0.6)',
+            // Opaque enough that the drawing does not show through the text
+            // of settings and addon cards.
+            'surface-background-color': 'rgba(10, 24, 44, 0.86)',
+            'overlay-background-color': 'rgba(10, 24, 44, 0.82)',
             'accent-background-color': '#f57c00',
             'accent-foreground-color': '#140a00',
             'action-background-color': '#e65100',

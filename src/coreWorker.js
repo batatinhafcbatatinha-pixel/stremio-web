@@ -2,4 +2,6 @@
 
 // The core's Web Worker: lets the TV apps (file://) load the core's .wasm.
 require('./common/fileFetch').installFileFetch(self);
+// One download of the same big catalog when the core asks twice.
+require('./common/fetchDedupe').installFetchDedupe(self);
 require('@stremio/stremio-core-web/worker.js');

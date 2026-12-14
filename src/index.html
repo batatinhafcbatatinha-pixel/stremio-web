@@ -7,7 +7,7 @@
          for a <base> on every link it renders; without one each lookup scanned
          the whole page (0.6 s per screen change on the Samsung TV). -->
     <base>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -62,12 +62,22 @@
     <link rel="apple-touch-startup-image" href="<%= htmlWebpackPlugin.options.imagesPath %>/splash/apple-splash-640-1136.jpg" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
     <link rel="apple-touch-startup-image" href="<%= htmlWebpackPlugin.options.imagesPath %>/splash/apple-splash-1136-640.jpg" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
     <link rel="manifest" href="manifest.json" />
+    <!-- The core (5 MB) downloads while the main script loads; the worker then
+         finds it in the cache instead of starting only after the script ran. -->
+    <link rel="prefetch" href="<%= htmlWebpackPlugin.options.coreWasmPath %>" crossorigin="anonymous">
+    <style>
+        /* Shown until the app draws its first screen (React replaces #app's content). */
+        .boot-splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0c0b11; }
+        .boot-splash svg { width: 4.5rem; height: 4.5rem; animation: boot-pulse 1.4s ease-in-out infinite; }
+        @keyframes boot-pulse { 0%, 100% { opacity: 0.45; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1); } }
+        @media (prefers-reduced-motion: reduce) { .boot-splash svg { animation: none; } }
+    </style>
     <title>Stremio - Freedom to Stream</title>
     <%= htmlWebpackPlugin.tags.headTags %>
 </head>
 
 <body>
-    <div id="app"></div>
+    <div id="app"><div class="boot-splash" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M50 4 96 50 50 96 4 50Z" fill="#7b5bf5"/><path d="M40 33 66 50 40 67Z" fill="#fff"/></svg></div></div>
     <%= htmlWebpackPlugin.tags.bodyTags %>
     <script src="//www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
     <script async src="https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js"></script>

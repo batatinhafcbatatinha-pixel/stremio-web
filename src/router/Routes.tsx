@@ -11,6 +11,8 @@ import { ShortcutsMuted } from 'stremio/common/Shortcuts';
 import MiniPlayerContext, { type MiniPlayer } from 'stremio/common/MiniPlayer/MiniPlayerContext';
 import routerPaths from './routerPaths';
 import Route from './Route';
+import RouteErrorBoundary from './RouteErrorBoundary';
+import routes from 'stremio/routes';
 
 type RouterPath = typeof routerPaths[number];
 type CachedView = {
@@ -66,6 +68,16 @@ const Routes = () => {
     viewsRef.current = views;
     const minimizeRequested = React.useRef(false);
 
+    // The other screens download in the background once the first one is up.
+    React.useEffect(() => {
+        const start = () => routes.preloadRoutes();
+        const timer = setTimeout(() => {
+            if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(start, { timeout: 5000 });
+            else start();
+        }, 2500);
+        return () => clearTimeout(timer);
+    }, []);
+
     /**
      * Replaced onRouteChange with following useEffect:
      */
@@ -89,10 +101,32 @@ const Routes = () => {
         previousAuthRef.current = profile.auth;
     }, [location.pathname, profile.auth]);
 
+    // Keyboard and remote: the element focused in each screen, given back when
+    // returning to it (Back from a title went to nothing focused).
+    const focusMemory = React.useRef(new Map<string, HTMLElement>());
+
     React.useLayoutEffect(() => {
+        const topView = (list: (CachedView | null)[]) => list.filter((view): view is CachedView => view !== null).pop() ?? null;
         const updateViews = () => {
             const currentViews = viewsRef.current;
             const nextViews = getNextViews(currentViews, location);
+            const leaving = topView(currentViews);
+            const entering = topView(nextViews);
+            const active = typeof document !== 'undefined' ? document.activeElement : null;
+            if (leaving !== null && active instanceof HTMLElement && active !== document.body) {
+                focusMemory.current.set(leaving.key, active);
+            }
+            if (entering !== null && leaving !== null && entering.key !== leaving.key) {
+                const saved = focusMemory.current.get(entering.key);
+                if (saved !== undefined) {
+                    requestAnimationFrame(() => {
+                        const now = document.activeElement;
+                        if (saved.isConnected && (now === null || now === document.body)) {
+                            saved.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+                        }
+                    });
+                }
+            }
             const leavingPlayer = currentViews.find(isPlayerView) ?? null;
             if (nextViews.some(isPlayerView)) {
                 // Back in a player (the box expanded, or another video opened):
@@ -112,7 +146,12 @@ const Routes = () => {
             typeof document.startViewTransition === 'function' &&
             !window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ) {
-            document.startViewTransition(() => flushSync(updateViews));
+            const transition = document.startViewTransition(() => flushSync(updateViews));
+            // A newer navigation skips this one: that is expected, not an error.
+            const ignore = () => undefined;
+            transition.ready?.catch(ignore);
+            transition.finished?.catch(ignore);
+            transition.updateCallbackDone?.catch(ignore);
         } else {
             updateViews();
         }
@@ -170,7 +209,9 @@ const Routes = () => {
                             element={
                                 <MiniPlayerContext.Provider value={minimized ? miniPlayer : fullPlayer}>
                                     <ShortcutsMuted muted={minimized}>
-                                        <Route component={view.route.element} focused={focused} minimized={minimized} />
+                                        <RouteErrorBoundary resetKey={`${view.location.pathname}${view.location.search}`}>
+                                            <Route component={view.route.element} focused={focused} minimized={minimized} />
+                                        </RouteErrorBoundary>
                                     </ShortcutsMuted>
                                 </MiniPlayerContext.Provider>
                             }
