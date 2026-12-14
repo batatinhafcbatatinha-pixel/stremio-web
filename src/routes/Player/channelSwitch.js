@@ -18,16 +18,31 @@ const channelHref = (links, direction) => {
     return link ? `#${link.url.replace(/^stremio:\/\//, '')}?autoplay=1` : null;
 };
 
-// First stream the player can open (not an external page).
-const firstPlayable = (streamGroups) => {
+// Streams the player can open (not external pages), in the addons' order.
+const playableStreams = (streamGroups) => {
+    const streams = [];
     for (const group of Array.isArray(streamGroups) ? streamGroups : []) {
         const content = group && group.content;
         if (!content || content.type !== 'Ready' || !Array.isArray(content.content)) continue;
-        const stream = content.content.find((item) => item && item.deepLinks && typeof item.deepLinks.player === 'string' &&
-            (typeof item.url === 'string' || typeof item.ytId === 'string' || typeof item.infoHash === 'string'));
-        if (stream) return stream;
+        streams.push(...content.content.filter((item) => item && item.deepLinks && typeof item.deepLinks.player === 'string' &&
+            (typeof item.url === 'string' || typeof item.ytId === 'string' || typeof item.infoHash === 'string')));
     }
-    return null;
+    return streams;
 };
 
-module.exports = { channelHref, firstPlayable };
+const firstPlayable = (streamGroups) => playableStreams(streamGroups)[0] ?? null;
+
+// The current channel again (?autoplay=1 picks what is on air now). `played`,
+// the programme that just ended, is skipped when the guide still lists it.
+const retuneHref = (type, id, played) => typeof type === 'string' && typeof id === 'string' ?
+    `#/detail/${encodeURIComponent(type)}/${encodeURIComponent(id)}/${encodeURIComponent(id)}?autoplay=1` +
+    (typeof played === 'string' && played.length > 0 ? `&skip=${encodeURIComponent(played)}` : '') : null;
+
+// The streams to tune in to, without the one to skip (unless it is the only one).
+const tuneStreams = (streamGroups, skip) => {
+    const streams = playableStreams(streamGroups);
+    const rest = typeof skip === 'string' ? streams.filter((stream) => stream.deepLinks.player !== skip) : streams;
+    return rest.length > 0 ? rest : streams;
+};
+
+module.exports = { channelHref, firstPlayable, playableStreams, retuneHref, tuneStreams };

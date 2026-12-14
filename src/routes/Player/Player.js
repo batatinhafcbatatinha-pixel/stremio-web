@@ -32,7 +32,7 @@ const SpeedMenu = require('./SpeedMenu');
 const QuickMenu = require('./QuickMenu');
 const videoPlatform = require('./videoPlatform');
 const { getRemoteAction, isRemoteBack } = require('stremio/common/Shortcuts/keyboard');
-const { channelHref } = require('./channelSwitch');
+const { channelHref, retuneHref } = require('./channelSwitch');
 const { loadHdrMode, mpvHdrProps } = require('stremio/common/hdrMode');
 const { CHANGED_EVENT: ANIME4K_CHANGED, loadAnime4kMode } = require('stremio/common/anime4k');
 const { startAnime4kWeb, setAnime4kStreamingServer } = require('stremio/common/anime4kWeb');
@@ -556,6 +556,16 @@ const Player = () => {
         ended();
         emitPlayerEnded();
 
+        // Live TV channel: the programme is over, tune in again to what is on
+        // air now instead of stopping on the last frame.
+        if (channelHref(metaItemContent?.links, 'next') !== null || channelHref(metaItemContent?.links, 'previous') !== null) {
+            const href = retuneHref(metaItemContent.type, metaItemContent.id, window.location.hash.split('?')[0]);
+            if (href !== null) {
+                window.location.replace(href);
+                return;
+            }
+        }
+
         if (isEpg) {
             return;
         }
@@ -568,7 +578,7 @@ const Player = () => {
         } else {
             leavePlayer();
         }
-    }, [isEpg, player.nextVideo, profile.settings.bingeWatching, handleNextVideoNavigation, ended, nextVideo, leavePlayer]);
+    }, [isEpg, metaItemContent, player.nextVideo, profile.settings.bingeWatching, handleNextVideoNavigation, ended, nextVideo, leavePlayer]);
 
     // Auto source switch: a source that fails is replaced by the next one from
     // the list the user picked it from; the position is kept (same video id).
@@ -1653,6 +1663,15 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     }
                 }
                 return;
+            }
+            // PC keyboard: Page Up / Page Down change channel, as on the remote.
+            if ((event.key === 'PageUp' || event.key === 'PageDown') && !event.repeat) {
+                const href = channelHref(metaItemContent?.links, event.key === 'PageUp' ? 'next' : 'previous');
+                if (href !== null) {
+                    event.preventDefault();
+                    window.location.replace(href);
+                    return;
+                }
             }
             if (menusOpen) return;
             // TV: ↓ on the bare video goes to the control bar (its buttons

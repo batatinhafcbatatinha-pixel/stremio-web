@@ -18,7 +18,8 @@ import useDirectEpisode from './useDirectEpisode';
 import useLiveChannel from './useLiveChannel';
 import Similar from './Similar';
 
-const { firstPlayable } = require('stremio/routes/Player/channelSwitch');
+const { tuneStreams } = require('stremio/routes/Player/channelSwitch');
+const { saveSourceQueue } = require('stremio/common/sourceIntelligence/sourceQueue');
 import useExternalPlayerCallback from './useExternalPlayerCallback';
 import useDetailsActions from './useDetailsActions';
 import usePrimaryAction from './usePrimaryAction';
@@ -184,13 +185,18 @@ const Details = () => {
     const live = useLiveChannel(type, details, metaItem, profile.addons);
     // ?autoplay=1 (channel up/down in the player): open the first playable stream.
     const autoplay = useMemo(() => new URLSearchParams(location.search).get('autoplay') === '1', [location.search]);
+    const skip = useMemo(() => new URLSearchParams(location.search).get('skip'), [location.search]);
     useEffect(() => {
         if (!autoplay) return;
-        const stream = firstPlayable(details.streams);
-        if (stream !== null && stream.deepLinks) {
+        const streams = tuneStreams(details.streams, skip);
+        const stream = streams[0];
+        if (stream && stream.deepLinks) {
+            // The other streams (a channel's next programme) are the fallback
+            // when this one fails, as when a source is picked from the list.
+            saveSourceQueue(streamPath?.id ?? null, stream.deepLinks.player, streams.map((item: any) => ({ href: item.deepLinks.player, label: item.name || item.title || '' })));
             navigate(stream.deepLinks.player.replace(/^#/, ''), { replace: true });
         }
-    }, [autoplay, details.streams]);
+    }, [autoplay, skip, details.streams, streamPath]);
     const canMarkWatched = video !== null && details.libraryItem?.state.video_id === video.id && details.libraryItem.state.duration > 0;
     const [season, setSeason] = useSeason();
     const actions = useDetailsActions(metaItem, details.libraryItem);
