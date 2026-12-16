@@ -3,8 +3,7 @@
 import { useCallback, useState } from 'react';
 import type { ImportSource } from 'stremio/common/useProfiles';
 import useAppleLogin from '../../../Intro/useAppleLogin';
-
-const useFacebookLogin = require('../../../Intro/useFacebookLogin');
+import useFacebookLogin from '../../../Intro/useFacebookLogin';
 
 type Start<T> = () => Promise<T>;
 

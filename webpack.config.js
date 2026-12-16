@@ -78,6 +78,12 @@ module.exports = (env, argv) => ({
                         loader: 'ts-loader',
                         options: {
                             happyPackMode: true,
+                            // tsconfig's nodenext makes TypeScript emit require(); ES modules
+                            // let webpack drop unused exports and hoist modules together.
+                            compilerOptions: {
+                                module: 'esnext',
+                                moduleResolution: 'bundler',
+                            },
                         }
                     }
                 ]
@@ -208,6 +214,18 @@ module.exports = (env, argv) => ({
         liveReload: false
     },
     optimization: {
+        splitChunks: {
+            cacheGroups: {
+                // ASS subtitle renderer (8.5 MB, loaded only for .ass subtitles): named so
+                // the service worker can leave it out of the install-time precache.
+                libass: {
+                    test: /[\\/]@stremio[\\/]libass-wasm[\\/]/,
+                    name: 'libass',
+                    chunks: 'async',
+                    enforce: true,
+                },
+            },
+        },
         minimize: true,
         minimizer: [
             new TerserPlugin({
@@ -243,9 +261,31 @@ module.exports = (env, argv) => ({
         argv.mode === 'production' &&
             new WorkboxPlugin.GenerateSW({
                 maximumFileSizeToCacheInBytes: 20000000,
+                // Not precached at install: 50 languages (only one is used), the ASS
+                // renderer and iOS launch images (~18 MB of ~29 MB). Scripts are cached
+                // on first use instead (runtimeCaching below), so they still work offline.
+                exclude: [
+                    /\.map$/,
+                    /^manifest.*\.js$/,
+                    /\/scripts\/i18n-[^/]+\.js$/,
+                    /\/scripts\/libass\.js$/,
+                    /^images\/splash\//,
+                    /^screenshots\//,
+                ],
                 clientsClaim: true,
                 skipWaiting: false,
                 runtimeCaching: [{
+                    // Paths carry the commit hash, so a cached copy never goes stale.
+                    urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/[0-9a-f]{40}\/scripts\/[^/]+\.js$/.test(url.pathname),
+                    handler: 'CacheFirst',
+                    options: {
+                        cacheName: 'lazy-scripts',
+                        expiration: {
+                            maxEntries: 10,
+                            purgeOnQuotaError: true,
+                        },
+                    },
+                }, {
                     urlPattern: /^https:\/\/(?:www\.)?gravatar\.com\/avatar\//,
                     handler: 'StaleWhileRevalidate',
                     options: {
