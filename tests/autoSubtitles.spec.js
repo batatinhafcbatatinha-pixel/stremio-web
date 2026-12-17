@@ -74,17 +74,31 @@ describe('automatic subtitles', () => {
         expect(added.every((item) => item.url.startsWith('blob:') && item.fallbackUrl === null)).toBe(true);
     });
 
-    it('never shows unverified subtitles of a film when speech cannot be sampled', async () => {
+    it('shows the subtitles as they are, marked, when speech cannot be sampled', async () => {
         companionSpeech.mockResolvedValue(null);
         sampleSpeech.mockRejectedValue(new Error('no ffmpeg'));
         const added = [];
-        render({ tracks: [track('a', 'pob', 'good')], duration: 6000000, onAdd: (batch) => added.push(...batch) });
+        const tracks = [track('a', 'pob', 'x'), track('b', 'pob', 'y'), track('c', 'pob', 'z'), track('d', 'pob', 'w'), track('e', 'eng', 'v')];
+        render({ tracks, duration: 6000000, onAdd: (batch) => added.push(...batch) });
         await settle(400);
+        expect(added).toEqual([]);
+        await settle(30000);
+        expect(added.map((item) => item.id)).toEqual(['UNVERIFIED_a', 'UNVERIFIED_b', 'UNVERIFIED_c', 'UNVERIFIED_e']);
+        expect(added[0].label).toBe('pob · unverified');
         await settle(30000);
         await settle(30000);
         expect(companionSpeech).toHaveBeenCalledTimes(3);
-        expect(added).toEqual([]);
+        expect(added).toHaveLength(4);
         expect(evaluate).not.toHaveBeenCalled();
+    });
+
+    it('shows a language as it is only when none of its subtitles fit', async () => {
+        companionSpeech.mockResolvedValue({ windows: [{ start: 0, speech: new Uint8Array(10) }], durationMs: 6000000 });
+        evaluate.mockImplementation((text) => (text.startsWith('good') ? { score: 1, content: `WEBVTT ${text}` } : null));
+        const added = [];
+        render({ tracks: [track('a', 'pob', 'good'), track('b', 'eng', 'bad')], duration: 6000000, onAdd: (batch) => added.push(...batch) });
+        await settle(400);
+        expect(added.map((item) => item.id)).toEqual(['AUTOSYNC_a', 'UNVERIFIED_b']);
     });
 
     it('drops mirrors of one file and waits for the duration before deciding it is live', async () => {

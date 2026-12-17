@@ -29,8 +29,11 @@ const isBrazilian = (track) => {
 // Origin of the tracks from the local human-subtitles service (useHumanSubtitles).
 const HUMAN_ORIGIN = 'Legendas (feitas por pessoas)';
 const humanTrackId = (id, exact) => `${exact ? 'HUMAN_EXACT_' : 'HUMAN_'}${id}`;
+// Subtitles shown without their timing checked (useAutoSubtitles) rank last:
+// a checked one of the same language replaces one picked automatically.
 const trackPriority = (track) => {
     const id = track && typeof track.id === 'string' ? track.id : '';
+    if (id.startsWith('UNVERIFIED_')) return -1;
     return id.startsWith('HUMAN_EXACT_') ? 2 : id.startsWith('HUMAN_') ? 1 : 0;
 };
 

@@ -448,6 +448,7 @@ const Player = () => {
         tracks: player.subtitles,
         streamTracks: streamSubtitles,
         addTracks: video.addExtraSubtitlesTracks,
+        unverifiedLabel: t('SUBTITLES_UNVERIFIED'),
     });
 
     useHumanSubtitles({
