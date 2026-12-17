@@ -70,8 +70,9 @@ describe('automatic subtitles', () => {
         const tracks = [track('a', 'pob', 'good one'), track('b', 'pob', 'bad'), track('c', 'pob', 'good longer'), track('d', 'por', 'good'), track('e', 'eng', 'good one')];
         render({ tracks, duration: 6000000, onAdd: (batch) => added.push(...batch) });
         await settle(400);
-        expect(added.map((item) => item.id)).toEqual(['AUTOSYNC_c', 'AUTOSYNC_a', 'AUTOSYNC_e', 'AUTOSYNC_d']);
-        expect(added.every((item) => item.url.startsWith('blob:') && item.fallbackUrl === null)).toBe(true);
+        const synced = added.filter((item) => item.id.startsWith('AUTOSYNC_'));
+        expect(synced.map((item) => item.id)).toEqual(['AUTOSYNC_c', 'AUTOSYNC_a', 'AUTOSYNC_e', 'AUTOSYNC_d']);
+        expect(synced.every((item) => item.url.startsWith('blob:') && item.fallbackUrl === null)).toBe(true);
     });
 
     it('shows the subtitles as they are, marked, when speech cannot be sampled', async () => {
@@ -80,11 +81,10 @@ describe('automatic subtitles', () => {
         const added = [];
         const tracks = [track('a', 'pob', 'x'), track('b', 'pob', 'y'), track('c', 'pob', 'z'), track('d', 'pob', 'w'), track('e', 'eng', 'v')];
         render({ tracks, duration: 6000000, onAdd: (batch) => added.push(...batch) });
-        await settle(400);
-        expect(added).toEqual([]);
-        await settle(30000);
+        await settle(10);
         expect(added.map((item) => item.id)).toEqual(['UNVERIFIED_a', 'UNVERIFIED_b', 'UNVERIFIED_c', 'UNVERIFIED_e']);
         expect(added[0].label).toBe('pob · unverified');
+        await settle(30000);
         await settle(30000);
         await settle(30000);
         expect(companionSpeech).toHaveBeenCalledTimes(3);
@@ -92,13 +92,14 @@ describe('automatic subtitles', () => {
         expect(evaluate).not.toHaveBeenCalled();
     });
 
-    it('shows a language as it is only when none of its subtitles fit', async () => {
+    it('shows them as they are at once, then the ones that fit', async () => {
         companionSpeech.mockResolvedValue({ windows: [{ start: 0, speech: new Uint8Array(10) }], durationMs: 6000000 });
         evaluate.mockImplementation((text) => (text.startsWith('good') ? { score: 1, content: `WEBVTT ${text}` } : null));
         const added = [];
         render({ tracks: [track('a', 'pob', 'good'), track('b', 'eng', 'bad')], duration: 6000000, onAdd: (batch) => added.push(...batch) });
         await settle(400);
-        expect(added.map((item) => item.id)).toEqual(['AUTOSYNC_a', 'UNVERIFIED_b']);
+        // Both shown as they are at once; the one that fits joins them in time.
+        expect(added.map((item) => item.id)).toEqual(['UNVERIFIED_a', 'UNVERIFIED_b', 'AUTOSYNC_a']);
     });
 
     it('drops mirrors of one file and waits for the duration before deciding it is live', async () => {
@@ -111,6 +112,6 @@ describe('automatic subtitles', () => {
         expect(added).toEqual([]);
         render({ tracks, duration: 6000000, onAdd: (batch) => added.push(...batch) });
         await settle(400);
-        expect(added.map((item) => item.id)).toEqual(['AUTOSYNC_a']);
+        expect(added.filter((item) => item.id.startsWith('AUTOSYNC_')).map((item) => item.id)).toEqual(['AUTOSYNC_a']);
     });
 });
