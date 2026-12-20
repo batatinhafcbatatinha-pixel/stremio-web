@@ -154,34 +154,35 @@ const GamepadProvider = ({ enabled, onGuide, children }: GamepadProviderProps) =
 
                 controllers.forEach((controller, index) => {
                     const buttonsState = controller.buttons.reduce(
-                        (buttons, button, i) => buttons | (button.pressed ? 1 << i : 0),
+                        (buttons, button, i) => buttons | (i < 31 && button.pressed ? 1 << i : 0),
                         0
                     );
 
+                    const prevButtonsState = lastButtonState.current[index] ?? 0;
+                    const newlyPressed = buttonsState & ~prevButtonsState;
                     const processButton =
                         currentTime - lastButtonPressedTime.current > 250;
-                    if (
-                        lastButtonState.current[index] !== buttonsState ||
-                        processButton
-                    ) {
-                        lastButtonPressedTime.current = currentTime;
-                        lastButtonState.current[index] = buttonsState;
+                    const activeButtons = processButton ? buttonsState : newlyPressed;
+                    lastButtonState.current[index] = buttonsState;
 
-                        if (buttonsState & (1 << 0)) emit('buttonA');
-                        if (buttonsState & (1 << 1)) emit('buttonB');
-                        if (buttonsState & (1 << 2)) emit('buttonX');
-                        if (buttonsState & (1 << 3)) emit('buttonY');
-                        if (buttonsState & (1 << 4)) emit('buttonLT');
-                        if (buttonsState & (1 << 5)) emit('buttonRT');
+                    if (activeButtons) {
+                        lastButtonPressedTime.current = currentTime;
+
+                        if (activeButtons & (1 << 0)) emit('buttonA');
+                        if (activeButtons & (1 << 1)) emit('buttonB');
+                        if (activeButtons & (1 << 2)) emit('buttonX');
+                        if (activeButtons & (1 << 3)) emit('buttonY');
+                        if (activeButtons & (1 << 4)) emit('buttonLT');
+                        if (activeButtons & (1 << 5)) emit('buttonRT');
                         // Standard mapping: 6/7 the triggers, 8 Back/Select,
-                        // 9 Start/Menu, 12-15 the D-pad (moves like the left stick).
-                        if (buttonsState & (1 << 6)) emit('triggerLeft');
-                        if (buttonsState & (1 << 7)) emit('triggerRight');
-                        if (buttonsState & (1 << 9)) emit('buttonStart');
-                        if (buttonsState & (1 << 12)) emit('analog', 'up');
-                        if (buttonsState & (1 << 13)) emit('analog', 'down');
-                        if (buttonsState & (1 << 14)) emit('analog', 'left');
-                        if (buttonsState & (1 << 15)) emit('analog', 'right');
+                        // 9 Start/Menu, 12-15 the D-pad.
+                        if (activeButtons & (1 << 6)) emit('triggerLeft');
+                        if (activeButtons & (1 << 7)) emit('triggerRight');
+                        if (activeButtons & (1 << 9)) emit('buttonStart');
+                        if (activeButtons & (1 << 12)) emit('dpad', 'up');
+                        if (activeButtons & (1 << 13)) emit('dpad', 'down');
+                        if (activeButtons & (1 << 14)) emit('dpad', 'left');
+                        if (activeButtons & (1 << 15)) emit('dpad', 'right');
                     }
 
                     const deadZone = 0.05;

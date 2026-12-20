@@ -13,13 +13,14 @@ import useMediaQuery from 'stremio/common/useMediaQuery';
 import useStreamingServer from 'stremio/common/useStreamingServer';
 import { isTV } from 'stremio/common/Platform/device';
 import { getEpisodeLabel } from 'stremio/common/format';
+import type { DownloadActions } from 'stremio/common/useDownloads';
 import Panel from '../Panel';
 import useEpisodeNavigation from '../useEpisodeNavigation';
 import Placeholder from '../Placeholder';
 import Message from 'stremio/components/Message';
 import EpisodePicker from '../EpisodePicker';
-import OfflineNotice from './OfflineNotice';
 import Stream from './Stream';
+import DownloadStream from './DownloadStream';
 import useStreamsByAddon from './useStreamsByAddon';
 import styles from './Streams.less';
 
@@ -42,7 +43,7 @@ const loadSort = (): string => {
     }
 };
 
-type Analyzed = { stream: Stream, index: number, facts: unknown, issues: string[], addonName: string };
+type Analyzed = { stream: Stream, index: number, facts: unknown, issues: string[], addonName: string, addon: Addon };
 
 // A source that only opens a website (WatchHub: Netflix, Disney+...): on the
 // TV it would leave the app for the browser.
@@ -64,8 +65,11 @@ type Props = {
     type: string,
     canMarkWatched: boolean,
     title?: string,
+    downloadItem?: DownloadsItem | null,
     onBack?: () => void,
     onEpisodeSearch?: (season: number, episode: number) => void,
+    onDownload?: (stream: Stream, addon: Addon, season: boolean) => void,
+    downloadActions?: DownloadActions,
 };
 
 type ReadyStreamsProps = {
@@ -75,14 +79,15 @@ type ReadyStreamsProps = {
     groups: ReturnType<typeof useStreamsByAddon>['groups'],
     showAddonName: boolean,
     playerType: Settings['playerType'],
-    downloadsEnabled: boolean,
     video: Video | null,
     // The movie's or episode's runtime ("92 min"): bitrates for the best combination.
     runtime?: string | null,
     canMarkWatched: boolean,
+    downloaded: boolean,
+    onDownload?: (stream: Stream, addon: Addon, season: boolean) => void,
 };
 
-const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName, playerType, downloadsEnabled, video, runtime, canMarkWatched }: ReadyStreamsProps) => {
+const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName, playerType, video, runtime, canMarkWatched, downloaded, onDownload }: ReadyStreamsProps) => {
     const { t } = useTranslation();
     const streamingServer = useStreamingServer();
     const [limit, setLimit] = useState(STREAMS_STEP);
@@ -96,9 +101,9 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
     }, [limit, showMore]);
     // Facts and rankings for every stream (Source Intelligence).
     const analyzed: Analyzed[] = useMemo(() => {
-        const flat = groups.flatMap(({ name, streams }) => streams.map((stream) => ({ stream, addonName: name })));
+        const flat = groups.flatMap(({ addon, name, streams }) => streams.map((stream) => ({ stream, addonName: name, addon })));
         return analyzeAll(flat.map(({ stream }) => stream), detectCapabilities(), preferredLanguages, { runtimeMs: runtimeMs(runtime) })
-            .map((item: Analyzed) => ({ ...item, addonName: flat[item.index].addonName }));
+            .map((item: Analyzed) => ({ ...item, addonName: flat[item.index].addonName, addon: flat[item.index].addon }));
     }, [groups, preferredLanguages, runtime]);
     const chipsByStream = useMemo(() => new Map(analyzed.map((item) => [item.stream, chipsFor(item)])), [analyzed]);
     const sorted: Analyzed[] = useMemo(() => websitesLast(sortAnalyzed(analyzed, sort)), [analyzed, sort]);
@@ -119,14 +124,13 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
 
     let drawn = 0;
     const total = analyzed.length;
-    const renderStream = (stream: Stream, addonName: string, key: React.Key) => drawn >= limit ? null : (
+    const renderStream = (stream: Stream, addonName: string, addon: Addon, key: React.Key) => drawn >= limit ? null : (
         // TV: the page starts on focusStream (OK plays it).
         <div key={key} className={styles['stream-slot']} data-autofocus={isTV && stream === focusStream ? true : undefined} data-stream-pos={drawn++}>
             <Stream
                 key={key}
                 stream={stream}
                 playerType={playerType}
-                downloadsEnabled={downloadsEnabled}
                 streamingServer={streamingServer}
                 addonName={addonName}
                 videoId={video?.id}
@@ -134,6 +138,9 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
                 canMarkWatched={canMarkWatched}
                 chips={chipsByStream.get(stream)}
                 onPlay={onPlay}
+                season={video?.season}
+                downloaded={downloaded}
+                onDownload={typeof onDownload === 'function' ? (stream, season) => onDownload(stream, addon, season) : undefined}
             />
         </div>
     );
@@ -147,7 +154,7 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
     if (sort !== 'addon') {
         return (
             <section className={styles['group']} onFocusCapture={onFocusCapture}>
-                {sorted.map((item) => renderStream(item.stream, item.addonName, item.index))}
+                {sorted.map((item) => renderStream(item.stream, item.addonName, item.addon, item.index))}
                 {more()}
             </section>
         );
@@ -165,7 +172,7 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
                                 :
                                 null
                         }
-                        {streams.map((stream, index) => renderStream(stream, name, index))}
+                        {streams.map((stream, index) => renderStream(stream, name, addon, index))}
                     </section>
                 ))
             }
@@ -176,7 +183,7 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
 
 const ALL_ADDONS_KEY = 'ALL';
 
-const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title, onBack, onEpisodeSearch }: Props) => {
+const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title, downloadItem = null, onBack, onEpisodeSearch, onDownload, downloadActions }: Props) => {
     const { t } = useTranslation();
     const profile = useProfile();
     const isTouch = useMediaQuery('(hover: none) and (pointer: coarse)');
@@ -308,7 +315,6 @@ const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title
                     :
                     null
             }
-            <OfflineNotice />
             <div className={classNames(styles['loading-line'], { [styles['active']]: loadingCount > 0 })} role={'status'} aria-label={loadingCount > 0 ? loadingLabel : undefined} aria-hidden={loadingCount === 0} />
         </React.Fragment>
     );
@@ -316,13 +322,22 @@ const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title
     return (
         <Panel className={styles['streams']} ariaLabel={t('STREAMS')} header={header} resetKey={effectiveSelectedAddon}>
             {
-                streams.length === 0 ?
+                downloadItem !== null && downloadActions ?
+                    <section className={classNames(styles['group'], styles['downloads'])} aria-label={t('DOWNLOADS')}>
+                        <p className={styles['group-label']}>{t('DOWNLOADS')}</p>
+                        <DownloadStream item={downloadItem} actions={downloadActions} />
+                    </section>
+                    :
+                    null
+            }
+            {
+                streams.length === 0 && !downloadItem ?
                     <div className={styles['message']}>
                         {episodePicker}
                         <Message label={profile.features.catalogWeights ? t('CONTENT_SETTINGS_NO_STREAMS_HINT') : t('ERR_NO_ADDONS_FOR_STREAMS')} />
                     </div>
                     :
-                    total === 0 && loadingCount === 0 ?
+                    total === 0 && loadingCount === 0 && !downloadItem ?
                         <div className={styles['message']}>
                             {episodePicker}
                             {
@@ -337,7 +352,7 @@ const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title
                         </div>
                         :
                         total === 0 ?
-                            <Placeholder variant={'streams'} />
+                            !downloadItem && <Placeholder variant={'streams'} />
                             :
                             <div ref={groupsRef} className={styles['groups']}>
                                 <ReadyStreams
@@ -347,10 +362,11 @@ const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title
                                     groups={visibleGroups}
                                     showAddonName={effectiveSelectedAddon === ALL_ADDONS_KEY}
                                     playerType={profile.settings.playerType}
-                                    downloadsEnabled={profile.features.downloads}
                                     video={video}
                                     runtime={runtime}
                                     canMarkWatched={canMarkWatched}
+                                    downloaded={downloadItem !== null}
+                                    onDownload={onDownload}
                                 />
                                 {installAddons}
                             </div>

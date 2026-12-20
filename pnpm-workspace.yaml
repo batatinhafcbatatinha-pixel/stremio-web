@@ -4,4 +4,4 @@ minimumReleaseAgeExclude:
 blockExoticSubdeps: false
 
 patchedDependencies:
-  '@stremio/stremio-video@0.3.0': patches/@stremio__stremio-video@0.3.0.patch
+  '@stremio/stremio-video@0.4.0': patches/@stremio__stremio-video@0.4.0.patch

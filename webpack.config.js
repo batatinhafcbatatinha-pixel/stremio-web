@@ -1,5 +1,6 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
+const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execSync } = require('child_process');
@@ -13,6 +14,7 @@ const TerserPlugin = require('terser-webpack-plugin');
 const packageJson = require('./package.json');
 
 const COMMIT_HASH = execSync('git rev-parse HEAD').toString().trim();
+const THEME_ASSETS = path.join(path.dirname(require.resolve('@stremio/themes')), 'assets');
 
 const THREAD_LOADER = {
     loader: 'thread-loader',
@@ -188,6 +190,14 @@ module.exports = (env, argv) => ({
                 }
             },
             {
+                test: /\.(png|svg)$/,
+                include: THEME_ASSETS,
+                type: 'asset/resource',
+                generator: {
+                    filename: 'themes/[name].[contenthash:8][ext]'
+                }
+            },
+            {
                 test: /\.wasm$/,
                 type: 'asset/resource',
                 generator: {
@@ -199,6 +209,7 @@ module.exports = (env, argv) => ({
     resolve: {
         extensions: ['.tsx', '.ts', '.js', '.json', '.less', '.wasm'],
         alias: {
+            'theme-assets': fs.existsSync(THEME_ASSETS) ? THEME_ASSETS : path.dirname(THEME_ASSETS),
             'stremio': path.resolve(__dirname, 'src'),
             'stremio-router': path.resolve(__dirname, 'src', 'router'),
             // Older TV browsers: the core without WebAssembly reference types
@@ -262,8 +273,9 @@ module.exports = (env, argv) => ({
             new WorkboxPlugin.GenerateSW({
                 maximumFileSizeToCacheInBytes: 20000000,
                 // Not precached at install: 50 languages (only one is used), the ASS
-                // renderer and iOS launch images (~18 MB of ~29 MB). Scripts are cached
-                // on first use instead (runtimeCaching below), so they still work offline.
+                // renderer, iOS launch images (~18 MB of ~29 MB) and seasonal theme art.
+                // Scripts are cached on first use instead (runtimeCaching below), so
+                // they still work offline.
                 exclude: [
                     /\.map$/,
                     /^manifest.*\.js$/,
@@ -271,6 +283,7 @@ module.exports = (env, argv) => ({
                     /\/scripts\/libass\.js$/,
                     /^images\/splash\//,
                     /^screenshots\//,
+                    /^themes\//,
                 ],
                 clientsClaim: true,
                 skipWaiting: false,
@@ -284,6 +297,13 @@ module.exports = (env, argv) => ({
                             maxEntries: 10,
                             purgeOnQuotaError: true,
                         },
+                    },
+                }, {
+                    urlPattern: /\/themes\/[^/]+\.[a-f0-9]{8}\.(png|svg)$/,
+                    handler: 'CacheFirst',
+                    options: {
+                        cacheName: 'theme-images',
+                        expiration: { maxEntries: 20 },
                     },
                 }, {
                     urlPattern: /^https:\/\/(?:www\.)?gravatar\.com\/avatar\//,

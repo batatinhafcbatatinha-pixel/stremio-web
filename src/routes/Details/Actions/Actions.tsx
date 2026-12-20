@@ -35,12 +35,13 @@ type Props = GroupsProps & {
     toggles?: boolean,
     listMeta?: ListMeta | null,
     autoFocus?: boolean, // where the page's focus starts on TV
+    children?: React.ReactNode,
 };
 
-const Actions = ({ className, primary, trailerHref = null, inLibrary, onToggleLibrary, watched, onToggleWatched, ratingInfo = null, shareUrl = null, toggles = true, listMeta = null, autoFocus = true }: Props) => {
+const Actions = ({ className, primary, trailerHref = null, inLibrary, onToggleLibrary, watched, onToggleWatched, ratingInfo = null, shareUrl = null, toggles = true, listMeta = null, autoFocus = true, children }: Props) => {
     const { t } = useTranslation();
     const [shareOpen, openShare, closeShare] = useBinaryState(false);
-    const hasSecondary = typeof trailerHref === 'string' || toggles || typeof shareUrl === 'string' || listMeta !== null;
+    const hasSecondary = typeof trailerHref === 'string' || toggles || typeof shareUrl === 'string' || listMeta !== null || Boolean(children);
 
     return (
         <div className={classNames(className, styles['actions'])} data-autofocus={autoFocus ? true : undefined}>
@@ -101,6 +102,7 @@ const Actions = ({ className, primary, trailerHref = null, inLibrary, onToggleLi
                                 :
                                 null
                         }
+                        {children}
                     </div>
                     :
                     null

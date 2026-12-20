@@ -27,6 +27,7 @@ const useVideo = () => {
         hdrInfo: null,
         audioTracks: [],
         selectedAudioTrackId: null,
+        audioDelay: null,
         subtitlesTracks: [],
         selectedSubtitlesTrackId: null,
         subtitlesOffset: null,
@@ -47,6 +48,8 @@ const useVideo = () => {
         extraSubtitlesPreview: [],
         assSubtitlesStylingActive: false,
         fullscreen: null,
+        pictureInPicturePossible: null,
+        pictureInPictureActive: null,
     });
 
     const dispatch = React.useCallback((action, options) => {
@@ -131,6 +134,10 @@ const useVideo = () => {
         setProp('selectedAudioTrackId', id);
     }, [setProp]);
 
+    const setAudioDelay = React.useCallback((delay) => {
+        setProp('audioDelay', delay);
+    }, [setProp]);
+
     const setSubtitlesTrack = React.useCallback((id) => {
         setProp('selectedSubtitlesTrackId', id);
         setProp('selectedExtraSubtitlesTrackId', null);
@@ -173,6 +180,10 @@ const useVideo = () => {
 
     const setFullscreen = React.useCallback((state) => {
         setProp('fullscreen', state);
+    }, [setProp]);
+
+    const setPictureInPicture = React.useCallback((state) => {
+        setProp('pictureInPictureActive', state);
     }, [setProp]);
 
     const setSubtitlesTextColor = React.useCallback((color) => {
@@ -270,6 +281,7 @@ const useVideo = () => {
         stepFrame,
         setPlaybackSpeed,
         setAudioTrack,
+        setAudioDelay,
         setSubtitlesTrack,
         setSubtitlesDelay,
         setSubtitlesSize,
@@ -283,6 +295,7 @@ const useVideo = () => {
         setVideoScale,
         setMediaTitle,
         setFullscreen,
+        setPictureInPicture,
     };
 };
 

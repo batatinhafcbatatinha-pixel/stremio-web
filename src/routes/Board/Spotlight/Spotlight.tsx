@@ -5,11 +5,12 @@ import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 import { useCore } from 'stremio/core';
 import Image from 'stremio/components/Image';
-import { useRouteActive } from 'stremio/common/useRouteFocused';
+import useRouteFocused, { useRouteActive } from 'stremio/common/useRouteFocused';
 import useMediaQuery from 'stremio/common/useMediaQuery';
 import { isTV } from 'stremio/common/Platform/device';
 import screenSizes from 'stremio/common/screen-sizes.less';
 import useCarousel from './useCarousel';
+import useSpotlightSwipe from './useSpotlightSwipe';
 import Slide from './Slide';
 import Pager from './Pager';
 import styles from './Spotlight.less';
@@ -26,7 +27,6 @@ type Props = {
     artHidden?: boolean,
 };
 
-const SWIPE_THRESHOLD = 40;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const MOBILE_QUERY = `(max-width: ${screenSizes.xxsmall})`;
 
@@ -36,13 +36,15 @@ const Spotlight = ({ className, items, sentinelRef, artHidden = false }: Props) 
     const { t } = useTranslation();
     const core = useCore();
     const id = useId();
+    const sectionRef = useRef<HTMLElement>(null);
     const routeActive = useRouteActive();
+    const routeFocused = useRouteFocused();
     const isMobile = useMediaQuery(MOBILE_QUERY);
     const [reducedMotion] = useState(() => window.matchMedia(REDUCED_MOTION_QUERY).matches || !loadAnimations(isTV));
     const ids = useMemo(() => items.map((item) => item.id), [items]);
-    const { index, paused, shown, go, pause, togglePaused } = useCarousel(ids, reducedMotion);
-    const swipeStart = useRef<number | null>(null);
-    const sectionRef = useRef<HTMLElement>(null);
+    const { index, direction, paused, shown, go, togglePaused } = useCarousel(ids, reducedMotion);
+    const onPrevious = () => go(index - 1);
+    const onNext = () => go(index + 1);
     const [inRows, setInRows] = useState(false);
     // TV: no slide changes while browsing the rows: each one cross-faded and
     // zoomed a full-screen picture under the arrow presses.
@@ -106,25 +108,7 @@ const Spotlight = ({ className, items, sentinelRef, artHidden = false }: Props) 
         return () => window.removeEventListener('keydown', onKeyDown, true);
     }, [routeActive]);
 
-    const onPointerDown = (event: React.PointerEvent) => {
-        swipeStart.current = event.pointerType === 'touch' ? event.clientX : null;
-    };
-    const onPointerUp = (event: React.PointerEvent) => {
-        if (swipeStart.current === null) {
-            return;
-        }
-
-        const distance = event.clientX - swipeStart.current;
-        swipeStart.current = null;
-        if (distance <= -SWIPE_THRESHOLD) {
-            go(index + 1, true);
-        } else if (distance >= SWIPE_THRESHOLD) {
-            go(index - 1, true);
-        }
-    };
-    const onPointerCancel = () => {
-        swipeStart.current = null;
-    };
+    useSpotlightSwipe({ sectionRef, enabled: items.length > 1 && routeFocused, onPrevious, onNext });
 
     const onToggleLibrary = (item: MetaItemPreviewCatalogsWithExtra) => {
         core.transport.dispatch({
@@ -142,10 +126,6 @@ const Spotlight = ({ className, items, sentinelRef, artHidden = false }: Props) 
             className={classNames(className, styles['spotlight'], { [styles['in-rows']]: inRows, [styles['art-hidden']]: artHidden && inRows })}
             aria-roledescription={'carousel'}
             aria-label={t('BOARD_SPOTLIGHT')}
-            onFocus={pause}
-            onPointerDown={onPointerDown}
-            onPointerUp={onPointerUp}
-            onPointerCancel={onPointerCancel}
         >
             <div className={styles['art']} aria-hidden={'true'}>
                 {
@@ -167,22 +147,27 @@ const Spotlight = ({ className, items, sentinelRef, artHidden = false }: Props) 
                         id={`${id}-${slide}`}
                         item={item}
                         active={slide === index}
+                        direction={direction}
                         onToggleLibrary={onToggleLibrary}
                     />
                 ))
             }
-            <Pager
-                className={styles['pager']}
-                id={id}
-                labels={items.map(({ name }) => name)}
-                index={index}
-                stopped={stopped}
-                onSelect={(slide) => go(slide, true)}
-                onPrevious={() => go(index - 1, true)}
-                onNext={() => go(index + 1, true)}
-                onTogglePause={togglePaused}
-                onCycle={() => go(index + 1, false)}
-            />
+            {
+                items.length > 1 ?
+                    <Pager
+                        className={styles['pager']}
+                        id={id}
+                        labels={items.map(({ name }) => name)}
+                        index={index}
+                        stopped={stopped}
+                        onSelect={go}
+                        onPrevious={onPrevious}
+                        onNext={onNext}
+                        onTogglePause={togglePaused}
+                    />
+                    :
+                    null
+            }
             <div ref={sentinelRef} className={styles['sentinel']} aria-hidden={'true'} />
         </section>
     );

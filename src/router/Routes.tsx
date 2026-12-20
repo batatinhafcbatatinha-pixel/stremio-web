@@ -61,6 +61,7 @@ const Routes = () => {
     const profile = useProfile();
     const { shell } = usePlatform();
     const previousAuthRef = React.useRef(profile.auth);
+    const activeTransitionRef = React.useRef<ReturnType<Document['startViewTransition']> | null>(null);
     const [views, setViews] = React.useState<(CachedView | null)[]>(() => getNextViews([], location));
     // The player kept playing in a corner after leaving it (MiniPlayerContext).
     const [miniView, setMiniView] = React.useState<CachedView | null>(null);
@@ -146,12 +147,19 @@ const Routes = () => {
             typeof document.startViewTransition === 'function' &&
             !window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ) {
+            document.documentElement.dataset.viewTransition = '';
             const transition = document.startViewTransition(() => flushSync(updateViews));
+            activeTransitionRef.current = transition;
             // A newer navigation skips this one: that is expected, not an error.
             const ignore = () => undefined;
             transition.ready?.catch(ignore);
-            transition.finished?.catch(ignore);
             transition.updateCallbackDone?.catch(ignore);
+            transition.finished.catch(ignore).finally(() => {
+                if (activeTransitionRef.current === transition) {
+                    activeTransitionRef.current = null;
+                    delete document.documentElement.dataset.viewTransition;
+                }
+            });
         } else {
             updateViews();
         }

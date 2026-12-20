@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDiscord, usePlatform, useShortcuts } from 'stremio/common';
+import { canConfigurePlayerLandscapeLock } from 'stremio/common/playerLandscapeOrientation';
 import { useProfiles } from 'stremio/common/useProfiles';
 import { PAGES } from './constants';
 import { isTV } from 'stremio/common/Platform/device';
@@ -45,6 +46,7 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
     const discord = useDiscord();
     const { grouped: shortcutGroups } = useShortcuts();
     const { userProfiles, currentProfile, maxProfiles } = useProfiles();
+    const premium = profile.hasPremium === true;
 
     const candidates = useMemo(() => {
         const { shell } = platform;
@@ -54,7 +56,6 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
         const traktButton = isTraktAuthenticated(profile) ? t('SETTINGS_TRAKT_DISCONNECT') : t('SETTINGS_TRAKT_AUTHENTICATE');
         const spotlightRowsLabel = spotlightPicks > 1 ? t('SETTINGS_SPOTLIGHT_SHOW_ROWS') : t('SETTINGS_SPOTLIGHT_SHOW_ROW');
         const row = (page: string, rowId: string, label: string, keys = '', button = ''): Candidate => ({ terms: [`${label} ${keys} ${button}`], label, page, row: rowId });
-        const premium = profile.hasPremium === true;
         const canManageAddons = currentProfile?.canManageAddons === true;
         const accountAdmin = currentProfile?.isMaster !== false;
         const showsLock = (userProfile: UserProfile) => (userProfiles?.length ?? 0) > 1 || userProfile.hasPin;
@@ -94,6 +95,9 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
                 row(PAGES.PLAYER, 'loadingStats', t('SETTINGS_PLAYER_SHOW_LOADING_STATISTICS'), 'peers speed torrent buffering'),
                 row(PAGES.PLAYER, 'auto', t('AUTO_PLAY'), 'binge'),
                 row(PAGES.PLAYER, 'popup', t('SETTINGS_NEXT_VIDEO_POPUP_DURATION'), 'binge'),
+                ...(canConfigurePlayerLandscapeLock(platform, profile.settings) ? [
+                    row(PAGES.PLAYER, 'landscape', t('SETTINGS_PLAYER_LANDSCAPE_LOCK'), 'orientation rotation fullscreen'),
+                ] : []),
                 row(PAGES.PLAYER, 'external', t('SETTINGS_PLAY_IN_EXTERNAL_PLAYER'), 'vlc mpv iina'),
             ],
             [PAGES.INTEGRATIONS]: [
@@ -172,7 +176,7 @@ const useSettingsSearch = (query: string, groups: SettingsGroup[], profile: Prof
                 ...(byPage[page.id] ?? []).map((candidate) => ({ ...candidate, crumb })),
             ];
         }));
-    }, [t, groups, platform, discord.available, profile, streamingServer, shortcutGroups, spotlightPicks, userProfiles, currentProfile, maxProfiles]);
+    }, [t, groups, platform, discord.available, profile, premium, streamingServer, shortcutGroups, spotlightPicks, userProfiles, currentProfile, maxProfiles]);
 
     return useMemo<SearchResult[]>(() => {
         const tokens = toWords(query);

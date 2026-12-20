@@ -8,6 +8,8 @@ const classnames = require('classnames');
 const debounce = require('lodash.debounce');
 const { useTranslation } = require('react-i18next');
 const { default: useRouteFocused } = require('stremio/common/useRouteFocused');
+const { default: useDownloads } = require('stremio/common/useDownloads');
+const { default: useOnline } = require('stremio/common/useOnline');
 const { useCore } = require('stremio/core');
 const { useServices, useGamepad } = require('stremio/services');
 const { useContentGamepadNavigation } = require('stremio/services/GamepadNavigation');
@@ -43,6 +45,7 @@ const { isDubbedAudio } = require('stremio/common/xray');
 const usePlayer = require('./usePlayer');
 const { usePlaybackPositionSync, startTimeFor } = require('./usePlaybackPositionSync');
 const formatTime = require('./ControlBar/SeekBar/formatTime');
+const { default: usePlayerLandscapeLock } = require('./usePlayerLandscapeLock');
 const { default: usePlayOnDevice } = require('./usePlayOnDevice');
 const { default: useCastDevice } = require('./useCastDevice');
 const { default: useKeyboardSeek } = require('./useKeyboardSeek');
@@ -73,12 +76,16 @@ const { default: useAudio } = require('./useAudio');
 const { default: useSubtitles } = require('./useSubtitles');
 const styles = require('./styles');
 const Video = require('./Video');
+const videoStyles = require('./Video/styles');
+const { default: PictureInPictureWindow } = require('./PictureInPictureWindow');
+const { default: usePictureInPicture } = require('./usePictureInPicture');
 const { default: Indicator } = require('./Indicator/Indicator');
 const { IntroOutroPopup } = require('./IntroOutroPopup');
 const { DISMISS_INTRO_TIME, MINIMUM_OUTRO_DURATION } = require('stremio/common/CONSTANTS');
 const { default: useMediaSession } = require('./useMediaSession');
 const { useMiniPlayer } = require('stremio/common/MiniPlayer/MiniPlayerContext');
 const MiniPlayerOverlay = require('./MiniPlayerOverlay');
+const { default: useAudioDelay } = require('./useAudioDelay');
 const screenSizes = require('stremio/common/screen-sizes.less');
 
 const GAMEPAD_HANDLER_ID = 'player';
@@ -128,8 +135,9 @@ const Player = () => {
         return queryParams.has('forceTranscoding');
     }, [queryParams]);
     const profile = useProfile();
+    usePlayerLandscapeLock(profile.settings.playerLandscapeLock);
     const [player, videoParamsChanged, streamStateChanged, timeChanged, seek, pausedChanged, ended, nextVideo, syncSubtitles] = usePlayer(urlParams);
-    const [settings] = useSettings();
+    const [settings, updateSettings] = useSettings();
     const streamingServer = useStreamingServer();
     const isTorrent = typeof player.selected?.stream.infoHash === 'string' ||
         player.selected?.stream.url?.startsWith('magnet:') === true;
@@ -138,7 +146,6 @@ const Player = () => {
     const videoLoading = video.state.buffering || !video.state.loaded;
     const loadingStatisticsEnabled = settings.playerLoadingStatistics === true;
     const statistics = useStatistics(player, streamingServer, loadingStatisticsEnabled && videoLoading ? 1000 : 5000);
-    const routeFocused = useRouteFocused();
     const platform = usePlatform();
     const toast = useToast();
     const discord = useDiscord();
@@ -160,16 +167,11 @@ const Player = () => {
     const setImmersedDebounced = React.useCallback(debounce(setImmersed, 3000), []);
     const barPressed = React.useRef(false);
     const [fullscreen, , exitFullscreen, toggleFullscreen, , setVideoElement] = useFullscreen();
-    // The page's own <video> (browsers): for the browser's picture-in-picture.
-    const [htmlVideoElement, setHtmlVideoElement] = React.useState(null);
-
     React.useEffect(() => {
         const el = video.containerRef.current?.querySelector('video');
         setVideoElement(el || null);
-        setHtmlVideoElement(el || null);
         return () => {
             setVideoElement(null);
-            setHtmlVideoElement(null);
         };
     }, [video.state.manifest]);
 
@@ -381,6 +383,14 @@ const Player = () => {
     const [castDevicesSearching, setCastDevicesSearching] = React.useState(false);
     const castDevicesLoading = platform.shell.active && (castDevicesSearching || (streamingServer.playbackDevices !== null && streamingServer.playbackDevices.type === 'Loading'));
     const { streamingUrl: castStreamingUrl } = usePlayOnDevice(player.selected?.stream ?? null);
+    const online = useOnline();
+    const { add: addDownload, canAdd: canAddDownload, itemsByVideoId, titlesByMetaId, toggle: toggleDownload } = useDownloads(true);
+    const downloadItem = player.selected?.streamRequest?.path ? itemsByVideoId.get(player.selected.streamRequest.path.id) ?? null : null;
+    const onDownload = React.useCallback(() => {
+        if (player.selected?.streamRequest && player.selected?.metaRequest) {
+            addDownload(player.selected.stream, player.selected.streamRequest, player.selected.metaRequest);
+        }
+    }, [player.selected, addDownload]);
     const shellCastSupported = platform.shell.active && castStreamingUrl !== null;
     const refreshCastDevices = React.useCallback(() => {
         if (platform.shell.active) {
@@ -406,11 +416,20 @@ const Player = () => {
         }
     }, [castDevicesMenuOpen, refreshCastDevices]);
 
+    const [error, setError] = React.useState(null);
+    const pip = usePictureInPicture({ video, shell: platform.shell, error, onWindowOpened: closeMenus });
+    const routeFocused = useRouteFocused() || pip.focused;
+
     const onAudioTrackSelected = useAudio({
         player,
         video,
         settings,
         streamStateChanged,
+    });
+    const { audioOutput, audioDelay, changeDelay: onAudioDelayChanged } = useAudioDelay({
+        video,
+        settings,
+        updateSettings,
     });
 
     // Set from useSubtitleGeneration below: its menu entry needs no tracks.
@@ -432,6 +451,7 @@ const Player = () => {
         streamStateChanged,
         syncSubtitles,
         menusOpen,
+        routeFocused,
         closeMenus,
         closeSubtitlesMenu,
         toggleSubtitlesMenu,
@@ -528,7 +548,6 @@ const Player = () => {
         castToDevice(deviceId);
         closeCastDevicesMenu();
     };
-    const [error, setError] = React.useState(null);
 
     const VIDEO_SCALES = ['contain', 'cover', 'fill'];
     const VIDEO_SCALE_LABELS = { contain: t('PLAYER_SCALE_FIT'), cover: t('PLAYER_SCALE_CROP'), fill: t('PLAYER_SCALE_STRETCH') };
@@ -613,12 +632,12 @@ const Player = () => {
         if (player.nextVideo !== null) {
             nextVideo();
 
-            const deepLinks = player.nextVideo.deepLinks;
-            handleNextVideoNavigation(deepLinks, profile.settings.bingeWatching, true);
+            const canContinue = online || !titlesByMetaId.has(id) || itemsByVideoId.get(player.nextVideo.id)?.status === 'Finished';
+            handleNextVideoNavigation(player.nextVideo.deepLinks, profile.settings.bingeWatching && canContinue, true);
         } else {
             leavePlayer();
         }
-    }, [isEpg, metaItemContent, player.nextVideo, profile.settings.bingeWatching, handleNextVideoNavigation, ended, nextVideo, leavePlayer]);
+    }, [isEpg, metaItemContent, player.nextVideo, profile.settings.bingeWatching, online, id, titlesByMetaId, itemsByVideoId, handleNextVideoNavigation, ended, nextVideo, leavePlayer]);
 
     // Auto source switch: a source that fails is replaced by the next one from
     // the list the user picked it from; the position is kept (same video id).
@@ -801,7 +820,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         resizeObserver.observe(videoContainerElement);
         resizeObserver.observe(controlBarElement);
         return () => resizeObserver.disconnect();
-    }, [overlayHidden, subtitlesRaised, video.state.manifest, video.setSubtitlesOffsetMinimum]);
+    }, [overlayHidden, pip.window, subtitlesRaised, video.state.manifest, video.setSubtitlesOffsetMinimum]);
 
     const onPlaybackSpeedChanged = React.useCallback((speed) => {
         video.setPlaybackSpeed(speed);
@@ -1260,7 +1279,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
 
         const { activity, timestamps } = getPlaybackDiscordActivity({
             title: player.title,
-            image: metaItemContent?.poster || metaItemContent?.background || null,
+            image: [metaItemContent?.poster, metaItemContent?.background].find((url) => typeof url === 'string' && url.length > 0 && !url.startsWith(streamingServer.selected?.transportUrl)) ?? null,
             paused: video.state.paused,
             time: video.state.time,
             duration: video.state.duration,
@@ -1269,7 +1288,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
 
         discordTimestamps.current = timestamps;
         discord.setActivity(activity);
-    }, [discord.setActivity, player?.title, metaItemContent, video.state.duration, video.state.paused, video.state.stream, video.state.time]);
+    }, [discord.setActivity, player?.title, metaItemContent, streamingServer.selected?.transportUrl, video.state.duration, video.state.paused, video.state.stream, video.state.time]);
 
     React.useEffect(() => {
         return () => {
@@ -1928,81 +1947,33 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
 
         window.addEventListener('mouseup', onBarMouseUp);
         window.addEventListener('blur', onBarMouseUp);
+        pip.window?.addEventListener('mouseup', onBarMouseUp);
         return () => {
             window.removeEventListener('mouseup', onBarMouseUp);
             window.removeEventListener('blur', onBarMouseUp);
+            pip.window?.removeEventListener('mouseup', onBarMouseUp);
         };
-    }, []);
+    }, [pip.window]);
 
-    // Picture-in-picture. Desktop app: the window itself shrinks to a small
-    // one, always on top, in a corner of the screen (the shell reports it
-    // back). Browsers: their own floating window with the page's <video>.
-    const shellPipSupported = platform.shell.active && platform.shell.capabilities.pictureInPicture === true;
-    const webPipSupported = !platform.shell.active && htmlVideoElement !== null &&
-        typeof document !== 'undefined' && document.pictureInPictureEnabled === true &&
-        typeof htmlVideoElement.requestPictureInPicture === 'function' && htmlVideoElement.disablePictureInPicture !== true;
-    const pipSupported = !isTV && (shellPipSupported || webPipSupported);
-    const [shellPip, setShellPip] = React.useState(false);
-    const [webPip, setWebPip] = React.useState(false);
-    const shellPipRef = React.useRef(false);
-    shellPipRef.current = shellPip;
-    React.useEffect(() => {
-        if (!platform.shell.active) return undefined;
-        const onPipChanged = (state) => setShellPip(state?.pip === true);
-        platform.shell.on('win-pip-changed', onPipChanged);
-        return () => {
-            platform.shell.off('win-pip-changed', onPipChanged);
-            // Leaving the player brings the window back.
-            if (shellPipRef.current) platform.shell.send('win-set-pip', { pip: false });
-        };
-    }, [platform.shell.active]);
-    React.useEffect(() => {
-        if (htmlVideoElement === null) return undefined;
-        const update = () => setWebPip(document.pictureInPictureElement === htmlVideoElement);
-        update();
-        htmlVideoElement.addEventListener('enterpictureinpicture', update);
-        htmlVideoElement.addEventListener('leavepictureinpicture', update);
-        return () => {
-            htmlVideoElement.removeEventListener('enterpictureinpicture', update);
-            htmlVideoElement.removeEventListener('leavepictureinpicture', update);
-            setWebPip(false);
-        };
-    }, [htmlVideoElement]);
-    const setShellPipMode = React.useCallback((pip) => {
-        platform.shell.send('win-set-pip', { pip });
-    }, [platform.shell]);
-    const togglePictureInPicture = React.useCallback(() => {
-        if (shellPipSupported) {
-            setShellPipMode(!shellPip);
-            return;
-        }
-        if (!webPipSupported) return;
-        if (document.pictureInPictureElement) {
-            document.exitPictureInPicture().catch(() => null);
-        } else {
-            htmlVideoElement.requestPictureInPicture().catch((error) => {
-                console.error('Picture-in-picture', error);
-                toast.show({ type: 'error', title: t('PICTURE_IN_PICTURE'), message: t('PICTURE_IN_PICTURE_FAILED'), timeout: 3000 });
-            });
-        }
-    }, [shellPipSupported, webPipSupported, shellPip, setShellPipMode, htmlVideoElement, t, toast]);
-    useShortcut('pictureInPicture', togglePictureInPicture, pipSupported);
+    // Picture-in-picture comes from usePictureInPicture (upstream): the
+    // desktop shell's own window, or a document PiP window in browsers.
+    useShortcut('pictureInPicture', pip.toggle, pip.supported && !isTV);
 
     // The mini player: back to the previous screen with the video still
     // playing in a corner (the router keeps this player mounted).
     const miniPlayerSupported = !isTV && !casting && !theaterActive;
     const onMiniPlayerRequested = React.useCallback(() => {
-        if (shellPipRef.current) setShellPipMode(false);
+        if (pip.active) pip.toggle();
         if (fullscreen) exitFullscreen();
         closeMenus();
         miniPlayer.requestMinimize();
         goBack();
-    }, [fullscreen, exitFullscreen, closeMenus, miniPlayer, goBack, setShellPipMode]);
+    }, [fullscreen, exitFullscreen, closeMenus, miniPlayer, goBack, pip]);
     useShortcut('miniPlayer', onMiniPlayerRequested, miniPlayerSupported);
 
     // Small: the box, or the desktop window in picture-in-picture. Only the
     // video and the few controls of MiniPlayerOverlay.
-    const compact = minimized || shellPip;
+    const compact = minimized || (platform.shell.active && pip.active);
     React.useEffect(() => {
         if (compact) closeMenus();
     }, [compact]);
@@ -2169,13 +2140,16 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     :
                     null
             }
-            <ContextMenu on={[video.containerRef, bufferingRef, errorRef]} autoClose>
+            <ContextMenu on={pip.window === null ? [video.containerRef, bufferingRef, errorRef] : [bufferingRef, errorRef]} autoClose>
                 <OptionsMenu
                     className={classnames(styles['layer'], styles['menu-layer'])}
                     stream={player?.selected?.stream}
                     playbackDevices={playbackDevices}
                     extraSubtitlesTracks={extraSubtitleTracks}
                     selectedExtraSubtitlesTrackId={selectedExtraSubtitleTrackId}
+                    downloadItem={downloadItem}
+                    onDownload={canAddDownload && player.selected?.streamRequest && player.selected?.metaRequest ? onDownload : null}
+                    onToggleDownload={toggleDownload}
                 />
             </ContextMenu>
             <PlayerNavBar
@@ -2207,8 +2181,22 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     :
                     null
             }
+            {
+                pip.window !== null ?
+                    <PictureInPictureWindow
+                        className={classnames(styles['player-container'], { [styles['overlayHidden']]: overlayHidden })}
+                        videoClassName={classnames(styles['layer'], videoStyles['video-container'])}
+                        pictureInPictureWindow={pip.window}
+                        videoRef={video.containerRef}
+                        onVideoClick={onVideoClick}
+                    />
+                    :
+                    null
+            }
             <ControlBar
+                key={pip.window === null ? 'page' : 'picture-in-picture'}
                 ref={controlBarRef}
+                container={pip.window?.document.body}
                 className={classnames(styles['layer'], styles['control-bar-layer'])}
                 paused={video.state.paused}
                 time={keyboardSeekTime ?? video.state.time}
@@ -2217,6 +2205,8 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 volume={video.state.volume}
                 muted={video.state.muted}
                 playbackSpeed={video.state.playbackSpeed}
+                pictureInPicture={pip.active}
+                pictureInPictureSupported={pip.supported}
                 subtitlesTracks={allSubtitleTracks}
                 subtitlesMenuAvailable={aiSubtitlesAvailable || video.state.stream !== null}
                 subtitlesLoading={subtitlesLoading}
@@ -2252,13 +2242,13 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 buffering={video.state.buffering || !video.state.loaded}
                 onVideoScaleChanged={onVideoScaleChanged}
                 onToggleStatisticsMenu={toggleStatisticsMenu}
+                onTogglePictureInPicture={pip.toggle}
+                menusHidden={pip.window !== null}
                 onToggleSideDrawer={toggleSideDrawer}
                 buttonsMenuOpen={buttonsMenuOpen}
                 onToggleButtonsMenu={toggleButtonsMenu}
                 onToggleQuickMenu={toggleQuickMenu}
                 onMiniPlayerRequested={miniPlayerSupported ? onMiniPlayerRequested : null}
-                pictureInPicture={pipSupported ? (shellPip || webPip) : null}
-                onTogglePictureInPicture={togglePictureInPicture}
                 onMouseDown={onBarMouseDown}
                 onTouchEnd={onContainerMouseLeave}
             />
@@ -2352,6 +2342,9 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     audioTracks={video.state.audioTracks}
                     selectedAudioTrackId={video.state.selectedAudioTrackId}
                     onAudioTrackSelected={onAudioTrackSelected}
+                    audioOutput={audioOutput}
+                    audioDelay={audioDelay}
+                    onAudioDelayChanged={onAudioDelayChanged}
                 />
             </Transition>
             <Transition when={quickMenuOpen} name={'fade'}>
@@ -2373,10 +2366,14 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             <Transition when={optionsMenuOpen} name={'fade'}>
                 <OptionsMenu
                     className={classnames(styles['layer'], styles['menu-layer'])}
+                    container={pip.window?.document.body}
                     stream={player.selected?.stream}
                     playbackDevices={playbackDevices}
                     extraSubtitlesTracks={extraSubtitleTracks}
                     selectedExtraSubtitlesTrackId={selectedExtraSubtitleTrackId}
+                    downloadItem={downloadItem}
+                    onDownload={canAddDownload && player.selected?.streamRequest && player.selected?.metaRequest ? onDownload : null}
+                    onToggleDownload={toggleDownload}
                 />
             </Transition>
             <Transition when={liveSyncMenuOpen} name={'fade'}>
@@ -2396,7 +2393,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                         duration={video.state.duration}
                         onPlayRequested={onPlayRequested}
                         onPauseRequested={onPauseRequested}
-                        onExpand={minimized ? miniPlayer.expand : () => setShellPipMode(false)}
+                        onExpand={minimized ? miniPlayer.expand : pip.toggle}
                         onClose={minimized ? miniPlayer.close : undefined}
                     />
                     :

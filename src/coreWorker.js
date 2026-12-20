@@ -4,4 +4,4 @@
 require('./common/fileFetch').installFileFetch(self);
 // One download of the same big catalog when the core asks twice.
 require('./common/fetchDedupe').installFetchDedupe(self);
-require('@stremio/stremio-core-web/worker.js');
+require('@stremio/stremio-core-web/worker');

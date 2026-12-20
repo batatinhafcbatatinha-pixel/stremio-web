@@ -1,6 +1,7 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
 const React = require('react');
+const ReactDOM = require('react-dom');
 const PropTypes = require('prop-types');
 const classnames = require('classnames');
 const { default: Icon } = require('@stremio/stremio-icons/react');
@@ -28,6 +29,8 @@ const ControlBar = React.forwardRef(({
     volume,
     muted,
     playbackSpeed,
+    pictureInPicture,
+    pictureInPictureSupported,
     subtitlesTracks,
     subtitlesMenuAvailable,
     subtitlesLoading,
@@ -64,12 +67,13 @@ const ControlBar = React.forwardRef(({
     minimal,
     onVideoScaleChanged,
     onToggleStatisticsMenu,
+    onTogglePictureInPicture,
+    menusHidden,
+    container,
     buttonsMenuOpen,
     onToggleButtonsMenu,
     onToggleQuickMenu,
     onMiniPlayerRequested,
-    pictureInPicture,
-    onTogglePictureInPicture,
     onTouchEnd,
     ...props
 }, ref) => {
@@ -152,7 +156,7 @@ const ControlBar = React.forwardRef(({
             chromecast.off('stateChanged', onStateChanged);
         };
     }, []);
-    return (
+    const controlBar = (
         <div ref={ref} {...props} onTouchStart={props.onMouseOver} onTouchMove={props.onMouseMove} onTouchEnd={onTouchEnd} className={classnames(className, styles['control-bar-container'])}>
             <SeekBar
                 className={styles['seek-bar']}
@@ -175,7 +179,7 @@ const ControlBar = React.forwardRef(({
                 overlayHidden={overlayHidden}
             />
             {minimal ? <div className={styles['minimal-spacing']} /> : null}
-            <div className={styles['control-bar-buttons-container']} hidden={minimal}>
+            <div className={classnames(styles['control-bar-buttons-container'], { [styles['menus-hidden']]: menusHidden })} hidden={minimal}>
                 <Button className={classnames(styles['control-bar-button'], { 'disabled': typeof paused !== 'boolean' })} title={paused ? t('PLAYER_PLAY') : t('PLAYER_PAUSE')} tabIndex={-1} onMouseDown={onPlayPauseButtonMouseDown} onClick={onPlayPauseButtonClick}>
                     <Icon className={styles['icon']} name={typeof paused !== 'boolean' || paused ? 'play' : 'pause'} />
                 </Button>
@@ -216,6 +220,12 @@ const ControlBar = React.forwardRef(({
                 </Button>
                 <div className={classnames(styles['control-bar-buttons-menu-container'], { 'open': buttonsMenuOpen })}>
                     {
+                        pictureInPictureSupported &&
+                            <Button className={classnames(styles['control-bar-button'], styles['inline-button'])} title={t(pictureInPicture ? 'PLAYER_EXIT_PICTURE_IN_PICTURE' : 'PLAYER_PICTURE_IN_PICTURE')} tabIndex={-1} onClick={onTogglePictureInPicture}>
+                                <Icon className={styles['icon']} name={pictureInPicture ? 'pip-exit' : 'pip-enter'} />
+                            </Button>
+                    }
+                    {
                         statisticsAvailable &&
                             <Button className={styles['control-bar-button']} tabIndex={-1} title={t('PLAYER_BUTTON_STATISTICS')} onMouseDown={onStatisticsButtonMouseDown} onClick={onToggleStatisticsMenu}>
                                 <Icon className={styles['icon']} name={'network'} />
@@ -249,18 +259,9 @@ const ControlBar = React.forwardRef(({
                             :
                             null
                     }
-                    <Button className={classnames(styles['control-bar-button'], { 'disabled': videoScale === null })} title={videoScaleLabel} tabIndex={-1} onClick={onVideoScaleChanged}>
+                    <Button className={classnames(styles['control-bar-button'], styles['inline-button'], { 'disabled': videoScale === null })} title={videoScaleLabel} tabIndex={-1} onClick={onVideoScaleChanged}>
                         <Icon className={styles['icon']} name={VIDEO_SCALE_ICONS[videoScale || 'contain']} />
                     </Button>
-                    {
-                        // null: not on this device (TV, casting) or not for this video.
-                        typeof pictureInPicture === 'boolean' ?
-                            <Button className={classnames(styles['control-bar-button'], { 'active': pictureInPicture })} title={pictureInPicture ? t('PICTURE_IN_PICTURE_EXIT') : t('PICTURE_IN_PICTURE')} tabIndex={-1} onClick={onTogglePictureInPicture}>
-                                <PlayerIcon className={styles['icon']} name={pictureInPicture ? 'picture-in-picture-exit' : 'picture-in-picture'} />
-                            </Button>
-                            :
-                            null
-                    }
                     {
                         typeof onMiniPlayerRequested === 'function' ?
                             <Button className={styles['control-bar-button']} title={t('MINI_PLAYER')} tabIndex={-1} onClick={onMiniPlayerRequested}>
@@ -269,7 +270,7 @@ const ControlBar = React.forwardRef(({
                             :
                             null
                     }
-                    <Button className={classnames(styles['control-bar-button'], { 'disabled': !stream })} tabIndex={-1} title={t('PLAYER_BUTTON_OPTIONS')} onMouseDown={onOptionsButtonMouseDown} onClick={onToggleOptionsMenu}>
+                    <Button className={classnames(styles['control-bar-button'], styles['inline-button'], { 'disabled': !stream })} tabIndex={-1} title={t('PLAYER_BUTTON_OPTIONS')} onMouseDown={onOptionsButtonMouseDown} onClick={onToggleOptionsMenu}>
                         <Icon className={styles['icon']} name={'more-horizontal'} />
                     </Button>
                     {
@@ -285,6 +286,7 @@ const ControlBar = React.forwardRef(({
             </div>
         </div>
     );
+    return container ? ReactDOM.createPortal(controlBar, container) : controlBar;
 });
 
 ControlBar.propTypes = {
@@ -296,6 +298,10 @@ ControlBar.propTypes = {
     volume: PropTypes.number,
     muted: PropTypes.bool,
     playbackSpeed: PropTypes.number,
+    pictureInPicture: PropTypes.bool,
+    pictureInPictureSupported: PropTypes.bool,
+    menusHidden: PropTypes.bool,
+    container: PropTypes.object,
     videoScale: PropTypes.string,
     videoScaleLabel: PropTypes.string,
     live: PropTypes.bool,
@@ -335,12 +341,11 @@ ControlBar.propTypes = {
     onToggleSpeedMenu: PropTypes.func,
     onToggleSideDrawer: PropTypes.func,
     onMiniPlayerRequested: PropTypes.func,
-    pictureInPicture: PropTypes.bool,
-    onTogglePictureInPicture: PropTypes.func,
     onToggleOptionsMenu: PropTypes.func,
     shellCastSupported: PropTypes.bool,
     onToggleCastDevicesMenu: PropTypes.func,
     onToggleStatisticsMenu: PropTypes.func,
+    onTogglePictureInPicture: PropTypes.func,
     buttonsMenuOpen: PropTypes.bool,
     onToggleButtonsMenu: PropTypes.func,
     onToggleQuickMenu: PropTypes.func,

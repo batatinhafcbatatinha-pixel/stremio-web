@@ -10,9 +10,11 @@ const { installTvExternalLinks } = require('stremio/common/Platform/tvOpenExtern
 const { loadAnimations, applyAnimations } = require('stremio/common/animations');
 const { registerVoice } = require('stremio/common/tvVoice');
 const React = require('react');
+const PropTypes = require('prop-types');
 const { useTranslation } = require('react-i18next');
 const { useNavigate, useLocation, createPath } = require('react-router');
-const { default: themes } = require('stremio/themes');
+const { applyTheme, resolveThemeId } = require('stremio/themes');
+const { default: useNow } = require('stremio/common/useNow');
 const ThemeScene = require('stremio/themes/ThemeScene');
 const { savePendingParty } = require('stremio/routes/Player/watchParty');
 const { useCore } = require('stremio/core');
@@ -56,6 +58,26 @@ const styles = require('./styles');
 
 const ProtectedRoutes = withCoreSuspender(Routes);
 const NAVIGATE_TABS_ROUTES = ['/', '/discover', '/library', '/calendar', '/addons', '/settings'];
+
+const ThemeSync = React.memo(({ interfaceTheme, hasPremium }) => {
+    const now = useNow(true, 60000);
+    const appliedTheme = React.useRef();
+
+    React.useEffect(() => {
+        const date = new Date(now);
+        const id = resolveThemeId(interfaceTheme, hasPremium, date);
+        if (id === appliedTheme.current) return;
+        applyTheme(id, date);
+        appliedTheme.current = id;
+    }, [interfaceTheme, hasPremium, now]);
+
+    return null;
+});
+
+ThemeSync.propTypes = {
+    interfaceTheme: PropTypes.string,
+    hasPremium: PropTypes.bool.isRequired,
+};
 
 const App = () => {
     const core = useCore();
@@ -205,10 +227,6 @@ const App = () => {
             i18n.changeLanguage(profile.settings.interfaceLanguage);
         }
 
-        if (typeof profile.settings?.interfaceTheme === 'string') {
-            themes.set(profile.settings.interfaceTheme);
-        }
-
         if (typeof profile.settings?.gamepadSupport === 'boolean') {
             setGamepadSupportEnabled(profile.settings.gamepadSupport);
         }
@@ -219,7 +237,9 @@ const App = () => {
     }, [profile.settings, i18n, shell]);
 
     React.useEffect(() => {
-        const onWindowFocus = () => {
+        const syncWithAPI = () => {
+            if (!navigator.onLine) return;
+
             core.transport.dispatch({
                 action: 'Ctx',
                 args: {
@@ -266,11 +286,13 @@ const App = () => {
             });
         }
 
-        onWindowFocus();
-        window.addEventListener('focus', onWindowFocus);
+        syncWithAPI();
+        window.addEventListener('focus', syncWithAPI);
+        window.addEventListener('online', syncWithAPI);
 
         return () => {
-            window.removeEventListener('focus', onWindowFocus);
+            window.removeEventListener('focus', syncWithAPI);
+            window.removeEventListener('online', syncWithAPI);
         };
     }, [core.transport]);
 
@@ -292,6 +314,7 @@ const App = () => {
                                     <ExtensionsRuntime />
                                     <DeviceSyncRuntime />
                                     <LiveTvAddonRuntime />
+                                    <ThemeSync interfaceTheme={profile.settings?.interfaceTheme} hasPremium={profile.hasPremium} />
                                     <SearchParamsHandler />
                                     <DeepLinkHandler />
                                     <ShellOpenHandler />
