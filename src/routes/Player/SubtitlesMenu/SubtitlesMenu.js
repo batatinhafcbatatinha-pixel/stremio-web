@@ -85,6 +85,7 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
     }, []);
     const subtitlesLanguageOnSelect = React.useCallback((selectedLang) => {
         if (selectedLang === OFF_LANGUAGE || selectedLang === undefined) {
+            props.onLanguageRequested?.('off');
             setViewedLanguage(null);
             if (typeof props.onSubtitlesTrackSelected === 'function') {
                 props.onSubtitlesTrackSelected(null);
@@ -94,8 +95,9 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
             }
             return;
         }
+        props.onLanguageRequested?.(selectedLang);
         setViewedLanguage(selectedLang);
-    }, [props.onSubtitlesTrackSelected, props.onExtraSubtitlesTrackSelected]);
+    }, [props.onSubtitlesTrackSelected, props.onExtraSubtitlesTrackSelected, props.onLanguageRequested]);
     const subtitlesLanguageOnClick = React.useCallback((event) => {
         subtitlesLanguageOnSelect(event.currentTarget.dataset.lang);
     }, [subtitlesLanguageOnSelect]);
@@ -109,7 +111,7 @@ const SubtitlesMenu = React.memo(React.forwardRef((props, ref) => {
                 props.onExtraSubtitlesTrackSelected(track);
             }
         }
-    }, [props.onSubtitlesTrackSelected, props.onExtraSubtitlesTrackSelected]);
+    }, [props.onSubtitlesTrackSelected, props.onExtraSubtitlesTrackSelected, props.onLanguageRequested]);
     const compact = props.layout === 'sheet' || props.layout === 'panel';
     const autoSyncState = props.supporterAutoSync ? props.supporterAutoSync.state : null;
     const previousAutoSyncState = React.useRef(autoSyncState);
@@ -446,6 +448,7 @@ SubtitlesMenu.propTypes = {
     assSubtitlesStylingActive: PropTypes.bool,
     liveSync: PropTypes.oneOf(['ready', 'preparing', 'disabled']),
     onSubtitlesTrackSelected: PropTypes.func,
+    onLanguageRequested: PropTypes.func,
     onExtraSubtitlesTrackSelected: PropTypes.func,
     onSubtitlesOffsetChanged: PropTypes.func,
     onSubtitlesSizeChanged: PropTypes.func,

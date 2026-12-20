@@ -22,7 +22,7 @@ const buildThumbnailUrlFactory = (stream, streamingServerUrl) => {
     const server = streamingServerUrl.replace(/\/+$/, '');
     if (typeof stream.infoHash === 'string' && /^[0-9a-f]{40}$/i.test(stream.infoHash) && typeof stream.fileIdx === 'number' && stream.fileIdx >= 0) {
         const base = `${server}/${stream.infoHash.toLowerCase()}/${stream.fileIdx}/thumb.jpg`;
-        return (seconds) => `${base}?at=${seconds}`;
+        return (seconds) => `${base}?at=${seconds}&preview=384`;
     }
 
     const streaming = stream.deepLinks && stream.deepLinks.externalPlayer ? stream.deepLinks.externalPlayer.streaming : null;

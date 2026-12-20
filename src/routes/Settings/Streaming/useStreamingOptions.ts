@@ -6,16 +6,17 @@ import { deepEqual } from 'fast-equals';
 import { useCore } from 'stremio/core';
 import useCacheLocation from './useCacheLocation';
 
-const CACHE_SIZES = [0, 2147483648, 5368709120, 10737418240, 53687091200, 107374182400, 214748364800, null];
+const CACHE_SIZES = [0, 268435456, 536870912, 1073741824, 2147483648, 5368709120, 10737418240, 53687091200, 107374182400, 214748364800, null];
 
 const cacheSizeToString = (size: number | null) => {
+    if (size && size < 1073741824) return `${Math.round(size / 1048576)} MiB`;
     return size === null ?
         'Infinite'
         :
         size === 0 ?
             'No caching'
             :
-            `${Math.ceil(((size / 1024 / 1024 / 1024) + Number.EPSILON) * 100) / 100}GiB`;
+            `${size / 1073741824} GiB`;
 };
 
 type TorrentProfile = {

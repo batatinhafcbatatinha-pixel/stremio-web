@@ -14,7 +14,7 @@ export type CastMember = {
 };
 
 // v2: casts kept before the 'mul' labels lack those actors.
-const CACHE_PREFIX = 'xray.cast2.';
+const CACHE_PREFIX = 'xray.cast3.';
 const CACHE_DAYS = 7;
 const MAX_CAST = 30;
 
@@ -142,7 +142,7 @@ const writeCache = (key: string, cast: CastMember[]) => {
 const inFlight = new Map<string, Promise<CastMember[]>>();
 
 // `videoId` is the episode id ("tt0903747:1:3") or the movie's own id.
-export const loadCast = (type: string, imdbId: string, videoId: string | null, billing: string[], dubbed = false): Promise<CastMember[]> => {
+export const loadCast = (type: string, imdbId: string, videoId: string | null, billing: string[], dubbed = false, companion?: string | null): Promise<CastMember[]> => {
     if (!/^tt\d+$/.test(imdbId)) return Promise.resolve([]);
     const parts = (videoId ?? '').split(':');
     const season = type === 'series' && parts.length === 3 ? Number(parts[1]) : null;
@@ -152,7 +152,21 @@ export const loadCast = (type: string, imdbId: string, videoId: string | null, b
     if (cached) return Promise.resolve(cached);
     const running = inFlight.get(key);
     if (running) return running;
-    const request = (type === 'series' ? seriesCast(imdbId, season, episode) : movieCast(imdbId, billing, dubbed))
+    const resolve = async (): Promise<CastMember[]> => {
+        if (type === 'series') {
+            const list = await seriesCast(imdbId, season, episode).catch(() => []);
+            if (list.length) return list;
+        }
+        if (companion) {
+            const list = await getJson(companion + '/xray/cast', {
+                method: 'POST', headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ imdbId, billing: billing.slice(0, 12), dubbed })
+            }, 0).catch(() => null);
+            if (Array.isArray(list) && list.length) return list.map((member) => ({ ...member, guest: false }));
+        }
+        return movieCast(imdbId, billing, dubbed);
+    };
+    const request = resolve()
         .then((cast) => {
             const trimmed = cast.slice(0, MAX_CAST);
             if (trimmed.length > 0) writeCache(key, trimmed);

@@ -48,6 +48,7 @@ const { default: useCastDevice } = require('./useCastDevice');
 const { default: useKeyboardSeek } = require('./useKeyboardSeek');
 const { isTV } = require('stremio/common/Platform/device');
 const useAutoSubtitles = require('./useAutoSubtitles');
+const { streamMediaUrl } = require('./streamMediaUrl');
 const { companionServiceUrl } = require('./companionService');
 const { default: useHumanSubtitles } = require('./useHumanSubtitles');
 const { default: useExtensionsBridge, emitPlayerEnded } = require('./useExtensionsBridge');
@@ -439,7 +440,15 @@ const Player = () => {
         menuAvailable: aiSubtitlesAvailable || video.state.stream !== null,
     });
 
+    const [requestedLanguage, requestLanguage] = React.useState(null);
+    const subtitleId = player.selected?.streamRequest?.path?.id;
+    React.useEffect(() => requestLanguage(null), [subtitleId]);
     const queueSubtitles = useAutoSubtitles({
+        primary: settings.subtitlesLanguage,
+        secondary: settings.secondarySubtitlesLanguage,
+        requestedLanguage,
+        positionMs: video.state.time,
+        deferAudio: videoLoading || (video.state.paused && !requestedLanguage),
         stream: player.selected?.stream ?? null,
         serverUrl: streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null,
         companionUrl: streamingServer.baseUrl && !casting ? companionServiceUrl(streamingServer.selected?.transportUrl ?? null) : null,
@@ -2038,7 +2047,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
     }, [platform.shell.active, minimized, video.state.stream]);
 
     // Title info over the video after a few seconds paused.
-    const pauseInfoEligible = video.state.paused === true && video.state.loaded === true && error === null &&
+    const pauseInfoEligible = video.state.paused === true && video.state.loaded === true && !video.state.buffering && error === null &&
         !menusOpen && keyboardSeekTime === null && metaItemContent !== null && !isEpg && !casting;
     const [pauseInfoVisible, setPauseInfoVisible] = React.useState(false);
     React.useEffect(() => {
@@ -2145,6 +2154,8 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             {
                 pauseInfoVisible ?
                     <PauseInfo
+                        companion={companionServiceUrl(streamingServer.selected?.transportUrl ?? null)}
+                        media={streamMediaUrl(player.selected?.stream, streamingServer.selected?.transportUrl)}
                         className={classnames(styles['layer'], styles['pause-info-layer'])}
                         metaItem={metaItemContent}
                         videoId={player.selected?.streamRequest?.path?.id ?? null}
@@ -2309,6 +2320,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             </Transition>
             <Transition when={subtitlesMenuOpen && !subtitlesSheet} name={subtitlesPanel ? 'slide-left' : 'fade'}>
                 <SubtitlesMenu
+                    onLanguageRequested={requestLanguage}
                     className={classnames(styles['layer'], subtitlesPanel ? styles['side-drawer-layer'] : styles['menu-layer'])}
                     layout={subtitlesPanel ? 'panel' : null}
                     onClose={closeSubtitlesMenu}
@@ -2326,6 +2338,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 closeOnContentClick={false}
             >
                 <SubtitlesMenu
+                    onLanguageRequested={requestLanguage}
                     layout={'sheet'}
                     {...subtitlesMenuProps}
                     aiSubtitles={aiSubtitles}

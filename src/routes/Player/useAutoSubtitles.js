@@ -4,7 +4,7 @@ const { sampleSpeech } = require('./subtitleSync/audioReference');
 const { companionSpeech } = require('./subtitleSync/companionSpeech');
 const { evaluate } = require('./subtitleSync/auto');
 
-const { trackLanguage } = require('./subtitleMenu');
+const { trackLanguage, preferredLanguage } = require('./subtitleMenu');
 
 const language = (track) => trackLanguage(track);
 // Shown per language at most, best timing first; more is noise in the menu.
@@ -42,13 +42,16 @@ const readText = async (track, signal) => {
 // of the video and only those that fit are shown, already moved into place:
 // nobody has to touch the delay. Live streams cannot be sampled and keep
 // one unverified subtitle per language.
-const useAutoSubtitles = ({ stream, serverUrl, companionUrl, duration, tracks, streamTracks, addTracks, active, unverifiedLabel = 'unverified'}) => {
+const useAutoSubtitles = ({ stream, serverUrl, companionUrl, duration, primary, secondary, requestedLanguage, deferAudio, positionMs, tracks, streamTracks, addTracks, active, unverifiedLabel = 'unverified'}) => {
     const mediaUrl = streamMediaUrl(stream, serverUrl);
     const seconds = Number.isFinite(duration) && duration > 0 ? Math.round(duration / 1000) : 0;
     const durationRef = useRef(duration);
     durationRef.current = duration;
     const add = useRef(addTracks);
     add.current = addTracks;
+    const playback = useRef({});
+    playback.current = { requestedLanguage, deferAudio, positionMs };
+    const torrent = Boolean(stream?.infoHash);
     const queue = useRef(() => undefined);
     useEffect(() => {
         if (!active) return undefined;
@@ -62,6 +65,7 @@ const useAutoSubtitles = ({ stream, serverUrl, companionUrl, duration, tracks, s
         const attempts = new Map();
         const pending = [];
         const candidates = [];
+        let selected = null;
         const unverified = new Map(); // language -> unverified subtitles published
         let fallbackOpen = false;
         let timer;
@@ -103,14 +107,19 @@ const useAutoSubtitles = ({ stream, serverUrl, companionUrl, duration, tracks, s
         const run = async () => {
             if (running || signal.aborted) return;
             timer = null;
+            if (!pending.length) return;
+            if (torrent && canSample && !sample && playback.current.deferAudio) {
+                schedule(750);
+                return;
+            }
             running = true;
             if (canSample && !sample) {
                 sampleTries += 1;
                 // Speech found by Subgen on the PC when it runs; else here.
-                sample = await companionSpeech({ companionUrl, mediaUrl, durationMs: durationRef.current, signal });
+                sample = await companionSpeech({ companionUrl, mediaUrl, durationMs: durationRef.current, positionMs: playback.current.positionMs, signal });
                 if (sample === null && !signal.aborted) {
                     sample = await sampleSpeech({ mediaUrl, streamingServerUrl: serverUrl, durationMs: durationRef.current,
-                        signal, windowCount: 12, windowMs: 30000 })
+                        signal, windowCount: torrent ? 5 : 12, windowMs: 30000 })
                         .then(({ windows, durationMs }) => ({ windows, durationMs }))
                         .catch(() => null);
                 }
@@ -185,10 +194,20 @@ const useAutoSubtitles = ({ stream, serverUrl, companionUrl, duration, tracks, s
                 const key = track.url || track.id;
                 if (seen.has(key)) continue;
                 seen.add(key);
-                pending.push(track);
+                if (selected && language(track) === selected) pending.push(track);
                 candidates.push({ track, shown: false });
             }
-            if (!sample) showUnverified();
+            const requested = playback.current.requestedLanguage;
+            const next = requested === 'off' ? null : requested || [preferredLanguage(primary), preferredLanguage(secondary)]
+                .find((key) => key && candidates.some(({ track }) => language(track) === key)) || null;
+            if (next !== selected) {
+                selected = next;
+                pending.length = 0;
+                if (selected && !shown.has(selected)) {
+                    pending.push(...candidates.map(({ track }) => track).filter((track) => language(track) === selected));
+                }
+            }
+            showUnverified();
             // Without a duration yet (a torrent still starting) this may be a
             // film: the duration restarts the work verified; only a stream that
             // never gets one is treated as live.
@@ -201,12 +220,13 @@ const useAutoSubtitles = ({ stream, serverUrl, companionUrl, duration, tracks, s
             blobs.forEach((url) => URL.revokeObjectURL(url));
             queue.current = () => undefined;
         };
-    }, [active, mediaUrl, serverUrl, companionUrl, seconds, unverifiedLabel]);
+    }, [active, mediaUrl, serverUrl, companionUrl, seconds, unverifiedLabel, primary, secondary, torrent]);
 
     useEffect(() => {
         if (Array.isArray(streamTracks)) queue.current(streamTracks);
         if (Array.isArray(tracks)) queue.current(tracks);
-    }, [active, mediaUrl, serverUrl, seconds, tracks, streamTracks]);
+        queue.current([]);
+    }, [active, mediaUrl, serverUrl, companionUrl, seconds, tracks, streamTracks, unverifiedLabel, primary, secondary, requestedLanguage, torrent]);
     return (batch) => queue.current(batch);
 };
 

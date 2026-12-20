@@ -8,6 +8,8 @@ import { useXray, type CastMember } from 'stremio/common/xray';
 import styles from './PauseInfo.less';
 
 type Props = {
+    companion?: string | null,
+    media?: string | null,
     className?: string,
     metaItem: MetaItem | null,
     videoId: string | null,
@@ -43,11 +45,11 @@ const CastCard = ({ member }: { member: CastMember }) => {
 // Title, episode and people over the paused video, like a cinema pause screen.
 // X-Ray: the cast with photos and characters; whoever the last minutes of
 // dialogue named comes first.
-const PauseInfo = ({ className, metaItem, videoId, subtitlesUrl, timeMs, dubbed = false }: Props) => {
+const PauseInfo = ({ companion, media, className, metaItem, videoId, subtitlesUrl, timeMs, dubbed = false }: Props) => {
     const { t } = useTranslation();
     const info = useMemo(() => pauseInfo(metaItem, videoId), [metaItem, videoId]);
     const [logoFailed, setLogoFailed] = useState(false);
-    const xray = useXray(true, metaItem as Parameters<typeof useXray>[1], videoId, subtitlesUrl, timeMs, dubbed);
+    const xray = useXray(true, metaItem as Parameters<typeof useXray>[1], videoId, subtitlesUrl, timeMs, dubbed, companion, media);
     if (info === null || info.name.length === 0) return null;
     // Only who the last minutes of dialogue named: the whole cast showed
     // people who were nowhere in the scene.

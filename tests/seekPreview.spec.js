@@ -8,7 +8,7 @@ const HASH = 'ABCDEF0123456789ABCDEF0123456789ABCDEF01';
 describe('seek preview thumbnail url', () => {
     it('uses the torrent path form when infoHash and fileIdx are known', () => {
         const build = buildThumbnailUrlFactory({ infoHash: HASH, fileIdx: 2 }, SERVER);
-        expect(build(42)).toBe(`http://127.0.0.1:11470/${HASH.toLowerCase()}/2/thumb.jpg?at=42`);
+        expect(build(42)).toBe(`http://127.0.0.1:11470/${HASH.toLowerCase()}/2/thumb.jpg?at=42&preview=384`);
     });
 
     it('uses the external player streaming url as source when fileIdx is unknown', () => {

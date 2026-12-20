@@ -33,9 +33,9 @@ global.Blob = global.Blob || class { constructor(parts) { this.parts = parts; } 
 const stream = { infoHash: '6a24e260ee9c435854793bed122fde3f44444193', fileIdx: 0 };
 const track = (id, lang, content) => ({ id, lang, label: lang, origin: 'Addon', content });
 
-const render = ({ tracks, duration, onAdd }) => {
+const render = ({ tracks, duration, onAdd, requestedLanguage }) => {
     mockHooks.slot = 0;
-    useAutoSubtitles({ stream, serverUrl: 'http://pc:11470/', companionUrl: 'http://pc:7861', duration, tracks, addTracks: onAdd, active: true });
+    useAutoSubtitles({ primary: 'por', secondary: 'eng', requestedLanguage, stream, serverUrl: 'http://pc:11470/', companionUrl: 'http://pc:7861', duration, tracks, addTracks: onAdd, active: true });
 };
 const unmount = () => {
     mockSlots.forEach((entry) => entry && typeof entry.cleanup === 'function' && entry.cleanup());
@@ -63,7 +63,7 @@ describe('automatic subtitles', () => {
         jest.useRealTimers();
     });
 
-    it('shows every subtitle that fits, moved into place, and none that does not', async () => {
+    it('aligns only matching subtitles in the primary language', async () => {
         companionSpeech.mockResolvedValue({ windows: [{ start: 0, speech: new Uint8Array(10) }], durationMs: 6000000 });
         evaluate.mockImplementation((text) => (text.startsWith('good') ? { score: text.length, content: `WEBVTT ${text}` } : null));
         const added = [];
@@ -71,8 +71,21 @@ describe('automatic subtitles', () => {
         render({ tracks, duration: 6000000, onAdd: (batch) => added.push(...batch) });
         await settle(400);
         const synced = added.filter((item) => item.id.startsWith('AUTOSYNC_'));
-        expect(synced.map((item) => item.id)).toEqual(['AUTOSYNC_c', 'AUTOSYNC_a', 'AUTOSYNC_e', 'AUTOSYNC_d']);
+        expect(synced.map((item) => item.id)).toEqual(['AUTOSYNC_c', 'AUTOSYNC_a']);
         expect(synced.every((item) => item.url.startsWith('blob:') && item.fallbackUrl === null)).toBe(true);
+    });
+
+    it('waits for a manual choice when both configured languages are missing', async () => {
+        companionSpeech.mockResolvedValue({ windows: [{ start: 0, speech: new Uint8Array(10) }], durationMs: 6000000 });
+        evaluate.mockImplementation((text) => ({ score: 1, content: 'WEBVTT ' + text }));
+        const added = [];
+        const props = { tracks: [track('a', 'fre', 'bonjour'), track('b', 'hrv', 'bok')], duration: 6000000, onAdd: (batch) => added.push(...batch) };
+        render(props);
+        await settle(500);
+        expect(companionSpeech).not.toHaveBeenCalled();
+        render({ ...props, requestedLanguage: 'hrv' });
+        await settle(500);
+        expect(added.filter((item) => item.id.startsWith('AUTOSYNC_')).map((item) => item.id)).toEqual(['AUTOSYNC_b']);
     });
 
     it('shows the subtitles as they are, marked, when speech cannot be sampled', async () => {

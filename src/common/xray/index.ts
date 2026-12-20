@@ -48,7 +48,7 @@ type Meta = { type?: string, id?: string, name?: string, genres?: string[], link
 
 // Only runs while `active` (the pause screen is up): nothing is fetched
 // for people who never pause.
-export const useXray = (active: boolean, meta: Meta, videoId: string | null, subtitlesUrl: string | null, timeMs: number | null, dubbed = false): Xray | null => {
+export const useXray = (active: boolean, meta: Meta, videoId: string | null, subtitlesUrl: string | null, timeMs: number | null, dubbed = false, companion?: string | null, media?: string | null): Xray | null => {
     const [cast, setCast] = useState<CastMember[] | null>(null);
     const [cues, setCues] = useState<Cue[]>([]);
     const imdbId = meta?.id ?? '';
@@ -65,7 +65,7 @@ export const useXray = (active: boolean, meta: Meta, videoId: string | null, sub
     useEffect(() => {
         if (!active || cast !== null || (type !== 'series' && type !== 'movie')) return undefined;
         let cancelled = false;
-        const castRequest = loadCast(type, imdbId, videoId, billing, dubbed).catch(() => [] as CastMember[]);
+        const castRequest = loadCast(type, imdbId, videoId, billing, dubbed, companion).catch(() => [] as CastMember[]);
         // The Brazilian voices only while the dub is playing.
         const dubRequest = animation && dubbed ? loadDubbing(imdbId, name, type).catch(() => []) : Promise.resolve([]);
         Promise.all([castRequest, dubRequest]).then(([loaded, roles]) => {
@@ -74,7 +74,7 @@ export const useXray = (active: boolean, meta: Meta, videoId: string | null, sub
         return () => {
             cancelled = true;
         };
-    }, [active, cast, type, imdbId, videoId, billing, animation, name, dubbed]);
+    }, [active, cast, type, imdbId, videoId, billing, animation, name, dubbed, companion]);
 
     useEffect(() => {
         if (!active || !subtitlesUrl) {
@@ -88,11 +88,33 @@ export const useXray = (active: boolean, meta: Meta, videoId: string | null, sub
         };
     }, [active, subtitlesUrl]);
 
+    const [faces, setFaces] = useState<number[]>([]);
+    const second = timeMs === null ? null : Math.floor(timeMs / 1000);
+    useEffect(() => {
+        setFaces([]);
+        if (!active || !companion || !media || animation || !cast?.length || second === null) return;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 40000);
+        fetch(companion + '/xray/faces', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ url: media, time: Math.round(timeMs!), cast: cast.map(({ actor, photo }) => ({ actor, photo })) }),
+            signal: controller.signal
+        }).then((response) => response.ok ? response.json() : null).then((result) => {
+            if (controller.signal.aborted || !Array.isArray(result?.faces)) return;
+            const indices = new Set<number>();
+            for (const face of result.faces) {
+                if (Number.isInteger(face.actor) && cast[face.actor]) indices.add(face.actor);
+            }
+            setFaces(Array.from(indices));
+        }).catch(() => undefined).finally(() => clearTimeout(timeout));
+        return () => { clearTimeout(timeout); controller.abort(); };
+    }, [active, companion, media, animation, cast, second]);
+
     return useMemo(() => {
         if (cast === null || cast.length === 0) return null;
         const time = timeMs !== null ? timeMs / 1000 : null;
-        const named = time !== null ? namedInScene(cues, time, cast.map((member) => member.character)) : [];
+        const named = faces.length ? faces : time !== null ? namedInScene(cues, time, cast.map((member) => member.character)) : [];
         const scene = named.map((index) => cast[index]);
         return { scene, cast: cast.filter((_, index) => !named.includes(index)), voices: animation, dubbed: animation && dubbed };
-    }, [cast, cues, timeMs, animation, dubbed]);
+    }, [cast, cues, timeMs, animation, dubbed, faces]);
 };

@@ -95,7 +95,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         null;
     // Arrows / remote: previous and next scene beside the current one (Netflix style).
     const stripStep = previewSource !== null && previewSource.large ? Math.max(Number.isFinite(keyboardSeekStep) ? keyboardSeekStep : 0, MIN_STRIP_STEP) : null;
-    const warm = !live && seekable !== false && buffering === false && typeof paused === 'boolean';
+    const warm = !live && seekable !== false && buffering === false && paused === false && !stream?.infoHash;
     // Where the app decodes key frames itself (Android), the preview comes
     // from them; elsewhere, one frame at a time from the streaming server.
     const keyframes = useKeyframePreview({
@@ -114,7 +114,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         streamingServerUrl,
         time: previewSource !== null && !keyframes.available ? previewSource.time : null,
         duration: maximum,
-        enabled: !keyframes.available,
+        enabled: !keyframes.available && !stream?.infoHash,
         stripStep,
     });
     const otherSource = keyframes.available || sprites.available;
@@ -126,7 +126,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         enabled: previewSource !== null && !otherSource,
         prefetch: previewSource !== null && previewSource.large,
         stripStep,
-        warm: warm && !otherSource,
+        warm: warm && !otherSource && !stream?.infoHash,
         playhead: Number.isFinite(time) ? time : null,
         nearStep: Math.max(Number.isFinite(keyboardSeekStep) ? keyboardSeekStep : 0, MIN_STRIP_STEP),
     });
