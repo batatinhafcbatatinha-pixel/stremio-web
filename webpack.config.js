@@ -198,7 +198,8 @@ module.exports = (env, argv) => ({
                 }
             },
             {
-                test: /\.wasm$/,
+                // .f16: the voice model of the subtitle timing.
+                test: /\.(wasm|f16)$/,
                 type: 'asset/resource',
                 generator: {
                     filename: `${COMMIT_HASH}/binaries/[name][ext][query]`

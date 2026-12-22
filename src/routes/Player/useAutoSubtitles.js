@@ -2,7 +2,9 @@ const { useEffect, useRef } = require('react');
 const { streamMediaUrl } = require('./streamMediaUrl');
 const { sampleSpeech } = require('./subtitleSync/audioReference');
 const { companionSpeech } = require('./subtitleSync/companionSpeech');
-const { evaluate } = require('./subtitleSync/auto');
+const { evaluate, evaluateBeside } = require('./subtitleSync/auto');
+const { findAnchor } = require('./subtitleSync/anchor');
+const { parseSubtitles } = require('./subtitleSync/cues');
 
 const { trackLanguage, preferredLanguage } = require('./subtitleMenu');
 
@@ -11,6 +13,8 @@ const language = (track) => trackLanguage(track);
 const MAX_PER_LANGUAGE = 6;
 // Addons may return hundreds of releases: bound the work per language.
 const MAX_ATTEMPTS = 16;
+// Subtitles compared to find a first one sure of its place (anchor.js).
+const ANCHOR_TEXTS = 6;
 // Speech sampling that failed (torrent still starting) is tried again.
 const SAMPLE_RETRIES = 3;
 const SAMPLE_RETRY_MS = 30000;
@@ -71,6 +75,7 @@ const useAutoSubtitles = ({ stream, serverUrl, companionUrl, duration, primary, 
         let timer;
         let sample;
         let sampleTries = 0;
+        let anchor = null;
         let running = false;
         const blobs = [];
 
@@ -134,6 +139,15 @@ const useAutoSubtitles = ({ stream, serverUrl, companionUrl, duration, primary, 
             }
             pending.sort((a, b) => priority(b) - priority(a));
             const accepted = [];
+            const misfits = [];
+            const read = [];
+            const accept = (track, result) => {
+                // Mirrors of one file end up identical once in place.
+                const key = `${language(track)}\n${result.content}`;
+                if (contents.has(key)) return;
+                contents.add(key);
+                accepted.push({ track, ...result });
+            };
             const checkTrack = async (track) => {
                 const lang = language(track);
                 if ((shown.get(lang) || 0) >= MAX_PER_LANGUAGE) return;
@@ -152,12 +166,12 @@ const useAutoSubtitles = ({ stream, serverUrl, companionUrl, duration, primary, 
                 try {
                     const text = await readText(track, signal);
                     if (signal.aborted) return;
-                    const result = text && evaluate(text, sample);
-                    // Mirrors of one file end up identical once in place.
-                    if (result && !contents.has(`${lang}\n${result.content}`)) {
-                        contents.add(`${lang}\n${result.content}`);
-                        accepted.push({ track, ...result });
-                    }
+                    if (!text) return;
+                    const result = evaluate(text, sample) || (anchor && evaluateBeside(text, anchor, sample.durationMs));
+                    if (result) accept(track, result);
+                    else misfits.push({ track, text });
+                    if (result) read.unshift(text);
+                    else read.push(text);
                 } catch {
                     // Ignore malformed captions.
                 }
@@ -167,6 +181,16 @@ const useAutoSubtitles = ({ stream, serverUrl, companionUrl, duration, primary, 
                 while (pending.length && !signal.aborted) await checkTrack(pending.shift());
             };
             await Promise.all([worker(), worker(), worker()]);
+            // Those that did not fit on their own: beside the first one sure of
+            // its place, which then also serves the other languages.
+            if (misfits.length && !anchor && !signal.aborted) {
+                anchor = findAnchor(read.slice(0, ANCHOR_TEXTS).map(parseSubtitles), sample.windows, sample.durationMs);
+                for (const { track, text } of anchor ? misfits : []) {
+                    const result = evaluateBeside(text, anchor, sample.durationMs);
+                    if (result) accept(track, result);
+                    await new Promise((resolve) => setTimeout(resolve, 0));
+                }
+            }
             running = false;
             if (signal.aborted) return;
             const output = [];

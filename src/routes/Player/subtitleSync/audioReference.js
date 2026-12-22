@@ -8,6 +8,7 @@
 // run through voice activity detection. Only a small part of the file is read.
 
 const { detectSpeech } = require('./vad');
+const { detectVoice } = require('./voice');
 
 const SAMPLE_RATE = 16000;
 
@@ -154,7 +155,9 @@ const sampleSpeech = async ({ streamingServerUrl, mediaUrl, durationMs = null, b
                 buffers.push(await fetchOk(segment.url, signal, 'buffer'));
             }
             const samples = await decodeMono(concat(init !== null ? [init, ...buffers] : buffers));
-            windows.push({ start: segments[0].start, speech: detectSpeech(samples, SAMPLE_RATE, { binMs }) });
+            // By loudness only if the voice model cannot be loaded.
+            const speech = await detectVoice(samples).catch(() => detectSpeech(samples, SAMPLE_RATE, { binMs }));
+            windows.push({ start: segments[0].start, speech });
             onProgress((w + 1) / starts.length);
         }
         return { windows, durationMs: totalMs };
