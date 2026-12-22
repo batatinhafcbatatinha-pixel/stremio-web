@@ -10,6 +10,7 @@ const { useCore } = require('stremio/core');
 const { usePlatform, useBinaryState, withCoreSuspender } = require('stremio/common');
 const { AddonDetailsModal, Button, Image, MainNavBars, ModalDialog, SearchBar, SharePrompt, TextInput, MultiselectMenu } = require('stremio/components');
 const useToast = require('stremio/common/Toast/useToast');
+const { disabledAddons, isAddonDisabled, setAddonDisabled, onDisabledAddons } = require('stremio/common/disabledAddons');
 const receivesWatchActivity = require('stremio/components/AddonDetailsModal/receivesWatchActivity');
 const Addon = require('./Addon');
 const { useProfiles } = require('stremio/common/useProfiles');
@@ -106,6 +107,12 @@ const Addons = () => {
             }
         });
     }, []);
+    const [disabledUrls, setDisabledUrls] = React.useState(disabledAddons);
+    React.useEffect(() => onDisabledAddons(setDisabledUrls), []);
+    const onAddonDisable = React.useCallback((event) => {
+        const { transportUrl } = event.dataset.addon;
+        setAddonDisabled(transportUrl, !isAddonDisabled(transportUrl));
+    }, []);
     const onAddonConfigure = React.useCallback((event) => {
         platform.openExternal(event.dataset.addon.transportUrl.replace('manifest.json', 'configure'));
     }, []);
@@ -195,6 +202,8 @@ const Addons = () => {
                                                     types={addon.manifest.types}
                                                     behaviorHints={addon.manifest.behaviorHints}
                                                     installed={addon.installed}
+                                                    disabled={disabledUrls.includes(addon.transportUrl)}
+                                                    onDisable={addon.flags?.protected ? undefined : onAddonDisable}
                                                     onInstall={onAddonInstall}
                                                     onUninstall={onAddonUninstall}
                                                     onConfigure={onAddonConfigure}

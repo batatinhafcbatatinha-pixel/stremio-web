@@ -9,7 +9,7 @@ const { Button, Image } = require('stremio/components');
 const { default: AddonMonogram } = require('stremio/components/AddonMonogram');
 const styles = require('./styles');
 
-const Addon = ({ className, id, name, version, logo, description, types, behaviorHints, installed, onInstall, onUninstall, onConfigure, onOpen, onShare, dataset }) => {
+const Addon = ({ className, id, name, version, logo, description, types, behaviorHints, installed, disabled, onDisable, onInstall, onUninstall, onConfigure, onOpen, onShare, dataset }) => {
     const { t } = useTranslation();
     const onInstallClick = React.useCallback((event) => {
         event.stopPropagation();
@@ -33,6 +33,15 @@ const Addon = ({ className, id, name, version, logo, description, types, behavio
             });
         }
     }, [onUninstall, dataset]);
+    const onDisableClick = React.useCallback((event) => {
+        event.stopPropagation();
+        onDisable({
+            type: 'disable',
+            nativeEvent: event.nativeEvent,
+            reactEvent: event,
+            dataset: dataset
+        });
+    }, [onDisable, dataset]);
     const onOpenClick = React.useCallback((event) => {
         event.stopPropagation();
         if (typeof onOpen === 'function') {
@@ -75,7 +84,7 @@ const Addon = ({ className, id, name, version, logo, description, types, behavio
         <AddonMonogram className={styles['icon']} name={typeof name === 'string' && name.length > 0 ? name : String(id)} />
     ), [name, id]);
     return (
-        <Button className={classnames(className, styles['addon-container'])} onKeyDown={onKeyDown} onClick={onOpenClick}>
+        <Button className={classnames(className, styles['addon-container'], { [styles['disabled']]: disabled })} onKeyDown={onKeyDown} onClick={onOpenClick}>
             <div className={styles['logo-container']}>
                 <Image
                     className={styles['logo']}
@@ -124,6 +133,14 @@ const Addon = ({ className, id, name, version, logo, description, types, behavio
                             :
                             null
                     }
+                    {
+                        installed && typeof onDisable === 'function' ?
+                            <Button className={styles['uninstall-button-container']} title={t(disabled ? 'ADDON_ENABLE' : 'ADDON_DISABLE')} tabIndex={-1} onClick={onDisableClick}>
+                                <div className={styles['label']}>{t(disabled ? 'ADDON_ENABLE' : 'ADDON_DISABLE')}</div>
+                            </Button>
+                            :
+                            null
+                    }
                     <Button
                         className={installed ? styles['uninstall-button-container'] : styles['install-button-container']}
                         title={installed ? t('ADDON_UNINSTALL') : behaviorHints.configurationRequired ? t('ADDON_CONFIGURE') : t('ADDON_INSTALL')}
@@ -157,6 +174,8 @@ Addon.propTypes = {
         p2p: PropTypes.bool,
     }),
     installed: PropTypes.bool,
+    disabled: PropTypes.bool,
+    onDisable: PropTypes.func,
     onToggle: PropTypes.func,
     onInstall: PropTypes.func,
     onUninstall: PropTypes.func,

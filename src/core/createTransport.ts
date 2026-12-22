@@ -1,7 +1,12 @@
 import Bridge from '@stremio/stremio-core-web/bridge';
+import { disabledAddons, onDisabledAddons, withoutDisabled } from 'stremio/common/disabledAddons';
 
 const worker = new Worker(`${process.env.COMMIT_HASH}/scripts/worker.js`);
 const bridge = new Bridge(window, worker);
+
+// Before the core asks the addons for anything.
+worker.postMessage({ disabledAddons: disabledAddons() });
+onDisabledAddons((list: string[]) => worker.postMessage({ disabledAddons: list }));
 
 const createTransport = (): CoreTransport => {
     const init = (args: object): Promise<void> => {
@@ -10,7 +15,7 @@ const createTransport = (): CoreTransport => {
 
     const pendingStates = new Map<string, Promise<object>>();
 
-    const getState = (model: string): Promise<object> => {
+    const askState = (model: string): Promise<object> => {
         const pending = pendingStates.get(model);
         if (pending) {
             return pending.catch(() => bridge.call(['getState'], [model]));
@@ -26,6 +31,10 @@ const createTransport = (): CoreTransport => {
         request.then(settle, settle);
         return request;
     };
+
+    const getState = (model: string): Promise<object> => (
+        askState(model).then((state) => withoutDisabled(model, state))
+    );
 
     const dispatch = (action: DispatchAction, model?: string): Promise<void> => {
         pendingStates.clear();

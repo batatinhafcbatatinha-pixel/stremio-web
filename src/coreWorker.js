@@ -4,4 +4,6 @@
 require('./common/fileFetch').installFileFetch(self);
 // One download of the same big catalog when the core asks twice.
 require('./common/fetchDedupe').installFetchDedupe(self);
+// Nothing is asked of the addons turned off (common/disabledAddons.js).
+require('./common/disabledFetch').installDisabledFetch(self);
 require('@stremio/stremio-core-web/worker');

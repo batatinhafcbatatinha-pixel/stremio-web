@@ -20,6 +20,7 @@ const SYNCED_KEYS = [
     'discover.filters',
     'stremioExtensions',
     'party.avatar',
+    'addons.disabled',
     POSITIONS_KEY,
 ];
 
