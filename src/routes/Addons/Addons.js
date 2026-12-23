@@ -11,6 +11,7 @@ const { usePlatform, useBinaryState, withCoreSuspender } = require('stremio/comm
 const { AddonDetailsModal, Button, Image, MainNavBars, ModalDialog, SearchBar, SharePrompt, TextInput, MultiselectMenu } = require('stremio/components');
 const useToast = require('stremio/common/Toast/useToast');
 const { disabledAddons, isAddonDisabled, setAddonDisabled, onDisabledAddons } = require('stremio/common/disabledAddons');
+const { failingAddons, onFailingAddons } = require('stremio/common/failingAddons');
 const receivesWatchActivity = require('stremio/components/AddonDetailsModal/receivesWatchActivity');
 const Addon = require('./Addon');
 const { useProfiles } = require('stremio/common/useProfiles');
@@ -109,6 +110,8 @@ const Addons = () => {
     }, []);
     const [disabledUrls, setDisabledUrls] = React.useState(disabledAddons);
     React.useEffect(() => onDisabledAddons(setDisabledUrls), []);
+    const [failingUrls, setFailingUrls] = React.useState(failingAddons);
+    React.useEffect(() => onFailingAddons(setFailingUrls), []);
     const onAddonDisable = React.useCallback((event) => {
         const { transportUrl } = event.dataset.addon;
         setAddonDisabled(transportUrl, !isAddonDisabled(transportUrl));
@@ -203,6 +206,7 @@ const Addons = () => {
                                                     behaviorHints={addon.manifest.behaviorHints}
                                                     installed={addon.installed}
                                                     disabled={disabledUrls.includes(addon.transportUrl)}
+                                                    failing={failingUrls.includes(addon.transportUrl) && !disabledUrls.includes(addon.transportUrl)}
                                                     onDisable={addon.flags?.protected ? undefined : onAddonDisable}
                                                     onInstall={onAddonInstall}
                                                     onUninstall={onAddonUninstall}

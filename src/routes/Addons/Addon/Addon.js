@@ -9,7 +9,7 @@ const { Button, Image } = require('stremio/components');
 const { default: AddonMonogram } = require('stremio/components/AddonMonogram');
 const styles = require('./styles');
 
-const Addon = ({ className, id, name, version, logo, description, types, behaviorHints, installed, disabled, onDisable, onInstall, onUninstall, onConfigure, onOpen, onShare, dataset }) => {
+const Addon = ({ className, id, name, version, logo, description, types, behaviorHints, installed, disabled, failing, onDisable, onInstall, onUninstall, onConfigure, onOpen, onShare, dataset }) => {
     const { t } = useTranslation();
     const onInstallClick = React.useCallback((event) => {
         event.stopPropagation();
@@ -104,6 +104,15 @@ const Addon = ({ className, id, name, version, logo, description, types, behavio
                         null
                 }
                 {
+                    failing ?
+                        <div className={styles['failing-container']}>
+                            <span className={styles['mark']}>!</span>
+                            {t('ADDON_FAILING')}
+                        </div>
+                        :
+                        null
+                }
+                {
                     Array.isArray(types) && types.length > 0 ?
                         <div className={styles['types-container']}>
                             {
@@ -175,6 +184,7 @@ Addon.propTypes = {
     }),
     installed: PropTypes.bool,
     disabled: PropTypes.bool,
+    failing: PropTypes.bool,
     onDisable: PropTypes.func,
     onToggle: PropTypes.func,
     onInstall: PropTypes.func,

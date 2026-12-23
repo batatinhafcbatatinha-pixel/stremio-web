@@ -1,11 +1,13 @@
 import Bridge from '@stremio/stremio-core-web/bridge';
 import { disabledAddons, onDisabledAddons, withoutDisabled } from 'stremio/common/disabledAddons';
+import { addonAnswered } from 'stremio/common/failingAddons';
 
 const worker = new Worker(`${process.env.COMMIT_HASH}/scripts/worker.js`);
 const bridge = new Bridge(window, worker);
 
 // Before the core asks the addons for anything.
 worker.postMessage({ disabledAddons: disabledAddons() });
+worker.addEventListener('message', ({ data }) => data?.addonAnswer && addonAnswered(data.addonAnswer));
 onDisabledAddons((list: string[]) => worker.postMessage({ disabledAddons: list }));
 
 const createTransport = (): CoreTransport => {
