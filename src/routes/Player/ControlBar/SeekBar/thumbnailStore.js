@@ -50,6 +50,8 @@ const touch = (name) => {
     });
 };
 
+// { blob, at }: the frame and its own moment in the video (ms); at is null
+// for one kept before moments were.
 const readStoredThumbnail = async (url) => {
     if (!available()) return null;
     try {
@@ -57,19 +59,20 @@ const readStoredThumbnail = async (url) => {
         const response = await cache.match(url);
         if (!response) return null;
         const blob = await response.blob();
-        return blob.size > 0 ? blob : null;
+        const at = parseInt(response.headers.get('x-frame-time'), 10);
+        return blob.size > 0 ? { blob, at: Number.isFinite(at) ? at : null } : null;
     } catch {
         return null;
     }
 };
 
-const storeThumbnail = async (url, blob) => {
+const storeThumbnail = async (url, blob, at) => {
     if (!available()) return;
     try {
         const name = cacheName(url);
         touch(name);
         const cache = await globalThis.caches.open(name);
-        await cache.put(url, new Response(blob, { headers: { 'content-type': blob.type || 'image/jpeg' } }));
+        await cache.put(url, new Response(blob, { headers: { 'content-type': blob.type || 'image/jpeg', 'x-frame-time': String(at) } }));
     } catch {
         // quota or unavailable: frames are fetched again next time
     }

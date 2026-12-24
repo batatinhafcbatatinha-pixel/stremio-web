@@ -64,6 +64,7 @@ const ControlBar = React.forwardRef(({
     keyboardSeekTime,
     keyboardSeekStep,
     onSceneSelected,
+    sceneMomentRef,
     overlayHidden,
     minimal,
     onVideoScaleChanged,
@@ -178,6 +179,7 @@ const ControlBar = React.forwardRef(({
                 keyboardSeekTime={keyboardSeekTime}
                 keyboardSeekStep={keyboardSeekStep}
                 onSceneSelected={onSceneSelected}
+                sceneMomentRef={sceneMomentRef}
                 overlayHidden={overlayHidden}
             />
             {minimal ? <div className={styles['minimal-spacing']} /> : null}
@@ -322,6 +324,7 @@ ControlBar.propTypes = {
     keyboardSeekTime: PropTypes.number,
     keyboardSeekStep: PropTypes.number,
     onSceneSelected: PropTypes.func,
+    sceneMomentRef: PropTypes.object,
     overlayHidden: PropTypes.bool,
     minimal: PropTypes.bool,
     introOutro: PropTypes.shape({

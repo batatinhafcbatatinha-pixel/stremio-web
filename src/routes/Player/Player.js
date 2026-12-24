@@ -49,6 +49,7 @@ const { default: usePlayerLandscapeLock } = require('./usePlayerLandscapeLock');
 const { default: usePlayOnDevice } = require('./usePlayOnDevice');
 const { default: useCastDevice } = require('./useCastDevice');
 const { default: useKeyboardSeek } = require('./useKeyboardSeek');
+const landingTime = require('./ControlBar/SeekBar/landingTime');
 const { isTV } = require('stremio/common/Platform/device');
 const useAutoSubtitles = require('./useAutoSubtitles');
 const { streamMediaUrl } = require('./streamMediaUrl');
@@ -721,6 +722,10 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         seekTo: (time) => commitSeekRef.current(time),
         notify: (time) => toast.show({ type: 'info', title: t('RESUMED_FROM_OTHER_DEVICE', { time }), timeout: 5000 }),
     });
+    // The video goes to the scene shown, not to the exact time asked: its
+    // picture is a key frame that may be seconds before (SeekBar sets the ref).
+    const sceneMomentRef = React.useRef(null);
+    const landOnScene = (time) => landingTime(time, sceneMomentRef.current?.(time), video.state.time);
     // Live keeps the short jump: there is no strip of scenes to choose from.
     const scrubUntilOk = isTV || !livePlayback;
     const {
@@ -738,6 +743,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         onSeek: commitSeek,
         setSeeking,
         manual: scrubUntilOk,
+        landing: landOnScene,
     });
     // Remote or keyboard: the arrows, pressed or held, pause and move the preview
     // strip; OK seeks there and plays, Back returns to where it was (playing
@@ -796,9 +802,9 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
     // A click on a scene of the strip: straight there, playing.
     const onSceneSelected = React.useCallback((time) => {
         resumeAfterScrubRef.current = false;
-        onSeekRequested(time);
+        onSeekRequested(landingTime(time, sceneMomentRef.current?.(time), video.state.time));
         onPlayRequested();
-    }, [onSeekRequested, onPlayRequested]);
+    }, [onSeekRequested, onPlayRequested, video.state.time]);
     const overlayHidden = React.useMemo(() => {
         // The party's avatar editor and invite take the whole screen: the
         // seek bar and the title were drawn over their buttons.
@@ -2233,6 +2239,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 keyboardSeekTime={keyboardSeekTime}
                 keyboardSeekStep={settings.seekTimeDuration}
                 onSceneSelected={onSceneSelected}
+                sceneMomentRef={sceneMomentRef}
                 overlayHidden={overlayHidden}
                 minimal={cinemaMode}
                 introOutro={introOutro}

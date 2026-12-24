@@ -124,7 +124,14 @@ const useSpritePreview = ({ stream, streamingServerUrl, time, duration = null, e
         });
     }, [available, time, cues, version, stripStep, validDuration]);
 
-    return { available, preview, strip };
+    // The moment the picture for `t` shows: the service takes each a second
+    // into its stretch, or halfway through a shorter one.
+    const momentAt = (t: number): number | null => {
+        const cue = cueAt(cues, t / 1000);
+        return cue !== null && crop(cue) !== null ? (cue.start + Math.min(1, (cue.end - cue.start) / 2)) * 1000 : null;
+    };
+
+    return { available, preview, strip, momentAt };
 };
 
 export default useSpritePreview;

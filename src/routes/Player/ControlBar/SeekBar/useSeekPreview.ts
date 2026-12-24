@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { STRIP_OFFSETS, STRIP_PREFETCH_OFFSETS } from './stripOffsets';
 
-const { fetchThumbnail, storedThumbnail } = require('./fetchThumbnail') as {
+const { fetchThumbnail, storedThumbnail, frameTime } = require('./fetchThumbnail') as {
     fetchThumbnail: (url: string, signal: AbortSignal | undefined, companion: string | null, grid?: boolean) => Promise<string>,
     storedThumbnail: (url: string) => Promise<string | null>,
+    frameTime: (src: string | undefined) => number | null,
 };
 const { companionServiceUrl } = require('../../companionService') as { companionServiceUrl: (streamingServerUrl: string | null) => string | null };
 const { buildThumbnailUrlFactory, toBucket, warmupBuckets, BUCKET_MS } = require('./seekPreviewUrl') as {
@@ -575,7 +576,11 @@ const useSeekPreview = ({ stream, streamingServerUrl, time, duration = null, ena
         });
     }, [bucket, time, stripStep, duration, version]);
 
+    // The moment the picture for `t` shows; null while another stands in.
+    const momentAt = useCallback((t: number): number | null => frameTime(cacheRef.current.get(toBucket(t))), []);
+
     return {
+        momentAt,
         available: buildUrl !== null && !failed,
         preview,
         strip,

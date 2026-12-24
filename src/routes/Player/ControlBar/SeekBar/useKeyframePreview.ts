@@ -361,7 +361,11 @@ const useKeyframePreview = ({ stream, streamingServerUrl, time, playhead, durati
         });
     }, [target, mode, version, stripStep, duration]);
 
+    // The moment the picture for `t` shows; null while another stands in.
+    const momentAt = useCallback((t: number): number | null => frameFor(t).exact ? keyframeFor(indexRef.current, t) : null, [frameFor]);
+
     return {
+        momentAt,
         available: buildUrl !== null && mode === 'on',
         preview,
         strip,

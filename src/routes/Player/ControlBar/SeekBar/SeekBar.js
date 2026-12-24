@@ -10,6 +10,7 @@ const { default: useRouteFocused } = require('stremio/common/useRouteFocused');
 const { getRectScale, getInterfaceRect } = require('stremio/common/interfaceScale');
 const { Button, Slider } = require('stremio/components');
 const formatTime = require('./formatTime');
+const landingTime = require('./landingTime');
 const { default: useSeekPreview } = require('./useSeekPreview');
 const { default: useKeyframePreview } = require('./useKeyframePreview');
 const { default: useSpritePreview } = require('./useSpritePreview');
@@ -22,7 +23,7 @@ const styles = require('./styles');
 
 const formatLiveDelay = (delay) => `−${formatTime(Math.max(0, delay)).replace(/^00:/, '').replace(/^0(?=\d:)/, '')}`;
 
-const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering, stream, streamingServerUrl, keyboardSeekTime, keyboardSeekStep, onSceneSelected, overlayHidden }) => {
+const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering, stream, streamingServerUrl, keyboardSeekTime, keyboardSeekStep, onSceneSelected, sceneMomentRef, overlayHidden }) => {
     const { t } = useTranslation();
     const minimum = live && seekable ? liveTiming.start : 0;
     const maximum = live ? seekable ? liveTiming.end : 100 : duration;
@@ -58,12 +59,17 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
     const onMouseLeave = React.useCallback(() => {
         setHover(null);
     }, []);
+    // The moment of the picture shown for a time (set below, with the pictures).
+    const momentAtRef = React.useRef(null);
+    const playedRef = React.useRef(time);
+    playedRef.current = time;
     const onComplete = React.useCallback((time) => {
+        const target = landingTime(time, momentAtRef.current?.(time), playedRef.current);
         resetTimeDebounced();
         setDragging(false);
-        setSeekTime(time);
+        setSeekTime(target);
         if (typeof onSeekRequested === 'function') {
-            onSeekRequested(time);
+            onSeekRequested(target);
         }
     }, [onSeekRequested]);
     const goLive = () => {
@@ -130,7 +136,9 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         playhead: Number.isFinite(time) ? time : null,
         nearStep: Math.max(Number.isFinite(keyboardSeekStep) ? keyboardSeekStep : 0, MIN_STRIP_STEP),
     });
-    const { available: seekPreviewAvailable, preview, strip } = keyframes.available ? keyframes : sprites.available ? sprites : frames;
+    const { available: seekPreviewAvailable, preview, strip, momentAt } = keyframes.available ? keyframes : sprites.available ? sprites : frames;
+    momentAtRef.current = seekPreviewAvailable && !live ? momentAt : null;
+    if (sceneMomentRef) sceneMomentRef.current = momentAtRef.current;
     const onSceneClick = (offset) => {
         if (typeof onSceneSelected !== 'function' || previewSource === null || stripStep === null) return;
         onSceneSelected(Math.min(Math.max(previewSource.time + offset * stripStep, minimum), maximum));
@@ -260,6 +268,7 @@ SeekBar.propTypes = {
     keyboardSeekTime: PropTypes.number,
     keyboardSeekStep: PropTypes.number,
     onSceneSelected: PropTypes.func,
+    sceneMomentRef: PropTypes.object,
     overlayHidden: PropTypes.bool
 };
 

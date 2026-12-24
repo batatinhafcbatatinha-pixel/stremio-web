@@ -17,6 +17,8 @@ type Props = {
     // The target stays on screen until OK / Enter (confirm) or Back / Escape
     // (cancel) instead of seeking when the arrow is released.
     manual?: boolean,
+    // Where the chosen time takes the video: the moment of its picture.
+    landing?: (time: number) => number,
 };
 
 const debounce = require('lodash.debounce') as (callback: () => void, wait: number) => DebouncedCallback;
@@ -25,7 +27,7 @@ const PREVIEW_TIME = 1500;
 const HOLD_ACCELERATION = 1.05;
 const MAX_HOLD_STEP = 0.1;
 
-const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking, manual = false }: Props) => {
+const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking, manual = false, landing }: Props) => {
     const [target, setTarget] = useState<number | null>(null);
     const targetRef = useRef<number | null>(null);
     const pendingRef = useRef(false);
@@ -36,6 +38,7 @@ const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking, manu
     const onSeekRef = useLiveRef(onSeek);
     const setSeekingRef = useLiveRef(setSeeking);
     const manualRef = useLiveRef(manual);
+    const landingRef = useLiveRef(landing);
 
     const stopHold = useCallback(() => {
         holdStepRef.current = null;
@@ -107,7 +110,7 @@ const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking, manu
         pendingRef.current = false;
         setTarget(null);
         if (target === null) return false;
-        onSeekRef.current(target);
+        onSeekRef.current(landingRef.current?.(target) ?? target);
         setSeekingRef.current(false);
         return true;
     }, []);
