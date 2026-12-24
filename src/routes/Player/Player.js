@@ -81,7 +81,7 @@ const { default: PictureInPictureWindow } = require('./PictureInPictureWindow');
 const { default: usePictureInPicture } = require('./usePictureInPicture');
 const { default: Indicator } = require('./Indicator/Indicator');
 const { IntroOutroPopup } = require('./IntroOutroPopup');
-const { DISMISS_INTRO_TIME, MINIMUM_OUTRO_DURATION } = require('stremio/common/CONSTANTS');
+const { MINIMUM_OUTRO_DURATION } = require('stremio/common/CONSTANTS');
 const { default: useMediaSession } = require('./useMediaSession');
 const { useMiniPlayer } = require('stremio/common/MiniPlayer/MiniPlayerContext');
 const MiniPlayerOverlay = require('./MiniPlayerOverlay');
@@ -1167,11 +1167,9 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             const to = introOutro?.intro?.to;
             const time = video.state.time;
 
-            if (skipIntroPopupDismissed.current !== from && Number.isFinite(from) && (time >= from && time < to && time < (from + DISMISS_INTRO_TIME))) {
+            if (skipIntroPopupDismissed.current !== from && Number.isFinite(from) && time >= from && time < to) {
                 setSkipIntroOutroType(introOutro.intro.type === 'recap' ? 'recap' : 'intro');
                 openIntroOutroPopup();
-            } else if (Number.isFinite(from) && (time > (from + DISMISS_INTRO_TIME) && time < outro)) {
-                closeIntroOutroPopup();
             } else if (outro !== null && time >= outro) {
                 if (!settings.bingeWatching || player.nextVideo === null) {
                     if (!nextVideoPopupDismissed) {
