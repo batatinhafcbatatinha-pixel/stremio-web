@@ -1,8 +1,15 @@
 // Copyright (C) 2017-2026 Smart code 203358507
 
-/**
- * @jest-environment jsdom
- */
+const stored = {};
+global.window = {
+    localStorage: {
+        getItem: (key) => (key in stored ? stored[key] : null),
+        setItem: (key, value) => { stored[key] = String(value); },
+        removeItem: (key) => { delete stored[key]; }
+    },
+    addEventListener: () => null,
+    dispatchEvent: () => true
+};
 
 const { installDisabledFetch } = require('../src/common/disabledFetch');
 const { setAddonDisabled, withoutDisabled } = require('../src/common/disabledAddons');
