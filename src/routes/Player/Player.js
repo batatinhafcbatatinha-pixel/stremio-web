@@ -721,6 +721,8 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         seekTo: (time) => commitSeekRef.current(time),
         notify: (time) => toast.show({ type: 'info', title: t('RESUMED_FROM_OTHER_DEVICE', { time }), timeout: 5000 }),
     });
+    // Live keeps the short jump: there is no strip of scenes to choose from.
+    const scrubUntilOk = isTV || !livePlayback;
     const {
         time: keyboardSeekTime,
         seekBy: seekByKeyboard,
@@ -735,9 +737,9 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         minimum: seekStart,
         onSeek: commitSeek,
         setSeeking,
-        manual: isTV,
+        manual: scrubUntilOk,
     });
-    // TV remote: the arrows, pressed or held, pause and move the preview
+    // Remote or keyboard: the arrows, pressed or held, pause and move the preview
     // strip; OK seeks there and plays, Back returns to where it was (playing
     // again if it was playing).
     const resumeAfterScrubRef = React.useRef(false);
@@ -747,17 +749,17 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         }
         setImmersedDebounced.cancel();
         setImmersed(false);
-        if (isTV && keyboardSeekTime === null) {
+        if (scrubUntilOk && keyboardSeekTime === null) {
             resumeAfterScrubRef.current = video.state.paused === false;
             if (resumeAfterScrubRef.current) onPauseRequested();
         }
         seekByKeyboard(offset);
-    }, [canSeek, seekByKeyboard, keyboardSeekTime, video.state.paused, onPauseRequested]);
+    }, [canSeek, seekByKeyboard, keyboardSeekTime, video.state.paused, onPauseRequested, scrubUntilOk]);
     // The strip stays, with the video paused, until OK (seek there and play)
     // or Back (return to where it was): no jump by itself.
     const finishScrubRef = React.useRef(null);
     React.useEffect(() => {
-        if (!isTV || keyboardSeekTime === null) return undefined;
+        if (!scrubUntilOk || keyboardSeekTime === null) return undefined;
         const finish = (seek) => {
             if (seek) confirmKeyboardSeek(); else cancelKeyboardSeek();
             if (resumeAfterScrubRef.current) {
@@ -768,8 +770,8 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         finishScrubRef.current = finish;
         const onKeyDown = (event) => {
             const action = getRemoteAction(event);
-            const ok = event.key === 'Enter' || event.keyCode === 13;
-            const back = isRemoteBack(event);
+            const ok = event.key === 'Enter' || event.keyCode === 13 || event.code === 'Space';
+            const back = isRemoteBack(event) || event.key === 'Escape';
             if (!ok && !back && action !== 'play' && action !== 'pause') return;
             event.preventDefault();
             event.stopImmediatePropagation();
@@ -783,7 +785,20 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             finishScrubRef.current = null;
             window.removeEventListener('keydown', onKeyDown, true);
         };
-    }, [keyboardSeekTime === null, confirmKeyboardSeek, cancelKeyboardSeek, onPlayRequested]);
+    }, [keyboardSeekTime === null, confirmKeyboardSeek, cancelKeyboardSeek, onPlayRequested, scrubUntilOk]);
+    // The mouse says OK too: a click on the video or on play goes to the chosen scene.
+    const playChosenScene = React.useCallback(() => {
+        if (finishScrubRef.current === null) return false;
+        resumeAfterScrubRef.current = true;
+        finishScrubRef.current(true);
+        return true;
+    }, []);
+    // A click on a scene of the strip: straight there, playing.
+    const onSceneSelected = React.useCallback((time) => {
+        resumeAfterScrubRef.current = false;
+        onSeekRequested(time);
+        onPlayRequested();
+    }, [onSeekRequested, onPlayRequested]);
     const overlayHidden = React.useMemo(() => {
         // The party's avatar editor and invite take the whole screen: the
         // seek bar and the title were drawn over their buttons.
@@ -887,6 +902,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             return;
         }
         if (video.state.paused !== null && !consumePlaybackSpeedHoldClick()) {
+            if (playChosenScene()) return;
             if (video.state.paused) {
                 onPlayRequestedDebounced();
             } else {
@@ -952,6 +968,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
     }, []);
 
     const onPlayPause = React.useCallback(() => {
+        if (playChosenScene()) return;
         if (!menusOpen && !nextVideoPopupOpen && video.state.paused !== null) {
             if (video.state.paused) {
                 onPlayRequested();
@@ -2215,6 +2232,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                 streamingServerUrl={streamingServer.baseUrl && !casting ? streamingServer.selected?.transportUrl ?? null : null}
                 keyboardSeekTime={keyboardSeekTime}
                 keyboardSeekStep={settings.seekTimeDuration}
+                onSceneSelected={onSceneSelected}
                 overlayHidden={overlayHidden}
                 minimal={cinemaMode}
                 introOutro={introOutro}

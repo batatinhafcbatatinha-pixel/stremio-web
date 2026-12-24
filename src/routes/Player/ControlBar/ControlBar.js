@@ -63,6 +63,7 @@ const ControlBar = React.forwardRef(({
     streamingServerUrl,
     keyboardSeekTime,
     keyboardSeekStep,
+    onSceneSelected,
     overlayHidden,
     minimal,
     onVideoScaleChanged,
@@ -176,6 +177,7 @@ const ControlBar = React.forwardRef(({
                 streamingServerUrl={streamingServerUrl}
                 keyboardSeekTime={keyboardSeekTime}
                 keyboardSeekStep={keyboardSeekStep}
+                onSceneSelected={onSceneSelected}
                 overlayHidden={overlayHidden}
             />
             {minimal ? <div className={styles['minimal-spacing']} /> : null}
@@ -319,6 +321,7 @@ ControlBar.propTypes = {
     streamingServerUrl: PropTypes.string,
     keyboardSeekTime: PropTypes.number,
     keyboardSeekStep: PropTypes.number,
+    onSceneSelected: PropTypes.func,
     overlayHidden: PropTypes.bool,
     minimal: PropTypes.bool,
     introOutro: PropTypes.shape({

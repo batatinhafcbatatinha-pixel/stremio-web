@@ -201,6 +201,8 @@
         .seek-preview-side {
             flex: none;
             width: 17rem;
+            pointer-events: auto;
+            cursor: pointer;
         }
 
         .seek-preview-frame {
@@ -227,6 +229,10 @@
         .seek-preview-side {
             &.empty {
                 visibility: hidden;
+            }
+
+            &:hover .seek-preview-image {
+                filter: brightness(0.8);
             }
 
             .seek-preview-image {

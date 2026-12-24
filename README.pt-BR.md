@@ -24,7 +24,7 @@ Com a sala de cinema ligada, fica parecido com a party do Xbox 360: o vídeo vir
 
 ## Prévia na barra de tempo
 
-Passe o mouse ou arraste na barra para ver o quadro daquele ponto. Avançando pelas setas ou pelo controle, aparece uma faixa com a cena anterior, a atual e a próxima, como na Netflix. Com o stremio-subgen rodando, o vídeo inteiro vira folhas de quadros em segundo plano e a faixa aparece na hora.
+Passe o mouse ou arraste na barra para ver o quadro daquele ponto. Avançando pelas setas ou pelo controle, aparece uma faixa com a cena anterior, a atual e a próxima, como na Netflix. O vídeo espera enquanto você escolhe: Enter ou Espaço toca dali, um clique escolhe a cena, Esc volta. Com o stremio-subgen rodando, o vídeo inteiro vira folhas de quadros em segundo plano e a faixa aparece na hora.
 
 ![Faixa de cenas ao avançar pelo controle](docs/img/faixa-de-cenas.jpg)
 

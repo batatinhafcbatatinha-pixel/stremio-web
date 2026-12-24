@@ -18,6 +18,8 @@ type Props = {
     // (nearest first) the current one.
     before?: (Side | null)[],
     after?: (Side | null)[],
+    // Strip: a click on a scene, by its place beside the current one (0).
+    onSceneClick?: (offset: number) => void,
 };
 
 type Side = {
@@ -35,7 +37,7 @@ const Frame = ({ src, loading }: { src: string | null, loading: boolean }) => (
     </div>
 );
 
-const SeekPreview = ({ x, y, label, time, src, loading, large, before, after }: Props) => {
+const SeekPreview = ({ x, y, label, time, src, loading, large, before, after, onSceneClick }: Props) => {
     const ref = useRef<HTMLDivElement>(null);
     const previousTimeRef = useRef(time);
     const [width, setWidth] = useState(0);
@@ -76,8 +78,20 @@ const SeekPreview = ({ x, y, label, time, src, loading, large, before, after }: 
             :
             x;
 
+    // The video under the strip must not take the press (pause, speed on hold).
+    const clickable = (scene: number) => strip && onSceneClick ? {
+        onMouseDown: (event: React.MouseEvent) => {
+            event.preventDefault();
+            event.stopPropagation();
+        },
+        onMouseUp: (event: React.MouseEvent) => event.stopPropagation(),
+        onClick: (event: React.MouseEvent) => {
+            event.stopPropagation();
+            onSceneClick(scene);
+        },
+    } : {};
     const side = (item: Side | null, scene: number) => (
-        <div key={scene} data-scene={scene} className={classnames(styles['seek-preview-side'], { [styles['empty']]: item === null })}>
+        <div key={scene} data-scene={scene} {...(item !== null ? clickable(scene) : {})} className={classnames(styles['seek-preview-side'], { [styles['empty']]: item === null })}>
             {item !== null ? <Frame src={item.src} loading={item.loading} /> : null}
         </div>
     );
@@ -89,7 +103,7 @@ const SeekPreview = ({ x, y, label, time, src, loading, large, before, after }: 
             style={{ left: `${left}px`, top: `${y}px` }}
         >
             {(before ?? []).map((item, index, list) => side(item, index - list.length))}
-            <div data-scene={0} className={styles['seek-preview-current']}>
+            <div data-scene={0} {...clickable(0)} className={styles['seek-preview-current']}>
                 <Frame src={src} loading={loading} />
                 {!strip ? <div className={styles['seek-preview-label']}>{label}</div> : null}
             </div>

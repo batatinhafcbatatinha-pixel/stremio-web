@@ -14,7 +14,7 @@ type Props = {
     minimum?: number | null,
     onSeek: (time: number) => void,
     setSeeking: (seeking: boolean) => void,
-    // TV remote: the target stays on screen until OK (confirm) or Back
+    // The target stays on screen until OK / Enter (confirm) or Back / Escape
     // (cancel) instead of seeking when the arrow is released.
     manual?: boolean,
 };
@@ -82,6 +82,8 @@ const useKeyboardSeek = ({ time, duration, minimum = 0, onSeek, setSeeking, manu
     }, []);
     const flush = useCallback(() => {
         stopHold();
+        // The window lost the focus: the strip waits for its OK.
+        if (manualRef.current && pendingRef.current) return;
         if (pendingRef.current) {
             commit();
         }

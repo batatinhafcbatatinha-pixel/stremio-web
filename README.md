@@ -24,7 +24,7 @@ With the cinema room turned on, it looks like an Xbox 360 party: the video becom
 
 ## Seek bar previews
 
-Hover or drag over the seek bar to see the frame at that point. When you seek with the arrow keys or the remote, a strip shows the previous, current and next scenes, like on Netflix. With stremio-subgen running, the whole video is turned into sprite sheets in the background, so the strip shows up right away.
+Hover or drag over the seek bar to see the frame at that point. When you seek with the arrow keys or the remote, a strip shows the previous, current and next scenes, like on Netflix. The video waits while you choose: Enter or Space plays from there, a click picks a scene, Esc goes back. With stremio-subgen running, the whole video is turned into sprite sheets in the background, so the strip shows up right away.
 
 ![Scene strip while seeking with the remote](docs/img/faixa-de-cenas.jpg)
 

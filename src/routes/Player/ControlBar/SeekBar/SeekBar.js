@@ -22,7 +22,7 @@ const styles = require('./styles');
 
 const formatLiveDelay = (delay) => `−${formatTime(Math.max(0, delay)).replace(/^00:/, '').replace(/^0(?=\d:)/, '')}`;
 
-const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering, stream, streamingServerUrl, keyboardSeekTime, keyboardSeekStep, overlayHidden }) => {
+const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayRequested, introOutro, playbackSpeed, live, liveTiming, seekable, paused, buffering, stream, streamingServerUrl, keyboardSeekTime, keyboardSeekStep, onSceneSelected, overlayHidden }) => {
     const { t } = useTranslation();
     const minimum = live && seekable ? liveTiming.start : 0;
     const maximum = live ? seekable ? liveTiming.end : 100 : duration;
@@ -131,6 +131,10 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         nearStep: Math.max(Number.isFinite(keyboardSeekStep) ? keyboardSeekStep : 0, MIN_STRIP_STEP),
     });
     const { available: seekPreviewAvailable, preview, strip } = keyframes.available ? keyframes : sprites.available ? sprites : frames;
+    const onSceneClick = (offset) => {
+        if (typeof onSceneSelected !== 'function' || previewSource === null || stripStep === null) return;
+        onSceneSelected(Math.min(Math.max(previewSource.time + offset * stripStep, minimum), maximum));
+    };
     const stripSide = (item) => item === null ? null : { src: item.src, loading: !item.exact };
     const previewPosition = React.useMemo(() => {
         if (previewSource === null) {
@@ -205,6 +209,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
                             large={previewSource.large}
                             before={strip !== null ? strip.slice(0, strip.length / 2).map(stripSide) : undefined}
                             after={strip !== null ? strip.slice(strip.length / 2).map(stripSide) : undefined}
+                            onSceneClick={onSceneClick}
                         />
                         :
                         null
@@ -254,6 +259,7 @@ SeekBar.propTypes = {
     streamingServerUrl: PropTypes.string,
     keyboardSeekTime: PropTypes.number,
     keyboardSeekStep: PropTypes.number,
+    onSceneSelected: PropTypes.func,
     overlayHidden: PropTypes.bool
 };
 
