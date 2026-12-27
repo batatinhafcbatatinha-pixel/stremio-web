@@ -712,6 +712,12 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
     // The exact point between the account's devices (not live TV, not in a
     // party, where the room decides).
     const positionVideoId = player.selected?.streamRequest?.path?.id ?? null;
+    // One notice at a time: a newer point may arrive right after the first.
+    const resumedToastRef = React.useRef(null);
+    const showResumed = (time) => {
+        if (resumedToastRef.current !== null) toast.remove(resumedToastRef.current);
+        resumedToastRef.current = toast.show({ type: 'info', title: t('RESUMED_FROM_OTHER_DEVICE', { time }), timeout: 5000 }) ?? null;
+    };
     usePlaybackPositionSync({
         videoId: positionVideoId,
         enabled: !isEpg && partyRoom === null && typeof positionVideoId === 'string',
@@ -720,7 +726,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         paused: video.state.paused,
         libraryItem: player.libraryItem ?? null,
         seekTo: (time) => commitSeekRef.current(time),
-        notify: (time) => toast.show({ type: 'info', title: t('RESUMED_FROM_OTHER_DEVICE', { time }), timeout: 5000 }),
+        notify: showResumed,
     });
     // The video goes to the scene shown, not to the exact time asked: its
     // picture is a key frame that may be seconds before (SeekBar sets the ref).
@@ -1086,7 +1092,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                     startTimeFor({ videoId, libraryItem });
             const startTime = start.time;
             if (start.fromOtherDevice) {
-                toast.show({ type: 'info', title: t('RESUMED_FROM_OTHER_DEVICE', { time: formatTime(startTime) }), timeout: 5000 });
+                showResumed(formatTime(startTime));
             }
             video.load({
                 stream: {
