@@ -8,7 +8,7 @@ The same features also exist in the [TV app](https://github.com/batatinhafcbatat
 
 ## X-Ray
 
-Pause and you get cards with photo, actor and character for the people in the scene: whoever the subtitles of the last few minutes named. Cast lists come from TVmaze (series, with guest stars) and Wikidata (films). For animation the row turns into the voice cast, and when the audio is Brazilian Portuguese it also shows the Brazilian dub actors, taken from the [Dublagem Wiki](https://dublagem.fandom.com). The TV, Android and PC apps also recognize faces in the paused frame, through [stremio-subgen](https://github.com/batatinhafcbatatinha-pixel/stremio-subgen) on your PC.
+Pause and you get cards with photo, actor and character for the people in the scene: whoever the subtitles of the last few minutes named. Cast lists come from TVmaze (series, with guest stars) and Wikidata (films). For animation the row turns into the voice cast, and when the audio is Brazilian Portuguese it also shows the Brazilian dub actors, taken from the [Dublagem Wiki](https://dublagem.fandom.com). With [stremio-subgen](https://github.com/batatinhafcbatatinha-pixel/stremio-subgen) on your PC, it also recognizes the faces in the paused frame. The PC, Android, iPhone and recent-TV apps do that by themselves.
 
 ![X-Ray on pause, in the TV app](docs/img/xray.jpg)
 
@@ -59,15 +59,17 @@ Playback
 Sources
 - Every source shows resolution, codec, HDR, release type, audio, size and language, and warns when the device can't play it directly.
 - The default sort, Best match, weighs quality, bitrate, seeders and whether the file keeps up with your connection, measured while you watch.
-- If a source fails, the player moves to the next one in the same language.
+- Sources that would only end in an error are left out: a picture the device can't decode with no server to convert it, and, with stremio-subgen running, torrents whose seeders right now can't keep up with the file. If nothing better is left, they all stay.
+- If a source fails, or sends next to nothing for 45 seconds, the player moves to the next one in the same language.
 - Optional: download a buffer before playing, and cap the resolution so the PC's server converts big files for slow devices.
 
 Browsing
 - Discover filters by year, length, IMDb rating and watched.
-- Recommendations based on what you watch, similar titles and more from the director.
+- Recommendations based on what you watch, similar titles, more from the director and the other films of the same franchise.
+- The time the film ends, on its page and in the player.
 - Lists: Favorites, Watch again and Gave up. Without an account, the library stays on the device.
 - Stats: hours watched, by month, genres and favorite people.
-- Live TV plays HLS channels directly, CH+/CH- change channel, and the guide shows how far into the current show you are. The fork's [live TV addon](https://github.com/batatinhafcbatatinha-pixel/stremio-livetv) is installed on its own when it runs on the PC.
+- Live TV plays HLS channels directly, CH+/CH- change channel, and the guide shows how far into the current show you are. The fork's live TV addon is installed on its own when it runs on the PC.
 
 TV
 - A 10-foot interface: bigger focus, text and menus, something always selected, no background blur.
@@ -79,15 +81,15 @@ Other
 
 ## Install
 
-Torrents and format conversion go through a streaming server. The native PC app and the Android app bring their own. On TVs and iPhone, run the [server from stremio-mobile](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile#streaming-server-on-a-pc) on a PC (or keep the official Stremio open) and set `http://PC_IP:11470` in Settings › Streaming.
+Torrents and format conversion go through a streaming server. The native PC app, the Android and iPhone apps and the [TV app](https://github.com/batatinhafcbatatinha-pixel/stremio-tv) bring their own. For this web app, in a browser or on a TV, run the [server from stremio-mobile](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile#streaming-server-on-a-pc) on a PC (or keep the official Stremio open) and set `http://PC_IP:11470` in Settings › Streaming.
 
 | Platform | How |
 |---|---|
 | Windows, Linux, macOS | The [native app](https://github.com/batatinhafcbatatinha-pixel/stremio-native#install) |
 | Android, Android TV | [stremio-mobile](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile) |
 | iPhone, iPad | Unsigned `.ipa` for sideloading, [stremio-mobile](https://github.com/batatinhafcbatatinha-pixel/stremio-mobile#iphone-and-ipad). Not tested on a device yet. |
-| Samsung TV (Tizen) | Developer mode, [below](#samsung-tv-tizen). Not tested on a TV yet. |
-| LG TV (webOS) | Developer mode, [below](#lg-tv-webos) |
+| Samsung TV (Tizen) | Developer mode, [below](#samsung-tv-tizen). [stremio-tv](https://github.com/batatinhafcbatatinha-pixel/stremio-tv) is lighter and made only for TVs. |
+| LG TV (webOS) | Developer mode, [below](#lg-tv-webos). Here too, [stremio-tv](https://github.com/batatinhafcbatatinha-pixel/stremio-tv) is the lighter one. |
 | Browser | [Below](#browser) |
 
 ### Browser
