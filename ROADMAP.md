@@ -95,6 +95,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** Repetição A-B (tecla B ou menu rápido).
 - [x] **[ALL]** Frame a frame com , e . (pausa antes; desativado no AVPlay). No mpv (Windows/Android) usa `frame-step`/`frame-back-step`: exato mesmo com tempos de quadro irregulares. Na LG anda por busca (testado: 29,167 → 29,209 s).
 - [x] **[ALL]** Atalhos/teclas personalizáveis (Configurações › Atalhos; por aparelho).
+- [ ] **[ALL]** Mostrar a que horas o filme vai terminar ("Termina às 22:47"), na lista de fontes e no player, no web, no celular (`stremio-mobile`) e no PC (`stremio-native`). *(já feito no `stremio-tv`: `src/common/endTime.js` e `src/components/EndTime.js`)*
 
 ## P2 — Fontes e compatibilidade
 
