@@ -182,4 +182,4 @@ const runtimeMs = (runtime) => {
     return total > 0 ? total * 60000 : null;
 };
 
-module.exports = { SORTS, analyzeAll, sortAnalyzed, chipsFor, formatSize, qualityScore, audioScore, compatibilityScore, bestScore, runtimeMs };
+module.exports = { SORTS, analyzeAll, sortAnalyzed, chipsFor, formatSize, qualityScore, audioScore, compatibilityScore, bestScore, runtimeMs, bitrateMbps, typicalMbps };

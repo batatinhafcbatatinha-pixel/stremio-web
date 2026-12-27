@@ -22,9 +22,10 @@ import EpisodePicker from '../EpisodePicker';
 import Stream from './Stream';
 import DownloadStream from './DownloadStream';
 import useStreamsByAddon from './useStreamsByAddon';
+import usePlayableGroups, { type Item } from './usePlayableGroups';
 import styles from './Streams.less';
 
-const { analyzeAll, sortAnalyzed, chipsFor, detectCapabilities, SORTS, runtimeMs } = require('stremio/common/sourceIntelligence');
+const { sortAnalyzed, chipsFor, SORTS } = require('stremio/common/sourceIntelligence');
 const { saveSourceQueue } = require('stremio/common/sourceIntelligence/sourceQueue');
 
 // TV: sources drawn a page at a time. A popular title brings over 1,700 of
@@ -43,7 +44,7 @@ const loadSort = (): string => {
     }
 };
 
-type Analyzed = { stream: Stream, index: number, facts: unknown, issues: string[], addonName: string, addon: Addon };
+type Analyzed = Item & { addonName: string, addon: Addon };
 
 // A source that only opens a website (WatchHub: Netflix, Disney+...): on the
 // TV it would leave the app for the browser.
@@ -74,20 +75,18 @@ type Props = {
 
 type ReadyStreamsProps = {
     sort: string,
-    preferredLanguages: string[],
+    items: Map<Stream, Item>,
     queueId: string | null,
     groups: ReturnType<typeof useStreamsByAddon>['groups'],
     showAddonName: boolean,
     playerType: Settings['playerType'],
     video: Video | null,
-    // The movie's or episode's runtime ("92 min"): bitrates for the best combination.
-    runtime?: string | null,
     canMarkWatched: boolean,
     downloaded: boolean,
     onDownload?: (stream: Stream, addon: Addon, season: boolean) => void,
 };
 
-const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName, playerType, video, runtime, canMarkWatched, downloaded, onDownload }: ReadyStreamsProps) => {
+const ReadyStreams = ({ sort, items, queueId, groups, showAddonName, playerType, video, canMarkWatched, downloaded, onDownload }: ReadyStreamsProps) => {
     const { t } = useTranslation();
     const streamingServer = useStreamingServer();
     const [limit, setLimit] = useState(STREAMS_STEP);
@@ -100,11 +99,11 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
         if (position >= 0 && position >= limit - STREAMS_AHEAD) showMore();
     }, [limit, showMore]);
     // Facts and rankings for every stream (Source Intelligence).
-    const analyzed: Analyzed[] = useMemo(() => {
-        const flat = groups.flatMap(({ addon, name, streams }) => streams.map((stream) => ({ stream, addonName: name, addon })));
-        return analyzeAll(flat.map(({ stream }) => stream), detectCapabilities(), preferredLanguages, { runtimeMs: runtimeMs(runtime) })
-            .map((item: Analyzed) => ({ ...item, addonName: flat[item.index].addonName, addon: flat[item.index].addon }));
-    }, [groups, preferredLanguages, runtime]);
+    const analyzed: Analyzed[] = useMemo(() => (
+        groups
+            .flatMap(({ addon, name, streams }) => streams.map((stream) => ({ ...(items.get(stream) as Item), addonName: name, addon })))
+            .map((item, index) => ({ ...item, index }))
+    ), [groups, items]);
     const chipsByStream = useMemo(() => new Map(analyzed.map((item) => [item.stream, chipsFor(item)])), [analyzed]);
     const sorted: Analyzed[] = useMemo(() => websitesLast(sortAnalyzed(analyzed, sort)), [analyzed, sort]);
     // TV: where the page starts. The source played last time, else the first
@@ -119,7 +118,7 @@ const ReadyStreams = ({ sort, preferredLanguages, queueId, groups, showAddonName
     // Remember the other sources in display order: the player falls back to them.
     const onPlay = useCallback((stream: Stream) => {
         const order = sort === 'addon' ? analyzed : sorted;
-        saveSourceQueue(queueId ?? video?.id ?? null, stream.deepLinks?.player, order.map((item) => ({ href: item.stream.deepLinks?.player, label: item.stream.name || item.addonName, languages: (item.facts as { languages?: string[] })?.languages ?? [] })));
+        saveSourceQueue(queueId ?? video?.id ?? null, stream.deepLinks?.player, order.map((item) => ({ href: item.stream.deepLinks?.player, label: item.stream.name || item.addonName, languages: item.facts.languages ?? [] })));
     }, [analyzed, sorted, sort, video, queueId]);
 
     let drawn = 0;
@@ -189,7 +188,7 @@ const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title
     const isTouch = useMediaQuery('(hover: none) and (pointer: coarse)');
     const goBack = useGoBack();
     const { openVideos } = useEpisodeNavigation();
-    const { groups, loadingCount, total } = useStreamsByAddon(streams);
+    const { groups: allGroups, loadingCount } = useStreamsByAddon(streams);
     const [selectedAddon, setSelectedAddon] = useState(ALL_ADDONS_KEY);
     const [sort, setSort] = useState(loadSort);
     const onSort = useCallback((value: string) => {
@@ -204,6 +203,7 @@ const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title
     const preferredLanguages = useMemo(() => (
         /^pt/i.test(profile.settings.interfaceLanguage ?? '') || /^(por|pob)$/.test(profile.settings.audioLanguage ?? '') ? ['pt-BR', 'dual'] : []
     ), [profile.settings.interfaceLanguage, profile.settings.audioLanguage]);
+    const { groups, total, items } = usePlayableGroups(allGroups, preferredLanguages, runtime);
     const effectiveSelectedAddon = groups.some(({ addon }) => addon.transportUrl === selectedAddon) ? selectedAddon : ALL_ADDONS_KEY;
 
     const showInstallAddons = !profile || profile.auth === null || (profile.auth?.user?.isNewUser === true && !video?.upcoming);
@@ -357,13 +357,12 @@ const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title
                             <div ref={groupsRef} className={styles['groups']}>
                                 <ReadyStreams
                                     sort={sort}
-                                    preferredLanguages={preferredLanguages}
+                                    items={items}
                                     queueId={videoId ?? null}
                                     groups={visibleGroups}
                                     showAddonName={effectiveSelectedAddon === ALL_ADDONS_KEY}
                                     playerType={profile.settings.playerType}
                                     video={video}
-                                    runtime={runtime}
                                     canMarkWatched={canMarkWatched}
                                     downloaded={downloadItem !== null}
                                     onDownload={onDownload}
