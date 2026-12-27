@@ -67,6 +67,8 @@ const useStatistics = (player: Player, streamingServer: StreamingServer, interva
         downloaded: statistics ? Number((statistics.downloaded / 1000 / 1000).toFixed(1)) : null,
         completed: typeof statistics?.streamProgress === 'number' ? Number((statistics.streamProgress * 100).toFixed(2)) : null,
         progress: getLoadingProgress(infoHash, statistics),
+        // In bytes, as the server tells them (useDeadSource).
+        raw: statistics,
     };
 };
 

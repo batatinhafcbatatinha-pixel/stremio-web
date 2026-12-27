@@ -73,6 +73,7 @@ const { loadSourceQueue, takeNextSource } = require('stremio/common/sourceIntell
 const { introOutroFromSegments } = require('./skipSegments/skipSegments');
 const { AB_OFF, markAB, abLoopTarget, abLabel, formatClock, frameStepTarget, nextSpeed, MIN_SPEED, MAX_SPEED } = require('./playbackControls');
 const useVideo = require('./useVideo');
+const useDeadSource = require('./useDeadSource');
 const { default: useAudio } = require('./useAudio');
 const { default: useSubtitles } = require('./useSubtitles');
 const styles = require('./styles');
@@ -658,6 +659,13 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
         return true;
     }, [sourceQueueId, t, toast, minimized, miniPlayer]);
 
+    const deadSource = useDeadSource({
+        sourceKey: statistics.infoHash !== null && !streamingServerOffline ? `${statistics.infoHash}/${sourceQueueId}` : null,
+        starting: !video.state.loaded && error === null,
+        stats: statistics.raw,
+        onDead: () => switchToNextSource('error'),
+    });
+
     const onError = React.useCallback((error) => {
         console.error('Player', error);
         if (error.critical) {
@@ -1185,6 +1193,14 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
             pausedChanged(video.state.paused);
         }
     }, [video.state.paused]);
+
+    // The core writes the progress down every 3 minutes, and when told that the
+    // film plays: closed before that, it was not in Continue watching.
+    React.useEffect(() => {
+        if (video.state.paused !== false || videoLoading || playingOnExternalDevice.current) return undefined;
+        const timer = setTimeout(() => pausedChanged(false), 10000);
+        return () => clearTimeout(timer);
+    }, [video.state.stream, video.state.paused, videoLoading]);
 
     React.useEffect(() => {
         videoParamsChanged(video.state.videoParams);
@@ -2114,6 +2130,7 @@ ${t('SOURCE_SWITCH_OTHER_LANGUAGE')}` : next.label;
                         torrent={typeof statistics.infoHash === 'string'}
                         peers={statistics.peers}
                         speed={statistics.speed}
+                        dead={deadSource}
                         statistics={loadingStatisticsEnabled && statisticsMenuAvailable && statistics.infoHash !== null ? statistics : null}
                     />
                     :
