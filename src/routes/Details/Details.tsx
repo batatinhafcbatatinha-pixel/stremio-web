@@ -391,6 +391,7 @@ const Details = () => {
                             streams={offline ? [] : streams}
                             video={video}
                             videoId={streamPath?.id ?? video?.id ?? null}
+                            libraryItem={details.libraryItem}
                             type={streamType}
                             runtime={metaItem?.runtime ?? null}
                             canMarkWatched={canMarkWatched}

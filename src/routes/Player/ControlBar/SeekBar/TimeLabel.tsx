@@ -22,10 +22,11 @@ const TimeLabel = ({ duration, currentTime, playbackSpeed }: Props) => {
     const hasPlaybackSpeed = playbackSpeed !== null && Number.isFinite(playbackSpeed) && playbackSpeed > 0;
     const remainingTime = duration !== null && currentTime !== null && hasPlaybackSpeed ? (duration - currentTime) / playbackSpeed : NaN;
     const canShowEndTime = duration !== null && duration > 0 && Number.isFinite(remainingTime);
-    const showEndTime = mode === 'end' && canShowEndTime;
-    const now = useNow(showEndTime, 1000);
+    const now = useNow(canShowEndTime, 1000);
     const formatter = useMemo(() => new Intl.DateTimeFormat(i18n.language, { hour: 'numeric', minute: '2-digit' }), [i18n.language]);
-    const endTimeLabel = showEndTime ? t('PLAYER_CLOCK_ENDS_AT').replace('%s', formatter.format(now + Math.max(0, remainingTime))) : null;
+    const endTime = canShowEndTime ? t('PLAYER_CLOCK_ENDS_AT').replace('%s', formatter.format(now + Math.max(0, remainingTime))) : null;
+    // In the label's place when chosen there, else small over it.
+    const endTimeLabel = mode === 'end' ? endTime : null;
 
     const cycleMode = () => {
         setMode((current) => {
@@ -41,7 +42,8 @@ const TimeLabel = ({ duration, currentTime, playbackSpeed }: Props) => {
     };
 
     return (
-        <Button onClick={cycleMode} tabIndex={-1}>
+        <Button className={styles['time-button']} onClick={cycleMode} tabIndex={-1}>
+            {endTime !== null && endTimeLabel === null ? <div className={styles['ends-hint']}><bdi>{endTime}</bdi></div> : null}
             <div className={classnames(styles['label'], { [styles['end-time']]: endTimeLabel !== null })}>
                 {renderLabel()}
             </div>

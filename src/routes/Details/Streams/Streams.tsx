@@ -23,9 +23,11 @@ import Stream from './Stream';
 import DownloadStream from './DownloadStream';
 import useStreamsByAddon from './useStreamsByAddon';
 import usePlayableGroups, { type Item } from './usePlayableGroups';
+import EndTime from './EndTime';
 import styles from './Streams.less';
 
-const { sortAnalyzed, chipsFor, SORTS } = require('stremio/common/sourceIntelligence');
+const { sortAnalyzed, chipsFor, SORTS, runtimeMs } = require('stremio/common/sourceIntelligence');
+const { remainingOf } = require('stremio/common/endTime');
 const { saveSourceQueue } = require('stremio/common/sourceIntelligence/sourceQueue');
 
 // TV: sources drawn a page at a time. A popular title brings over 1,700 of
@@ -63,6 +65,7 @@ type Props = {
     // The movie's or episode's runtime ("92 min"): bitrates for the best combination.
     runtime?: string | null,
     videoId?: string | null,
+    libraryItem?: LibraryItem | null,
     type: string,
     canMarkWatched: boolean,
     title?: string,
@@ -182,7 +185,7 @@ const ReadyStreams = ({ sort, items, queueId, groups, showAddonName, playerType,
 
 const ALL_ADDONS_KEY = 'ALL';
 
-const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title, downloadItem = null, onBack, onEpisodeSearch, onDownload, downloadActions }: Props) => {
+const Streams = ({ streams, video, videoId, libraryItem = null, type, runtime, canMarkWatched, title, downloadItem = null, onBack, onEpisodeSearch, onDownload, downloadActions }: Props) => {
     const { t } = useTranslation();
     const profile = useProfile();
     const isTouch = useMediaQuery('(hover: none) and (pointer: coarse)');
@@ -277,6 +280,12 @@ const Streams = ({ streams, video, videoId, type, runtime, canMarkWatched, title
                                 null
                         }
                     </div>
+                    :
+                    null
+            }
+            {
+                total > 0 && type !== 'tv' ?
+                    <EndTime className={styles['ends']} remaining={remainingOf(libraryItem, videoId ?? video?.id ?? null, runtimeMs(runtime))} />
                     :
                     null
             }
