@@ -139,6 +139,7 @@ const ReadyStreams = ({ sort, items, queueId, groups, showAddonName, playerType,
                 videoReleased={video?.released}
                 canMarkWatched={canMarkWatched}
                 chips={chipsByStream.get(stream)}
+                audio={items.get(stream)?.audio}
                 onPlay={onPlay}
                 season={video?.season}
                 downloaded={downloaded}
@@ -206,7 +207,7 @@ const Streams = ({ streams, video, videoId, libraryItem = null, type, runtime, c
     const preferredLanguages = useMemo(() => (
         /^pt/i.test(profile.settings.interfaceLanguage ?? '') || /^(por|pob)$/.test(profile.settings.audioLanguage ?? '') ? ['pt-BR', 'dual'] : []
     ), [profile.settings.interfaceLanguage, profile.settings.audioLanguage]);
-    const { groups, total, items } = usePlayableGroups(allGroups, preferredLanguages, runtime);
+    const { groups, total, items } = usePlayableGroups(allGroups, preferredLanguages, runtime, (videoId ?? video?.id ?? '').split(':')[0]);
     const effectiveSelectedAddon = groups.some(({ addon }) => addon.transportUrl === selectedAddon) ? selectedAddon : ALL_ADDONS_KEY;
 
     const showInstallAddons = !profile || profile.auth === null || (profile.auth?.user?.isNewUser === true && !video?.upcoming);

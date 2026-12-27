@@ -59,6 +59,7 @@ Playback
 Sources
 - Every source shows resolution, codec, HDR, release type, audio, size and language, and warns when the device can't play it directly.
 - The default sort, Best match, weighs quality, bitrate, seeders and whether the file keeps up with your connection, measured while you watch.
+- Flags on each source for its audio languages, read from what the addon wrote. When it says nothing, the title's original language is used (Wikidata).
 - Sources that would only end in an error are left out: a picture the device can't decode with no server to convert it, and, with stremio-subgen running, torrents whose seeders right now can't keep up with the file. If nothing better is left, they all stay.
 - If a source fails, or sends next to nothing for 45 seconds, the player moves to the next one in the same language.
 - Optional: download a buffer before playing, and cap the resolution so the PC's server converts big files for slow devices.

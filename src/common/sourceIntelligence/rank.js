@@ -164,7 +164,6 @@ const chipsFor = ({ facts, issues }) => {
     if (facts.size !== null) chips.push({ label: formatSize(facts.size), kind: 'size' });
     if (facts.seeders !== null && facts.torrent) chips.push({ label: `👤 ${facts.seeders}`, kind: facts.seeders === 0 ? 'warning' : 'seeders' });
     if (facts.cached) chips.push({ label: '⚡', kind: 'cached' });
-    facts.languages.filter((language) => language === 'pt-BR' || language === 'dual').forEach((language) => chips.push({ label: language === 'dual' ? 'Dual' : 'PT-BR', kind: 'language' }));
     if (issues.length > 0) {
         const key = issues.some((issue) => issue.startsWith('codec') || issue === 'hdr:dv-only') ? 'SOURCE_ISSUE_TRANSCODE' : issues.some((issue) => issue.startsWith('audio')) ? 'SOURCE_ISSUE_AUDIO' : 'SOURCE_ISSUE_TONEMAP';
         chips.push({ label: key, translate: true, kind: 'warning', issues });

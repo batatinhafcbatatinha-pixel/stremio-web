@@ -12,6 +12,7 @@ import useToast from 'stremio/common/Toast/useToast';
 import ensureVideoDownloadUrl from 'stremio/common/ensureVideoDownloadUrl';
 import useRowMenu from 'stremio/common/useRowMenu';
 import { useCore } from 'stremio/core';
+import AudioFlags from './AudioFlags';
 import useStreamPlay from './useStreamPlay';
 import usePlayOnDevice from 'stremio/routes/Player/usePlayOnDevice';
 import { isTV } from 'stremio/common/Platform/device';
@@ -28,6 +29,8 @@ type Props = {
     canMarkWatched?: boolean,
     card?: boolean,
     chips?: { label: string, kind: string, translate?: boolean }[],
+    // The languages it is heard in.
+    audio?: string[],
     onPlay?: (stream: Stream) => void,
     season?: number,
     downloaded?: boolean,
@@ -48,8 +51,8 @@ const COPY_MESSAGES: Record<CopyKind, { success: string, error: string }> = {
 
 const renderThumbnailFallback = () => <Icon className={styles['thumbnail-fallback']} name={'ic_broken_link'} />;
 
-const Stream = ({ className, stream, playerType, streamingServer, addonName, videoId, videoReleased, canMarkWatched, card, chips, onPlay, season, downloaded, onDownload }: Props) => {
-    const { t } = useTranslation();
+const Stream = ({ className, stream, playerType, streamingServer, addonName, videoId, videoReleased, canMarkWatched, card, chips, audio, onPlay, season, downloaded, onDownload }: Props) => {
+    const { t, i18n } = useTranslation();
     const core = useCore();
     const toast = useToast();
     const { open, closeMenu, labelProps, menuProps } = useRowMenu();
@@ -196,6 +199,12 @@ const Stream = ({ className, stream, playerType, streamingServer, addonName, vid
                             :
                             null
                     }
+                    {
+                        audio && audio.length > 0 ?
+                            <AudioFlags languages={audio} interfaceLanguage={i18n.language} />
+                            :
+                            null
+                    }
                 </div>
                 {
                     stream.description ?
@@ -227,7 +236,7 @@ const Stream = ({ className, stream, playerType, streamingServer, addonName, vid
             </div>
             {children}
         </Button>
-    ), [lastUsed, card, addonName, href, target, download, onClick, thumbnail, name, stream.description, shownChips, progress, external, t]);
+    ), [lastUsed, card, addonName, href, target, download, onClick, thumbnail, name, stream.description, shownChips, audio, progress, external, t, i18n.language]);
 
     const renderMenu = useCallback(() => (
         <div className={styles['menu']} {...menuProps}>

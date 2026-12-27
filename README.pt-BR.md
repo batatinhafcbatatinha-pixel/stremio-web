@@ -57,7 +57,7 @@ Player
 - Anime4K no navegador, por WebGL2. Se a placa de vídeo não aguentar, desliga sozinho naquele vídeo.
 
 Fontes
-- Cada fonte mostra resolução, codec, HDR, tipo de release, áudio, tamanho e idioma, e avisa quando o aparelho não toca direto.
+- Cada fonte mostra resolução, codec, HDR, tipo de release, áudio, tamanho e as bandeiras dos idiomas do áudio, e avisa quando o aparelho não toca direto.
 - A ordem padrão, Melhor combinação, pesa qualidade, bitrate, seeders e se o arquivo acompanha a sua internet, medida enquanto você assiste.
 - Fontes que só dariam erro ficam de fora: imagem que o aparelho não decodifica sem um servidor que converta e, com o stremio-subgen rodando, torrents cujos seeders de agora não dão conta do arquivo. Se não sobrar nada melhor, todas continuam na lista.
 - Se uma fonte falha, ou não manda quase nada por 45 segundos, o player passa para a próxima no mesmo idioma.
