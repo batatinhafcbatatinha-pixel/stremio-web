@@ -1,4 +1,4 @@
-const { seedsFrom, buildProfile, scoreCandidates, toItem } = require('../src/common/tasteProfile');
+const { seedsFrom, buildProfile, scoreCandidates, toItem, franchiseFilms } = require('../src/common/tasteProfile');
 
 const item = (id, type, hours, finished = false) => ({
     _id: id, type, name: id, removed: false,
@@ -54,5 +54,15 @@ describe('seen titles', () => {
             { _id: 'tt4', state: { overallTimeWatched: 0 } },
         ]);
         expect(Array.from(ids)).toEqual(['tt1', 'tt2', 'tt3']);
+    });
+});
+
+describe('franchise', () => {
+    const row = (imdb, name) => ({ imdb: { value: imdb }, itemLabel: { value: name } });
+
+    it('lists the other films once, without those that have no name', () => {
+        const answer = { results: { bindings: [row('tt1', 'Duna'), row('tt2', 'Duna: Parte Dois'), row('tt2', 'Duna: Parte Dois'), row('tt3', 'Q123'), row('nm4', 'X')] } };
+        expect(franchiseFilms(answer, 'tt1').map(({ id, name }) => [id, name])).toEqual([['tt2', 'Duna: Parte Dois']]);
+        expect(franchiseFilms(null, 'tt1')).toEqual([]);
     });
 });

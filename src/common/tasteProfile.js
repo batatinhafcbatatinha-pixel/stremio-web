@@ -212,9 +212,35 @@ const moreFromDirector = async ({ id, type }, limit = 20) => {
     return { director, items: items.map((item) => ({ ...item, watched: seen.has(item.id) })) };
 };
 
+// The other films of the film's franchise, oldest first, from Wikidata's "part
+// of the series" (free, no key): Cinemeta has none.
+const franchiseFilms = (answer, id) => {
+    const films = new Map();
+    (answer?.results?.bindings ?? []).forEach((row) => {
+        const film = row.imdb?.value;
+        const name = row.itemLabel?.value;
+        // Without a name in these languages the label is Wikidata's own number.
+        if (!isImdb(film) || film === id || films.has(film) || !name || /^Q\d+$/.test(name)) return;
+        films.set(film, toItem({ id: film, type: 'movie', name, poster: `https://images.metahub.space/poster/small/${film}/img` }));
+    });
+    return Array.from(films.values());
+};
+
+const sameFranchise = async ({ id, type }, language = 'en') => {
+    if (!isImdb(id) || type !== 'movie') return [];
+    const query = `SELECT ?imdb ?itemLabel (MIN(?date) AS ?first) WHERE {
+        ?film wdt:P345 "${id}"; wdt:P179 ?series.
+        ?item wdt:P179 ?series; wdt:P345 ?imdb; wdt:P577 ?date; wdt:P31/wdt:P279* wd:Q11424.
+        SERVICE wikibase:label { bd:serviceParam wikibase:language "${language.startsWith('pt') ? 'pt-br,pt,mul,en' : 'en,mul,pt'}". }
+    } GROUP BY ?imdb ?itemLabel ORDER BY ?first LIMIT 60`;
+    const answer = await fetchJson(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`);
+    const seen = seenIds();
+    return franchiseFilms(answer, id).map((item) => ({ ...item, watched: seen.has(item.id) }));
+};
+
 const tasteFromCache = (items = readItems()) => {
     const seeds = seedsFrom(items);
     return seeds.length > 0 ? buildProfile(seeds, loadMetaCache()) : null;
 };
 
-module.exports = { seenIds, seedWeight, seedsFrom, buildProfile, scoreCandidates, toItem, recommend, similarTo, moreFromDirector, tasteFromCache, fetchSeedMetas };
+module.exports = { seenIds, seedWeight, seedsFrom, buildProfile, scoreCandidates, toItem, recommend, similarTo, moreFromDirector, franchiseFilms, sameFranchise, tasteFromCache, fetchSeedMetas };

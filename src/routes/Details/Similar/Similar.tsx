@@ -7,12 +7,12 @@ import Image from 'stremio/components/Image';
 import Icon from '@stremio/stremio-icons/react';
 import styles from './Similar.less';
 
-const { similarTo, moreFromDirector } = require('stremio/common/tasteProfile');
+const { similarTo, moreFromDirector, sameFranchise } = require('stremio/common/tasteProfile');
 
 type Item = { watched?: boolean, id: string, type: string, name: string, poster: string | null, deepLinks: { metaDetailsVideos: string, metaDetailsStreams: string | null } };
-type Rows = { similar: Item[], director: string | null, byDirector: Item[] };
+type Rows = { similar: Item[], director: string | null, byDirector: Item[], franchise: Item[] };
 
-const EMPTY: Rows = { similar: [], director: null, byDirector: [] };
+const EMPTY: Rows = { similar: [], director: null, byDirector: [], franchise: [] };
 const cache = new Map<string, Rows>();
 
 type Props = {
@@ -43,10 +43,10 @@ const Row = ({ title, items }: { title: string, items: Item[] }) => (
     </div>
 );
 
-// "More like this" (same type, shared genres, directors and cast) and the
+// The film's franchise (Wikidata), "More like this" (same type, shared genres, directors and cast) and the
 // director's other films, from Cinemeta.
 const Similar = ({ id, type }: Props) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const [rows, setRows] = useState<Rows>(() => cache.get(id) ?? EMPTY);
 
     useEffect(() => {
@@ -59,8 +59,9 @@ const Similar = ({ id, type }: Props) => {
         Promise.all([
             similarTo({ id, type }, 12).catch(() => []),
             moreFromDirector({ id, type }).catch(() => ({ director: null, items: [] })),
-        ]).then(([similar, { director, items }]: [Item[], { director: string | null, items: Item[] }]) => {
-            const result = { similar, director, byDirector: items };
+            sameFranchise({ id, type }, i18n.language).catch(() => []),
+        ]).then(([similar, { director, items }, franchise]: [Item[], { director: string | null, items: Item[] }, Item[]]) => {
+            const result = { similar, director, byDirector: items, franchise };
             cache.set(id, result);
             if (!cancelled) setRows(result);
         });
@@ -71,6 +72,7 @@ const Similar = ({ id, type }: Props) => {
 
     return (
         <React.Fragment>
+            {rows.franchise.length > 0 ? <Row title={t('DETAILS_FRANCHISE')} items={rows.franchise} /> : null}
             {rows.similar.length > 0 ? <Row title={t('DETAILS_SIMILAR')} items={rows.similar} /> : null}
             {rows.director !== null && rows.byDirector.length > 0 ? <Row title={t('DETAILS_MORE_FROM', { name: rows.director })} items={rows.byDirector} /> : null}
         </React.Fragment>
