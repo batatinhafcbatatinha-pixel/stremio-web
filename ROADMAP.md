@@ -105,6 +105,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** Comparador de fontes antes de reproduzir. *(chips em cada fonte da lista)*
 - [x] **[ALL]** Rankings: Recomendado · Melhor qualidade · Melhor compatibilidade · Menor tamanho · Melhor áudio (lembrado).
 - [x] **[TV]** Considerar capacidades da TV para não recomendar fonte que ela não decodifica. *(aviso "Áudio convertido" / "Transcodificado" / "HDR como SDR"; na Samsung usa tabela fixa — ajustar com a matriz do P0)*
+- [ ] **[ALL]** Esconder as fontes que não vão tocar, de acordo com cada app (web, `stremio-mobile`, `stremio-native`): formato que o aparelho não decodifica e seeders ativos de menos para o tamanho do arquivo. Fora da TV, 4K e 1080p continuam na lista mesmo que a tela seja menor. *(já feito no `stremio-tv`: `playable.js` e `liveSeeders.js` em `src/common/sourceIntelligence/`; os seeders ativos vêm da rota `/seeders` do servidor da TV, em `webos/server/src/seeders.rs`)*
 
 ### 9. Auto Source Switch
 - [x] **[ALL]** Trocar automaticamente para a próxima fonte (na ordem escolhida) quando a atual falhar, mantendo a posição; menu rápido › Próxima fonte. Testado: 4K quebrado → 1080p quebrado → 720p tocando.
