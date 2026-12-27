@@ -95,7 +95,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** Repetição A-B (tecla B ou menu rápido).
 - [x] **[ALL]** Frame a frame com , e . (pausa antes; desativado no AVPlay). No mpv (Windows/Android) usa `frame-step`/`frame-back-step`: exato mesmo com tempos de quadro irregulares. Na LG anda por busca (testado: 29,167 → 29,209 s).
 - [x] **[ALL]** Atalhos/teclas personalizáveis (Configurações › Atalhos; por aparelho).
-- [ ] **[ALL]** Mostrar a que horas o filme vai terminar ("Termina às 22:47"), na lista de fontes e no player, no web, no celular (`stremio-mobile`) e no PC (`stremio-native`). *(já feito no `stremio-tv`: `src/common/endTime.js` e `src/components/EndTime.js`)*
+- [x] **[ALL]** Mostrar a que horas o filme vai terminar ("Termina às 22:47"), na lista de fontes e no player: `stremio-tv`, web, `stremio-mobile` (Android e iPhone) e `stremio-native`. *(fora da TV: Código feito, sem teste num aparelho.)*
 
 ## P2 — Fontes e compatibilidade
 
@@ -105,7 +105,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 - [x] **[ALL]** Comparador de fontes antes de reproduzir. *(chips em cada fonte da lista)*
 - [x] **[ALL]** Rankings: Recomendado · Melhor qualidade · Melhor compatibilidade · Menor tamanho · Melhor áudio (lembrado).
 - [x] **[TV]** Considerar capacidades da TV para não recomendar fonte que ela não decodifica. *(aviso "Áudio convertido" / "Transcodificado" / "HDR como SDR"; na Samsung usa tabela fixa — ajustar com a matriz do P0)*
-- [ ] **[ALL]** Esconder as fontes que não vão tocar, de acordo com cada app (web, `stremio-mobile`, `stremio-native`): formato que o aparelho não decodifica e seeders ativos de menos para o tamanho do arquivo. Fora da TV, 4K e 1080p continuam na lista mesmo que a tela seja menor. *(já feito no `stremio-tv`: `playable.js` e `liveSeeders.js` em `src/common/sourceIntelligence/`; os seeders ativos vêm da rota `/seeders` do servidor da TV, em `webos/server/src/seeders.rs`)*
+- [x] **[ALL]** Esconder as fontes que não vão tocar, de acordo com cada app: formato que o aparelho não decodifica e seeders ativos de menos para o tamanho do arquivo (sem nenhuma melhor, ficam todas). Fora da TV, 4K e 1080p continuam na lista mesmo que a tela seja menor. *(fora da TV: Código feito, sem teste num aparelho. Os seeders ativos vêm dos trackers por UDP: no celular e no PC, `core/src/app/seeders.rs` do `stremio-mobile`; no web o navegador não faz UDP, então é a rota `/seeders` do `stremio-subgen` — sem o serviço, só o formato conta)*
 
 ### 9. Auto Source Switch
 - [x] **[ALL]** Trocar automaticamente para a próxima fonte (na ordem escolhida) quando a atual falhar, mantendo a posição; menu rápido › Próxima fonte. Testado: 4K quebrado → 1080p quebrado → 720p tocando.
@@ -169,7 +169,7 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 ### 17. Calendário e coleções
 - [x] **[ALL]** Calendário de séries (próximos episódios e lançamentos). *(já existe no Stremio)*
 - [x] **[ALL]** Coleção por diretor ("Mais de <diretor>" na página do filme, em ordem de lançamento).
-- [ ] **[ALL]** Coleções por franquia/universo (o Cinemeta não traz franquia; precisaria de TMDB).
+- [x] **[ALL]** Coleções por franquia: fileira "Da mesma franquia" na página do filme, em ordem de lançamento, pela Wikidata (sem chave): web, `stremio-mobile` e `stremio-native`. *(Código feito, sem teste num aparelho. Falta na TV. Filmes sem franquia cadastrada na Wikidata, como Jumanji (1995), ficam sem a fileira)*
 
 ### 18. Estatísticas pessoais
 - [x] **[ALL]** Horas assistidas, títulos, concluídos, este ano, por tipo, últimos 12 meses, mais assistidos (Configurações › Estatísticas).
@@ -190,9 +190,9 @@ Legenda: **[TV]** específico de Samsung/Tizen · **[ALL]** multiplataforma · *
 
 ### 21. Shaders / filtros (Modos 2 e 3)
 - [ ] **[ALL]** Anime4K (Fast e HQ), FSRCNNX, RAVU, SSimSuperRes. *(Anime4K feito no app de Windows — mpv com os shaders oficiais — e no navegador — os mesmos shaders em WebGL2 sobre o vídeo, mesmos modos; nas TVs não dá: Tizen e webOS tocam pelo player nativo, que não entrega os quadros para a página)*
-- [ ] **[ALL]** Sharpening, denoise, debanding configuráveis, com controle de intensidade.
+- [ ] **[ALL]** Sharpening, denoise, debanding configuráveis, com controle de intensidade. *(nitidez no PC e no Android, faixas de cor no PC, em Configurações › Player. Código feito, sem teste num aparelho. Falta tirar ruído, e o iPhone: o mpv de lá é o gpu-next, sem a opção de nitidez)*
 - [ ] **[ALL]** Pipeline estilo madVR: chroma upscaling, image doubling, dithering (onde possível).
-- [ ] **[ALL]** Shaders customizados pelo usuário.
+- [ ] **[ALL]** Shaders customizados pelo usuário. *(PC: Configurações › Player › Shaders próprios lê os `.glsl` da pasta `shaders` dos dados do app, em ordem de nome. Código feito, sem teste num aparelho. Falta no Android)*
 
 ## P3.5 — Live TV (EUA e Brasil) — apenas fontes legais
 
