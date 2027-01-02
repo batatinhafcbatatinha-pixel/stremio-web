@@ -7,20 +7,20 @@ const RATE = 16000;
 // Heard a few seconds at a time, so the player keeps drawing.
 const STEP = RATE * 4;
 
-let model = null;
+let voiceModel = null;
 const loadModel = () => {
-    if (model === null) {
-        model = fetch(require('./silero-v6.f16'))
+    if (voiceModel === null) {
+        voiceModel = fetch(require('./silero-v6.f16'))
             .then((response) => {
                 if (!response.ok) throw new Error(`voice model: ${response.status}`);
                 return response.arrayBuffer();
             })
             .then(createVoiceModel);
-        model.catch(() => {
-            model = null;
+        voiceModel.catch(() => {
+            voiceModel = null;
         });
     }
-    return model;
+    return voiceModel;
 };
 
 // One recording at a time: the model keeps its state between steps.

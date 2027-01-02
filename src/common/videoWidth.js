@@ -5,14 +5,14 @@ function readVideoWidth() {
     try {
         const value = localStorage.getItem(key);
         if (value === 'auto' || widths.includes(value)) return value;
-    } catch (error) { /* Storage may be disabled. */ }
+    } catch (_error) { /* Storage may be disabled. */ }
     return 'original';
 }
 
 function saveVideoWidth(value) {
     try {
         localStorage.setItem(key, value);
-    } catch (error) { /* Storage may be disabled. */ }
+    } catch (_error) { /* Storage may be disabled. */ }
 }
 
 function playbackWidth() {

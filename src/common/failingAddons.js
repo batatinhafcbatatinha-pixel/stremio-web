@@ -13,7 +13,7 @@ const failingAddons = () => {
         try {
             const value = JSON.parse(window.localStorage.getItem(FAILING_KEY) || '[]');
             saved = Array.isArray(value) ? value.filter((url) => typeof url === 'string') : [];
-        } catch (error) {
+        } catch (_error) {
             saved = [];
         }
     }
@@ -32,7 +32,7 @@ const addonAnswered = ({ base, ok }) => {
     saved = ok ? failing.filter((url) => url !== transportUrl) : failing.concat(transportUrl);
     try {
         window.localStorage.setItem(FAILING_KEY, JSON.stringify(saved));
-    } catch (error) {
+    } catch (_error) {
         // storage unavailable
     }
     listeners.forEach((listener) => listener(saved));

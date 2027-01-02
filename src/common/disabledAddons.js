@@ -16,7 +16,7 @@ const disabledAddons = () => {
         try {
             const value = JSON.parse(window.localStorage.getItem(DISABLED_KEY) || '[]');
             saved = Array.isArray(value) ? value.filter((url) => typeof url === 'string') : [];
-        } catch (error) {
+        } catch (_error) {
             saved = [];
         }
     }
@@ -34,7 +34,7 @@ const setAddonDisabled = (transportUrl, disabled) => {
     const others = disabledAddons().filter((url) => url !== transportUrl);
     try {
         window.localStorage.setItem(DISABLED_KEY, JSON.stringify(disabled ? others.concat(transportUrl) : others));
-    } catch (error) {
+    } catch (_error) {
         // storage unavailable
     }
     changed();

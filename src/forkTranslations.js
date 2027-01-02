@@ -151,7 +151,7 @@ const en = {
     ADDONS_LOADING_MANY: '{{count}} add-ons are still loading',
     CLIPBOARD_NO_URL: 'Clipboard does not contain a valid URL or magnet link.',
     TV_SERVER_UNAVAILABLE: 'On a TV, the streaming server runs on your PC. Enter its address (e.g. http://192.168.0.10:11470) to play torrents.',
-    TV_SERVER_SET_ADDRESS: "Enter the PC's address",
+    TV_SERVER_SET_ADDRESS: 'Enter the PC\'s address',
     LIBRARY_GUEST_LOCAL: 'Without an account, your library stays on this device only. Sign in to keep it on all of them.',
     PLAYER_SCRUB_HINT: 'OK: go now · Back: cancel · goes by itself in 2 s',
     SOURCE_SWITCH_OTHER_LANGUAGE: 'No other source in the same language: this one may be in another language.',

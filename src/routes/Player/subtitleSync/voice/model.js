@@ -116,7 +116,7 @@ const createVoiceModel = (buffer) => {
     try {
         const code = Uint8Array.from(atob(KERNEL), (char) => char.charCodeAt(0));
         multiply = new WebAssembly.Instance(new WebAssembly.Module(code), { e: { m: memory } }).exports.f;
-    } catch (error) {
+    } catch (_error) {
         // No SIMD in this browser: the same loop in JavaScript.
     }
     // Convolution of 3 over time-first rows (row 0 and the last are padding);

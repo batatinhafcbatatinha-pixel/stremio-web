@@ -43,10 +43,10 @@ const Buffering = forwardRef<HTMLDivElement, Props>(({ className, logo, progress
         dead ?
             t('SOURCE_NO_DATA')
             :
-        peers > 0 ?
-            t('BUFFERING_PEERS', { peers, speed: speed.toFixed(1) })
-            :
-            waited > NO_PEERS_MS ? t('BUFFERING_NO_PEERS') : t('BUFFERING_CONNECTING');
+            peers > 0 ?
+                t('BUFFERING_PEERS', { peers, speed: speed.toFixed(1) })
+                :
+                waited > NO_PEERS_MS ? t('BUFFERING_NO_PEERS') : t('BUFFERING_CONNECTING');
     const style = useMemo(() => {
         return {
             clipPath: `inset(0 ${100 - progress}% 0 0)`,

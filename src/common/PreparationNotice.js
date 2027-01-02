@@ -1,4 +1,5 @@
 const React = require('react');
+const PropTypes = require('prop-types');
 
 function PreparationNotice({ status, t }) {
     if (!status) return null;
@@ -10,7 +11,7 @@ function PreparationNotice({ status, t }) {
             style={{ position: 'absolute', inset: 0, zIndex: 100, background: 'rgba(0,0,0,.94)', color: 'white', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32, textAlign: 'center' }}>
             <h2>{t('PREPARE_VIDEO')}</h2>
             <p aria-live={'polite'}>{status.error ? t(diskError ? 'PREPARE_DISK' : 'PREPARE_UNAVAILABLE') :
-                status.waitSeconds != null ? t('PREPARE_WAIT') + ' ' + Math.max(1, Math.ceil(status.waitSeconds / 60)) + ' min' : t('PREPARE_MEASURING')}</p>
+                typeof status.waitSeconds === 'number' ? t('PREPARE_WAIT') + ' ' + Math.max(1, Math.ceil(status.waitSeconds / 60)) + ' min' : t('PREPARE_MEASURING')}</p>
             {!status.error && <progress max={100} value={percent} aria-label={t('PREPARE_VIDEO')} style={{ width: 'min(80%, 420px)' }} />}
             <p>{t('PREPARE_ESTIMATE')}</p>
             <button type={'button'} data-nav={'prepare-play'} data-nav-autofocus={''} autoFocus={true}
@@ -18,4 +19,15 @@ function PreparationNotice({ status, t }) {
         </div>
     );
 }
+PreparationNotice.propTypes = {
+    status: PropTypes.shape({
+        target: PropTypes.number,
+        downloaded: PropTypes.number,
+        waitSeconds: PropTypes.number,
+        error: PropTypes.string,
+        playNow: PropTypes.func,
+    }),
+    t: PropTypes.func.isRequired,
+};
+
 module.exports = PreparationNotice;
