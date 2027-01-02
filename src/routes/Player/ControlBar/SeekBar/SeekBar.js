@@ -77,14 +77,17 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
         onComplete(maximum);
         if (typeof onPlayRequested === 'function') onPlayRequested();
     };
+    const onCancel = React.useCallback(() => {
+        resetTimeDebounced.cancel();
+        setSeekTime(null);
+        setHover(null);
+        setDragging(false);
+    }, [resetTimeDebounced]);
     React.useLayoutEffect(() => {
         if (!routeFocused || disabled) {
-            resetTimeDebounced.cancel();
-            setSeekTime(null);
-            setHover(null);
-            setDragging(false);
+            onCancel();
         }
-    }, [routeFocused, disabled]);
+    }, [routeFocused, disabled, onCancel]);
     // Preview target: dragging the thumb > keyboard/remote seek > mouse hover.
     const previewSource = !disabled && !live ?
         dragging && seekTime !== null ?
@@ -203,6 +206,7 @@ const SeekBar = ({ className, time, duration, buffered, onSeekRequested, onPlayR
                     disabled={disabled}
                     onSlide={onSlide}
                     onComplete={onComplete}
+                    onCancel={onCancel}
                     introOutro={introOutro}
                 />
                 {

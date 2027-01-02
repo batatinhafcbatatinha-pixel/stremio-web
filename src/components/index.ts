@@ -21,7 +21,6 @@ import MetaItem from './MetaItem';
 import MetaPreview from './MetaPreview';
 import MetaRow from './MetaRow';
 import ModalDialog from './ModalDialog';
-import Multiselect from './Multiselect';
 import MultiselectMenu from './MultiselectMenu';
 import { HorizontalNavBar, VerticalNavBar } from './NavBar';
 import NumberInput from './NumberInput';
@@ -31,6 +30,7 @@ import RadioButton from './RadioButton';
 import SearchBar from './SearchBar';
 import SegmentedControl from './SegmentedControl';
 import SharePrompt from './SharePrompt';
+import SidePanel from './SidePanel';
 import Slider from './Slider';
 import SortableList from './SortableList';
 import ShortcutsGroup from './ShortcutsGroup';
@@ -68,7 +68,6 @@ export {
     MetaPreview,
     MetaRow,
     ModalDialog,
-    Multiselect,
     MultiselectMenu,
     HorizontalNavBar,
     VerticalNavBar,
@@ -79,6 +78,7 @@ export {
     SearchBar,
     SegmentedControl,
     SharePrompt,
+    SidePanel,
     Slider,
     SortableList,
     SortableArea,

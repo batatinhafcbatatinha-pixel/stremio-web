@@ -16,6 +16,7 @@ import AudioFlags from './AudioFlags';
 import useStreamPlay from './useStreamPlay';
 import usePlayOnDevice from 'stremio/routes/Player/usePlayOnDevice';
 import { isTV } from 'stremio/common/Platform/device';
+import StreamBadge from './StreamBadge';
 import styles from './Stream.less';
 
 type Props = {
@@ -225,6 +226,14 @@ const Stream = ({ className, stream, playerType, streamingServer, addonName, vid
                         null
                 }
                 {
+                    stream.badges ?
+                        <div className={styles['badges']}>
+                            {stream.badges.map((badge, index) => <StreamBadge key={index} {...badge} />)}
+                        </div>
+                        :
+                        null
+                }
+                {
                     progress !== null ?
                         <ProgressBar className={styles['progress']} value={progress} />
                         :
@@ -236,7 +245,7 @@ const Stream = ({ className, stream, playerType, streamingServer, addonName, vid
             </div>
             {children}
         </Button>
-    ), [lastUsed, card, addonName, href, target, download, onClick, thumbnail, name, stream.description, shownChips, audio, progress, external, t, i18n.language]);
+    ), [lastUsed, card, addonName, href, target, download, onClick, thumbnail, name, stream.description, stream.badges, shownChips, audio, progress, external, t, i18n.language]);
 
     const renderMenu = useCallback(() => (
         <div className={styles['menu']} {...menuProps}>

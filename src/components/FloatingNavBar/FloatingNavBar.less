@@ -7,11 +7,6 @@
     popup-portal-menu: portal-menu;
 }
 
-:import('~stremio/components/BottomSheet/BottomSheet.less') {
-    bottom-sheet: bottom-sheet;
-    bottom-sheet-open: open;
-}
-
 @pill-height: 3.25rem;
 @pill-padding: 0.25rem;
 @item-height: (@pill-height - (@pill-padding * 2));
@@ -51,7 +46,6 @@
     padding: 0 calc(1.5rem + var(--safe-area-inset-right)) 0 calc(1.5rem + var(--safe-area-inset-left));
     pointer-events: none;
     overflow: visible;
-    transition: opacity 0.25s ease-out, visibility 0.25s;
 }
 
 :global(html[data-view-transition]) .floating-nav {
@@ -98,11 +92,6 @@
 
 ::view-transition-group(floating-nav), ::view-transition-new(floating-nav) {
     animation: none;
-}
-
-:global(html):has(.bottom-sheet.bottom-sheet-open) .floating-nav {
-    opacity: 0;
-    visibility: hidden;
 }
 
 .brand {

@@ -1,5 +1,5 @@
 diff --git a/src/HTMLVideo/HTMLVideo.js b/src/HTMLVideo/HTMLVideo.js
-index 86f080d..f62a585 100644
+index 79547737db0b1964dc4344ba44dfdc7e68d399de..29fdc98a3c240a3f6d727ea3eb19a9acd50b6607 100644
 --- a/src/HTMLVideo/HTMLVideo.js
 +++ b/src/HTMLVideo/HTMLVideo.js
 @@ -27,6 +27,17 @@ function HTMLVideo(options) {
@@ -20,7 +20,7 @@ index 86f080d..f62a585 100644
      videoElement.style.width = '100%';
      videoElement.style.height = '100%';
      videoElement.style.backgroundColor = 'black';
-@@ -777,7 +788,7 @@ function HTMLVideo(options) {
+@@ -829,7 +840,7 @@ function HTMLVideo(options) {
                                  hls.loadSource(stream.url);
                                  hls.attachMedia(videoElement);
                              } else {
@@ -29,7 +29,7 @@ index 86f080d..f62a585 100644
                              }
                          })
                          .catch(function() {
-@@ -785,7 +796,7 @@ function HTMLVideo(options) {
+@@ -837,7 +848,7 @@ function HTMLVideo(options) {
                                  return;
                              }
  
@@ -39,10 +39,10 @@ index 86f080d..f62a585 100644
                  } else {
                      onError(Object.assign({}, ERROR.UNSUPPORTED_STREAM, {
 diff --git a/src/ShellVideo/ShellVideo.js b/src/ShellVideo/ShellVideo.js
-index e5b6b54..1ebc782 100644
+index c41d80a1f6129554b3c3596c5c1705fc538f3f10..c763c740fdde22241c529ccba0d928f8d1db6e3a 100644
 --- a/src/ShellVideo/ShellVideo.js
 +++ b/src/ShellVideo/ShellVideo.js
-@@ -344,9 +344,10 @@ function ShellVideo(options) {
+@@ -355,9 +355,10 @@ function ShellVideo(options) {
              }
          }
  
@@ -55,7 +55,7 @@ index e5b6b54..1ebc782 100644
              if(current_time) {
                  last_time = current_time;
              }
-@@ -659,6 +660,14 @@ function ShellVideo(options) {
+@@ -670,6 +671,14 @@ function ShellVideo(options) {
                  }
                  break;
              }
@@ -70,7 +70,7 @@ index e5b6b54..1ebc782 100644
              case 'unload': {
                  loadGeneration++;
                  clearPendingAudioDelay();
-@@ -761,7 +770,7 @@ ShellVideo.manifest = {
+@@ -774,7 +783,7 @@ ShellVideo.manifest = {
      name: 'ShellVideo',
      external: false,
      props: Object.keys(stremioToMPVProps),
@@ -80,7 +80,7 @@ index e5b6b54..1ebc782 100644
          'propValue',
          'propChanged',
 diff --git a/src/TizenVideo/TizenVideo.js b/src/TizenVideo/TizenVideo.js
-index 8f88156..5c3f56c 100644
+index 8f881568f193f5812b52b650e01b6ba57d24429e..5c3f56cc108b32f153164d2cee6d21c12e390206 100644
 --- a/src/TizenVideo/TizenVideo.js
 +++ b/src/TizenVideo/TizenVideo.js
 @@ -125,6 +125,15 @@ function TizenVideo(options) {
@@ -126,7 +126,7 @@ index 8f88156..5c3f56c 100644
                      if (stream !== commandArgs.stream) {
                          return;
 diff --git a/src/WebOsVideo/WebOsVideo.js b/src/WebOsVideo/WebOsVideo.js
-index d4999ae..7d97203 100644
+index d4999aefd5aa6f8edd267061bac32a0bc8117288..7d972035ed68857084edc5fad02a6155dde7268d 100644
 --- a/src/WebOsVideo/WebOsVideo.js
 +++ b/src/WebOsVideo/WebOsVideo.js
 @@ -262,6 +262,8 @@ function WebOsVideo(options) {
@@ -156,7 +156,7 @@ index d4999ae..7d97203 100644
  
                      onPropChanged('stream');
 diff --git a/src/tracksData.js b/src/tracksData.js
-index 08db7fe..8d3b7f2 100644
+index 08db7fe620e7dea5db6d8c6764ce1c19303d9f1b..8d3b7f22f86fdf7e28f7b668689a5e01f57f36a8 100644
 --- a/src/tracksData.js
 +++ b/src/tracksData.js
 @@ -1,5 +1,8 @@
@@ -172,7 +172,7 @@ index 08db7fe..8d3b7f2 100644
          var audioTracks = tracks.filter(function(el) { return (el || {}).type === 'audio'; });
 diff --git a/src/withStreamingServer/maxVideoWidth.js b/src/withStreamingServer/maxVideoWidth.js
 new file mode 100644
-index 0000000..5f36807
+index 0000000000000000000000000000000000000000..5f368078fb8c67a6add4cf845ff1aef13b57016c
 --- /dev/null
 +++ b/src/withStreamingServer/maxVideoWidth.js
 @@ -0,0 +1,96 @@
@@ -274,7 +274,7 @@ index 0000000..5f36807
 +};
 diff --git a/src/withStreamingServer/prepareTorrent.js b/src/withStreamingServer/prepareTorrent.js
 new file mode 100644
-index 0000000..ce52bd9
+index 0000000000000000000000000000000000000000..ce52bd95c4bf9685b027a1cd7abea3f66dd8c061
 --- /dev/null
 +++ b/src/withStreamingServer/prepareTorrent.js
 @@ -0,0 +1,72 @@
@@ -351,7 +351,7 @@ index 0000000..ce52bd9
 +}
 +module.exports = prepareTorrent;
 diff --git a/src/withStreamingServer/withStreamingServer.js b/src/withStreamingServer/withStreamingServer.js
-index 4b023ea..bf10653 100644
+index 7c8f1e56be6f59b0166eb9d16a2722e5104d65cf..48e315d48e36f5a23f823d9903d1652a35c4be3b 100644
 --- a/src/withStreamingServer/withStreamingServer.js
 +++ b/src/withStreamingServer/withStreamingServer.js
 @@ -11,6 +11,8 @@ var usesCanvasASS = require('../withHTMLSubtitles/usesCanvasASS');
@@ -374,7 +374,7 @@ index 4b023ea..bf10653 100644
              return probe.format.name.indexOf(format) !== -1;
          });
  
-@@ -79,6 +83,13 @@ function withStreamingServer(Video) {
+@@ -80,6 +84,13 @@ function withStreamingServer(Video) {
          return isFormatSupported && areStreamsSupported && !hasEmbeddedSubtitles && supportedAudioTracks.length < 2;
      }
      function getPlayability(stream, options) {
@@ -388,7 +388,7 @@ index 4b023ea..bf10653 100644
          return supportsTranscoding()
              .then(function(supported) {
                  if (!supported) {
-@@ -153,6 +164,7 @@ function withStreamingServer(Video) {
+@@ -154,6 +165,7 @@ function withStreamingServer(Video) {
  
          var self = this;
          var loadArgs = null;
@@ -396,7 +396,7 @@ index 4b023ea..bf10653 100644
          var embeddedASSDiscovery = null;
          var loaded = false;
          var actionsQueue = [];
-@@ -234,6 +246,17 @@ function withStreamingServer(Video) {
+@@ -241,6 +253,17 @@ function withStreamingServer(Video) {
                          onPropChanged('stream');
                          convertStream(commandArgs.streamingServerURL, commandArgs.stream, commandArgs.seriesInfo, commandArgs.streamingServerSettings)
                              .then(function(result) {
@@ -414,7 +414,7 @@ index 4b023ea..bf10653 100644
                                  var mediaURL = result.url;
                                  var infoHash = result.infoHash;
                                  var fileIdx = result.fileIdx;
-@@ -259,11 +282,40 @@ function withStreamingServer(Video) {
+@@ -266,11 +289,40 @@ function withStreamingServer(Video) {
                                      audioCodecs: audioCodecs,
                                      maxAudioChannels: maxAudioChannels
                                  });
@@ -455,7 +455,7 @@ index 4b023ea..bf10653 100644
                                      .then(function(playability) {
                                          var subtitles = Array.isArray(commandArgs.stream.subtitles) ?
                                              commandArgs.stream.subtitles.map(function(track) {
-@@ -291,9 +343,17 @@ function withStreamingServer(Video) {
+@@ -298,9 +350,17 @@ function withStreamingServer(Video) {
                                              queryParams.set('forceTranscoding', '1');
                                          }
  
@@ -476,7 +476,7 @@ index 4b023ea..bf10653 100644
  
                                          audioCodecs.forEach(function(audioCodec) {
                                              queryParams.append('audioCodecs', audioCodec);
-@@ -484,6 +544,8 @@ function withStreamingServer(Video) {
+@@ -497,6 +557,8 @@ function withStreamingServer(Video) {
                      return true;
                  }
                  case 'unload': {
